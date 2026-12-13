@@ -1,0 +1,13 @@
+/dist/
+__pycache__/
+*.py[cod]
+*.bak
+*.tmp
+*.log
+.venv/
+WTF/
+SavedVariables/
+*.zip
+.DS_Store
+Thumbs.db
+
