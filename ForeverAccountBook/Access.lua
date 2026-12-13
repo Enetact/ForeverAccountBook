@@ -98,6 +98,21 @@ local catalog = {
 }
 local shards = {277172, 277175, 277174, 277178, 277179}
 
+function ns.Chains(c)
+    local out={}
+    for _,d in ipairs(catalog) do
+        local steps=d[6] and d[6][c.faction] or d[5]
+        if type(steps)=="table" then
+            out[#out+1]={name=d[1],item=d[3],steps=steps,kind=d[2]}
+        end
+    end
+    local found={}
+    for _,v in pairs(c.story or {}) do found[#found+1]=v end
+    table.sort(found,function(a,b) return a.name<b.name end)
+    for _,v in ipairs(found) do out[#out+1]=v end
+    return out
+end
+
 -- Invoked only by the live collector. Offline alts retain their own saved rows.
 local function questState(c)
     local done, live = {}, {}

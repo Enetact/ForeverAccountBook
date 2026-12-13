@@ -1,5 +1,13 @@
 -- Forever AccountBook. Read-only view over the account's last observations.
 local _, ns = ...
+local G,P,T=ns.Gear,ns.Planner,ns.T
+local captions={}
+local function bind(o,s)
+    if s and s~="" then captions[o]=s end
+end
+function ns.Relabel()
+    for o,s in pairs(captions) do o:SetText(T(s)) end
+end
 local W,H = 1024,664
 local MARK = "Interface\\AddOns\\ForeverAccountBook\\Mark"
 local navy,deep,panel,alt,line = "091521","0d1e2c","122a39","102433","274658"
@@ -30,7 +38,8 @@ local function label(p,x,y,w,h,size,c,str,align)
     t:SetJustifyV("MIDDLE")
     t:SetWordWrap(false)
     paint(t,c)
-    t:SetText(str or "")
+    t:SetText(T(str or ""))
+    bind(t,str)
     return t
 end
 local function button(p,x,y,w,h,caption,fn)
@@ -40,7 +49,7 @@ local function button(p,x,y,w,h,caption,fn)
     light:SetAllPoints()
     light:SetColorTexture(.36,.85,.76,.12)
     b.cap=label(b,3,0,w-6,h,13,ink,caption,"CENTER")
-    b:SetScript("OnClick",fn)
+    b:SetScript("OnClick",ns.Guard(caption~="" and caption or "Dashboard button",fn))
     return b
 end
 local function bar(p,x,y,w,h)
@@ -56,7 +65,17 @@ local function bar(p,x,y,w,h)
     end
 end
 local function tip(owner,title,note,link)
-    GameTooltip:SetOwner(owner,"ANCHOR_RIGHT")
+    -- Keep native side-by-side comparisons inside the screen for wide rows.
+    local anchor="ANCHOR_RIGHT"
+    if owner:GetWidth()>400 then
+        anchor="ANCHOR_TOP"
+    elseif owner.GetCenter then
+        local x=owner:GetCenter()
+        if x and x*owner:GetEffectiveScale()>UIParent:GetWidth()*UIParent:GetEffectiveScale()/2 then
+            anchor="ANCHOR_LEFT"
+        end
+    end
+    GameTooltip:SetOwner(owner,anchor)
     local ok=false
     if link and link:find("item:",1,true) then ok=pcall(GameTooltip.SetHyperlink,GameTooltip,link) end
     if not ok then GameTooltip:SetText(title or "",1,.84,.51,1,true) end
@@ -95,7 +114,10 @@ local pages={
     {"Journal",133741},{"Characters",132328},{"Inventory",133633},{"Currencies",133784},
     {"Quests",134400},{"Access & keys",134344},{"Reputation",132486},
     {"Professions",134708},{"Statistics",135932},{"Lockouts",134376},
-    {"My goals",132620},{"History",134939}
+    {"My goals",132620},{"History",134939},{"Help",134400},
+    {"Equipment",132637},{"BiS plans",133705},{"Loot atlas",133639},{"Farm routes",134269},
+    {"Gear sets",132625},{"Quest chains",134332},{"Faction rewards",133693},{"Crafting",134708},
+    {"Economy",133785},{"Raid prep",132341},{"Settings",134063},{"Upgrades",132620}
 }
 local areas={{"bags","Bags"},{"bank","Bank"},{"gear","Worn"}}
 local win,mini,chosen,render,ensureWindow,showPage,goChar
@@ -115,7 +137,10 @@ local function changePage(by)
     render()
 end
 local function setQuery(s)
-    query=tab==11 and "" or string.lower(s or "")
+    query=(tab==11 or (tab==18 and P.mode>1)) and "" or string.lower(s or "")
+    if tab==14 and query~="" then
+        for _,n in ipairs(G.slots) do if G.labels[n]:lower():find(query,1,true) then P.slot=n;break end end
+    end
     page=1
     render()
 end
@@ -138,6 +163,7 @@ local function applyScale()
 end
 goChar=function(key,keep)
     chosen=key
+    if tab>=14 then P.reset(tab) end
     if not keep then showPage(1) else page=1; render() end
 end
 local function cycle(n)
@@ -150,6 +176,14 @@ local function makeRow(parent,i)
     local b=button(parent,222,230+(i-1)*49,784,46,"",function(self,mouse)
         local r=self.record
         if not r then return end
+        if r.action then
+            P.message=nil
+            local reset=r.action(mouse)
+            hideTip()
+            if reset then page=1;query="";win.edit:SetText("") end
+            render()
+            return
+        end
         if r.goal and mouse=="RightButton" then
             table.remove(current().goals,r.goal)
             hideTip(); render(); return
@@ -159,14 +193,18 @@ local function makeRow(parent,i)
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
     color(b.bg,i%2==0 and alt or panel)
     b.side=box(b,0,8,3,30,line)
+    b.icon=icon(b,8,6,34)
+    b.icon:SetTexCoord(.06,.94,.06,.94)
     b.name=label(b,14,2,347,22,14,ink)
     b.note=label(b,14,23,610,18,12,ash)
+    b.iconName=label(b,51,2,312,22,14,ink)
+    b.iconNote=label(b,51,23,568,18,12,ash)
     b.kind=label(b,368,3,216,20,12,ash,nil,"RIGHT")
     b.value=label(b,598,4,170,22,14,gold,nil,"RIGHT")
     b.progress=bar(b,628,31,140,4)
     b:SetScript("OnEnter",function(self)
         local r=self.record
-        if r then tip(self,r.name,(r.kind or "").."\n"..(r.note or "").."\n"..fmt(r.value),r.link) end
+        if r then tip(self,r.name,(r.kind or "").."\n"..(r.note or "").."\n"..fmt(r.value)..(r.extra and ("\n"..r.extra) or ""),r.link) end
     end)
     b:SetScript("OnLeave",hideTip)
     return b
@@ -274,7 +312,8 @@ local function makeTile(parent,i)
     return b
 end
 ensureWindow=function()
-    if win then return end
+    if win and win.ready then return end
+    if win then error("Window setup was interrupted. Use /faberrors for details.") end
     local f=CreateFrame("Frame","ForeverAccountBookWindow",UIParent)
     win=f
     f:Hide()
@@ -310,18 +349,28 @@ ensureWindow=function()
     button(f,12,153,42,26,"<",function() cycle(-1) end)
     button(f,58,153,88,26,"Current",function() goChar(ns.key,true) end)
     button(f,150,153,42,26,">",function() cycle(1) end)
-    f.nav={}
-    for i,def in ipairs(pages) do
-        local key=i
-        local b=button(f,10,191+(i-1)*33,184,31,"",function() showPage(key) end)
-        icon(b,11,6,20,def[2]):SetTexCoord(.08,.92,.08,.92)
-        b.title=label(b,42,0,139,31,14,ash,def[1])
-        b.on=box(b,0,0,3,31,jade)
-        f.nav[i]=b
+    f.nav={};f.extra={}
+    f.account=button(f,10,186,89,26,"Account",function() showPage(1) end)
+    f.planner=button(f,103,186,91,26,"Planner",function() showPage(14) end)
+    local function nav(key,index)
+        local def=pages[key]
+        local b=button(f,10,218+(index-1)*31,184,29,"",function() showPage(key) end)
+        icon(b,11,5,19,def[2]):SetTexCoord(.08,.92,.08,.92)
+        b.title=label(b,40,0,141,29,13,ash,def[1])
+        b.on=box(b,0,0,3,29,jade)
+        b.key=key
+        return b
     end
+    for i=1,12 do f.nav[i]=nav(i,i) end
+    for i=14,24 do f.extra[i-13]=nav(i,i-13) end
+    f.extra[12]=nav(25,12)
     box(f,14,598,176,1,line)
     button(f,12,611,180,34,"Scan current character",function() if ns.Capture then ns.Capture(); render() end end)
-    f.head=label(f,222,13,405,30,22,ink)
+    f.head=label(f,222,13,326,30,22,ink)
+    f.upgrades=button(f,574,14,170,34,"Find upgrades",function() showPage(25) end)
+    color(f.upgrades.bg,"216355")
+    paint(f.upgrades.cap,"ecfff6")
+    f.check=button(f,752,14,89,34,"Check",function() ns.CheckUI() end)
     f.sub=label(f,222,43,615,22,12,ash)
     local function scale(d)
         local o=options()
@@ -348,6 +397,12 @@ ensureWindow=function()
     for i=1,4 do
         local k=i
         local b=button(f,222+(i-1)*106,181,101,32,"",function()
+            if tab>=14 then
+                P.choose(current(),tab,k)
+                query="";page=1;f.edit:SetText("")
+                if tab==18 and k>1 then f.edit:SetFocus() end
+                render();return
+            end
             if tab==11 then addInput(); return end
             if tab==12 then metric=k; render(); return end
             if tab==3 then
@@ -366,11 +421,21 @@ ensureWindow=function()
     f.placeholder=label(f,725,181,243,32,13,ash,"Search name or ID")
     edit:SetScript("OnTextChanged",function(self) setQuery(self:GetText()) end)
     edit:SetScript("OnEscapePressed",function(self) self:SetText(""); self:ClearFocus() end)
-    edit:SetScript("OnEnterPressed",function(self) if tab==11 then addInput() end; self:ClearFocus() end)
+    edit:SetScript("OnEnterPressed",function(self)
+        if tab==11 then addInput()
+        elseif tab==18 and P.mode>1 then
+            if P.submit(current(),self:GetText()) then self:SetText("");page=1 end
+            render()
+        end
+        self:ClearFocus()
+    end)
     f.edit=edit
     button(f,974,181,32,32,"×",function() edit:SetText(""); edit:ClearFocus() end)
     f.rows={}; f.tiles={}
     f.graph=graph(f)
+    f.doll=ns.NewDoll(f,{at=at,box=box,button=button,icon=icon,label=label,bar=bar,tip=tip,hideTip=hideTip,
+        visible=visible,paint=paint,color=color,quality=quality,mark=MARK,redraw=function() render() end})
+    f.doll:Hide()
     for i=1,8 do f.rows[i]=makeRow(f,i) end
     for i=1,50 do f.tiles[i]=makeTile(f,i) end
     f.empty=label(f,248,335,732,56,16,ash,"","CENTER")
@@ -380,6 +445,7 @@ ensureWindow=function()
     button(f,966,620,40,30,">",function() changePage(1) end)
     f:SetScript("OnHide",function() edit:ClearFocus(); hideTip() end)
     applyScale()
+    f.ready=true
 end
 
 addInput=function()
@@ -392,8 +458,8 @@ local titles={}
 local function questName(id)
     if titles[id] then return titles[id] end
     if C_QuestLog and C_QuestLog.GetTitleForQuestID then
-        local ok,v=pcall(C_QuestLog.GetTitleForQuestID,id)
-        if ok and v and v~="" then titles[id]=v; return v end
+        local v=G.read(C_QuestLog.GetTitleForQuestID,id)
+        if v and v~="" then titles[id]=v; return v end
     end
     return "Quest #"..id
 end
@@ -402,6 +468,17 @@ local function ranges(a,b)
     return fmt(a)
 end
 local function listing(c,owners)
+    if tab>=14 then
+        local rows,info,empty=P.list(c,tab,query)
+        if query~="" and tab~=16 and tab~=14 then
+            local filtered={}
+            for _,r in ipairs(rows) do
+                if contains(r.name,r.kind,r.value,r.note,r.extra,r.keywords,r.id) then filtered[#filtered+1]=r end
+            end
+            rows=filtered;empty="No matches. Try a different search."
+        end
+        return rows,"",P.message or info,empty
+    end
     local rows={}
     local empty="No saved entries here yet."
     local info="Scroll to turn pages. Hover a row for details."
@@ -422,7 +499,9 @@ local function listing(c,owners)
         local xp=ratio(c.xp,c.xpMax)
         row(c.name,"Level "..fmt(c.level).."  •  "..fmt(c.race).."  •  "..fmt(c.zone),"Experience",ranges(c.xp,c.xpMax),xp,9)
         row("Account wealth",known.." of "..#owners.." characters with saved balances","All characters",coins(known>0 and totals or nil),nil,2)
-        row("Storage",c.bankAt and "Bank last seen "..stamp(c.bankAt) or "Visit a banker to capture your personal bank.","Free bag slots",fmt(c.bagFree),fill(c.bagFree,c.bagTotal),3,c.bankAt and 1 or 2)
+        local capacityNow=c.bagTotal and c.bagTotal-(c.keySlots or 0)
+        local freeNow=c.bagFree and c.bagFree-(c.keySlots or 0)+(c.keysUsed or 0)
+        row("Storage",c.bankAt and "Bank last seen "..stamp(c.bankAt) or "Visit a banker to capture your personal bank.","Free bag slots",fmt(freeNow),fill(freeNow,capacityNow),3,c.bankAt and 1 or 2)
         local done=0
         for _,q in ipairs(c.active or {}) do if q.done then done=done+1 end end
         row("Quest log",fmt(count(c.completed)).." completed quest IDs recorded","Ready to turn in",c.active and ranges(done,#c.active) or "—",ratio(done,count(c.active)),5)
@@ -436,7 +515,7 @@ local function listing(c,owners)
             if v.reset>time() then reset=math.min(reset or v.reset,v.reset); locked=locked+1 end
         end
         row("Saved instances",reset and "Next reset "..stamp(reset) or "View your latest instance records.","Unexpired",c.lockouts and locked or "—",nil,10)
-        row("Progress history","Level, gear, reputation and profession changes.","Last record",stamp(c.updated),nil,12)
+        row("Immediate upgrades","Compare equipment now, see nearby dungeon drops and plan the next five levels.","Level "..fmt(c.level),"Open",nil,25)
     elseif tab==2 then
         section=#owners.." characters   •   "..coins(known>0 and totals or nil)
         info="Select a character to browse its saved records. Log in once on each alt."
@@ -502,6 +581,7 @@ local function listing(c,owners)
         end
         info="Last scan   •   "..stamp(rep and c.repAt or c.skillAt)
     elseif tab==9 then
+        row("Talent points",G.talentDetails(c),chosen==ns.key and "Active group" or "Saved group",fmt(c.talents and c.talents.group))
         local names={}
         for k in pairs(c.stats or {}) do names[#names+1]=k end
         table.sort(names)
@@ -526,6 +606,7 @@ local function listing(c,owners)
         info="Last 30 recorded days and up to 60 recent changes for this character."
     elseif tab==13 then
         section="Getting started"
+        row("Find upgrades","Check what you own, then view nearby dungeons and items coming up soon.","Equipment","Open",nil,25)
         row("Account records","Log in on every character. Use the arrows under the character name to switch.","Characters","View",nil,2)
         row("Bank visits","Open your personal bank once per character. Return to refresh the snapshot.","Inventory","Bank",nil,3,2)
         row("Find an item","Choose a storage type and All alts, then search for a name or item ID.","Inventory","Bags",nil,3,1)
@@ -534,12 +615,16 @@ local function listing(c,owners)
         row("Track a turn-in","Enter quest:123 on My goals. Completion requires a recorded turn-in.","Goals","Quests",nil,11)
         row("Window controls","Drag the background. Use + and − to scale. /fabook reset restores the window.","Commands","/accountbook")
         row("Local storage","WoW saves on logout or /reload. Use /fabook minimap to toggle the icon.","Storage","This account")
-        info="Forever AccountBook     •     0.1.0-beta.1     •     WoW Forever"
+        row("Planner","Choose Planner for equipment, loot, crafting and raid prep.","Equipment","Open",nil,14)
+        row("Gear sets","Select Copy plan or Save gear. Enter a name, then use the slot number and item ID to edit.","Gear sets","Open",nil,18)
+        row("BiS plans","Click a slot to see alternatives. Right-click a target to track it.","Plans","Open",nil,15)
+        info="Forever AccountBook     •     "..ns.build.."     •     WoW Forever"
     end
     return rows,section,info,query~="" and #rows==0 and "No matches. Try a different search." or empty
 end
 
 local function filter(i)
+    if tab>=14 then return P.groups[tab][i],i==P.mode end
     if tab==12 then return metricNames[i],i==metric end
     if tab==3 then
         return i==4 and (allOwners and "All alts  +" or "All alts") or areas[i][2], i==area or (i==4 and allOwners)
@@ -551,35 +636,52 @@ render=function()
     if not win or not win:IsShown() then return end
     local c=current()
     if not c then return end
+    local started=ns.StartTimer()
     local f=win
     f.player:SetText(c.name)
     f.class:SetText("Lv "..fmt(c.level).."   •   "..fmt(c.class))
-    f.head:SetText(tab==13 and "Forever AccountBook" or pages[tab][1])
-    f.sub:SetText(c.name.."   /   "..fmt(c.realm).."   /   "..fmt(c.faction).."      •      "..(chosen==ns.key and "Current" or "Saved").."   "..stamp(c.updated))
-    for i,b in ipairs(f.nav) do
-        color(b.bg,i==tab and hot or deep)
-        paint(b.title,i==tab and ink or ash)
-        visible(b.on,i==tab)
+    f.head:SetText(tab==13 and "Forever AccountBook" or T(pages[tab][1]))
+    f.sub:SetText(c.name..(c.realm and "   /   "..c.realm or "").."   /   "..fmt(c.faction).."      •      "..(chosen==ns.key and "Current" or "Saved").."   "..stamp(c.updated))
+    if tab==25 then f.sub:SetText(G.talentLabel(c,chosen==ns.key)) end
+    if tab==14 or tab==15 then
+        f.sub:SetText(G.talentLabel(c,chosen==ns.key).."    •    Planning  "..G.plan(c).name)
+    end
+    local planner=tab>=13
+    color(f.account.bg,planner and panel or hot);color(f.planner.bg,planner and hot or panel)
+    for _,group in ipairs({f.nav,f.extra}) do
+        for _,b in ipairs(group) do
+            visible(b,(group==f.extra)==planner)
+            color(b.bg,b.key==tab and hot or deep)
+            paint(b.title,b.key==tab and ink or ash)
+            visible(b.on,b.key==tab)
+        end
     end
     local function card(i,num,note,p)
         local k=f.cards[i]
         k.value:SetText(num)
-        k.note:SetText(note)
+        k.note:SetText(T(note))
         k.bar(p,p and p>.9 and gold or jade)
     end
     card(1,coins(c.money),fmt(c.zone))
     card(2,fmt(c.reals),c.realSource or "Awaiting data")
-    card(3,capacity(c.bagFree,c.bagTotal),c.bagFree and c.bagFree.." free" or "Awaiting data",fill(c.bagFree,c.bagTotal))
+    local excluded=c.keySlots or 0
+    local space=c.bagTotal and c.bagTotal-excluded
+    local free=c.bagFree and c.bagFree-excluded+(c.keysUsed or 0)
+    card(3,capacity(free,space),free and free.." free" or "Awaiting data",fill(free,space))
     card(4,capacity(c.bankFree,c.bankTotal),c.bankAt and stamp(c.bankAt) or "Visit a banker",fill(c.bankFree,c.bankTotal))
     local rows,section,info,empty=listing(c,roster())
     for i,b in ipairs(f.filters) do
         local name,on=filter(i)
-        if name then b:Show(); b.cap:SetText(name); color(b.bg,on and hot or panel); paint(b.cap,on and jade or ink)
+        if name then b:Show(); b.cap:SetText(T(name)); color(b.bg,on and hot or panel); paint(b.cap,on and jade or ink)
         else b:Hide() end
     end
-    f.section:SetText(section)
+    f.section:SetText(T(section))
     visible(f.section,not f.filters[1]:IsShown())
-    f.placeholder:SetText(tab==11 and "Item ID, quest:ID, currency:ID" or "Search name or ID")
+    local hint=tab==11 and "Item ID, quest:ID, currency:ID" or tab==14 and "Find a slot" or "Search name or ID"
+    if tab==18 and P.mode>1 then hint=P.mode==4 and "Slot and item ID" or "Set name" end
+    f.placeholder:SetText(T(hint))
+    visible(f.doll,tab==14)
+    if tab==14 then f.doll:update(c,chosen==ns.key) end
     visible(f.placeholder,f.edit:GetText()=="")
     local grid=tab==3
     visible(f.graph,tab==12)
@@ -591,17 +693,28 @@ render=function()
     for i,b in ipairs(f.rows) do
         local pos=tab==12 and i-3 or i
         local r=not grid and pos>0 and rows[offset+pos]
+        if r and r.drop then r=P.dropRow(c,r) end
         b.record=r
         if r then
             r.name=r.name or questName(r.id)
             b:Show()
-            b.name:SetText(r.name)
-            b.note:SetText(r.note or "")
-            b.kind:SetText(r.kind or "")
-            b.value:SetText(fmt(r.value))
+            local art=r.icon or (r.id and tab>=14 and G.icon(r.id))
+            visible(b.icon,art);visible(b.iconName,art);visible(b.iconNote,art)
+            visible(b.name,not art);visible(b.note,not art)
+            if art then
+                b.icon:SetTexture(art)
+                b.iconName:SetText(r.name)
+                paint(b.iconName,quality[r.quality] or ink)
+                b.iconNote:SetText(r.note or "")
+            else
+                b.name:SetText(T(r.name))
+                b.note:SetText(T(r.note or ""))
+            end
+            b.kind:SetText(T(r.kind or ""))
+            b.value:SetText(T(fmt(r.value)))
             local good=r.progress and r.progress>=1
             paint(b.value,good and jade or gold)
-            color(b.side,good and jade or (r.tab or r.key) and gold or line)
+            color(b.side,good and jade or (r.tab or r.key or r.action) and gold or line)
             b.progress(r.progress,good and jade or gold)
         else b:Hide() end
     end
@@ -617,20 +730,85 @@ render=function()
             b.owner:SetText(allOwners and r.owner or "")
         else b:Hide() end
     end
-    f.empty:SetText(#rows==0 and tab~=12 and empty or "")
+    f.empty:SetText(T(#rows==0 and tab~=12 and empty or ""))
     if #rows==0 and tab==12 then info=empty end
     f.pager:SetText(page.." / "..f.pages)
-    f.footer:SetText(info)
+    f.footer:SetText(T(info or ""))
+    ns.EndTimer("render",started)
 end
 showPage=function(n,which)
     ensureWindow()
+    P.reset(n)
+    local c=current()
+    if n==17 and c and (c.level or 60)<60 then P.mode=3 end
+    if n==25 and c and ns.UpgradeRows then
+        if chosen==ns.key and ns.ScanTalents and not G.read(InCombatLockdown) then
+            ns.Trap("Active talents",ns.ScanTalents,c,time())
+        end
+        local rows=ns.UpgradeRows(c,1)
+        if #rows==0 then
+            P.mode=2
+            if #ns.UpgradeRows(c,2)==0 then
+                P.mode=(c.level or 0)<60 and 3 or 4
+            end
+        end
+    end
     tab,page,area,allOwners,finished,query=n,1,which or 1,false,false,""
     win.edit:ClearFocus()
     win.edit:SetText("")
     win:Show()
     render()
 end
-function ns.Changed() render() end
+function ns.Navigate(n,mode,d)
+    showPage(n)
+    if mode then P.mode=mode;P.dungeon=d;render() end
+end
+-- Render every screen and filter in one non-yielding pass. No row action,
+-- chat input, item interaction or equipment change is part of the check.
+function ns.CheckUI()
+    local c=current()
+    if not c or not options() then
+        print("Forever AccountBook  "..ns.build.."   •   No current character. Use /faberrors.")
+        return
+    end
+    if G.read(InCombatLockdown) then
+        print("Forever AccountBook   •   Run the interface check after combat.")
+        return
+    end
+    ensureWindow()
+    local d={passed=0,total=0}
+    ns.check=d
+    tab=1
+    win.edit:ClearFocus()
+    win.edit:SetText("")
+    query="";page=1;finished=false;area=1;allOwners=false
+    win:Show()
+    local function exercise(i,k)
+        tab=i;page=1
+        P.reset(i);P.mode=k
+        if i==3 then area=(k-1)%3+1;allOwners=k>3 else allOwners=false end
+        if i==5 then finished=k==2 end
+        if i==12 then metric=k end
+        d.total=d.total+1
+        local ok=ns.Trap(pages[i][1].." / "..k,function()
+            if i==25 and not ns.UpgradeRows then error("Upgrade module missing. Restart WoW.",0) end
+            render()
+        end)
+        if ok then d.passed=d.passed+1 end
+    end
+    local priorMetric=metric
+    for i=1,#pages do
+        local n=({[3]=6,[5]=2,[12]=4})[i] or (P.groups[i] and #P.groups[i]) or 1
+        for k=1,n do exercise(i,k) end
+    end
+    metric=priorMetric;area=1;finished=false;allOwners=false
+    d.note="Tested UI rendering. Service data still requires an in-game visit."
+    ns.Navigate(24,4)
+end
+function ns.FillInput(s) win.edit:SetText(s);win.edit:SetFocus() end
+function ns.Changed()
+    if win and win:IsShown() then render() end
+end
 local function open()
     if win and win:IsShown() then win:Hide(); return end
     if not current() then ns.Capture() end
@@ -671,13 +849,14 @@ local function minimap()
     place()
 end
 local watcher=CreateFrame("Frame")
-watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
-watcher:RegisterEvent("UI_SCALE_CHANGED")
-watcher:RegisterEvent("DISPLAY_SIZE_CHANGED")
+for _,event in ipairs({"PLAYER_ENTERING_WORLD","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do
+    ns.Trap("Display event",watcher.RegisterEvent,watcher,event)
+end
 watcher:SetScript("OnEvent",function() minimap(); place(); applyScale() end)
 SLASH_FOREVERACCOUNTBOOK1="/accountbook"
 SLASH_FOREVERACCOUNTBOOK2="/fabook"
-SlashCmdList.FOREVERACCOUNTBOOK=function(msg)
+SlashCmdList.FOREVERACCOUNTBOOK=ns.Guard("Slash command",function(msg)
+    if msg:lower():match("^%s*check%s*$") then ns.CheckUI();return end
     if not options() or not current() then ns.Capture() end
     if not options() or not current() then print("Forever AccountBook is waiting for character data."); return end
     local cmd,arg=msg:lower():match("^%s*(%S*)%s*(.-)%s*$")
@@ -688,14 +867,23 @@ SlashCmdList.FOREVERACCOUNTBOOK=function(msg)
     elseif cmd=="minimap" then o.hidden=not o.hidden; minimap(); place()
     elseif cmd=="scan" then ns.Capture(); goChar(ns.key)
     elseif cmd=="find" then showPage(3); allOwners=true; win.edit:SetText(arg); render()
+    elseif cmd=="bis" and arg~="" then
+        ns.Navigate(15)
+        P.browse=ns.BisData[arg:upper()] and arg:upper() or "*";render()
+    elseif cmd=="loot" or cmd=="atlas" then
+        ns.Navigate(16,arg~="" and 3 or 1);win.edit:SetText(arg)
     elseif cmd=="goal" then
         local ok,err=ns.AddGoal(current(),arg)
         if not ok then print(err) end
         showPage(11)
     elseif cmd=="" then open()
     else
-        local shortcuts={help=13,alts=2,bags=3,bank=3,gear=3,money=4,quests=5,keys=6,rep=7,skills=8,stats=9,locks=10,goals=11,history=12}
+        local shortcuts={help=13,alts=2,bags=3,bank=3,gear=3,money=4,quests=5,keys=6,rep=7,skills=8,stats=9,locks=10,goals=11,history=12,
+          upgrade=25,upgrades=25,now=25,doll=14,equipment=14,planner=14,bis=15,route=17,farm=17,sets=18,chains=19,rewards=20,
+          craft=21,trade=22,raid=23,settings=24}
+        local sub={recipes={21,1},materials={21,2},shopping={21,3},mail={22,1},auctions={22,2},storage={22,3},economy={22,4}}
+        if sub[cmd] then ns.Navigate(sub[cmd][1],sub[cmd][2]);return end
         showPage(shortcuts[cmd] or 13,cmd=="bank" and 2 or cmd=="gear" and 3 or 1)
     end
-end
+end)
 

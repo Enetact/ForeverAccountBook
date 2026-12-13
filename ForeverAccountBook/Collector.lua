@@ -1,5 +1,6 @@
 -- ForeverAccountBook · Interface 16001. Observe the logged-in character only.
 local addon, ns = ...
+local trap=ns.Trap or function(_,fn,...) return pcall(fn,...) end
 local events = CreateFrame("Frame")
 local inBank, loggedIn, scheduled = false, false, false
 local dirty = {}
@@ -48,7 +49,7 @@ local function identity()
     local _, class = get(UnitClass, "player")
     local c = db.characters[guid] or {}
     if type(c) ~= "table" then return end
-    c.name, c.realm = name, text(get(GetRealmName)) or c.realm
+    c.name, c.realm = name, text(get(GetRealmName)) or text(get(GetNormalizedRealmName)) or c.realm
     c.class, c.race = text(class) or c.class, text(get(UnitRace,"player")) or c.race
     c.faction = text(get(UnitFactionGroup,"player")) or c.faction
     local level = number(get(UnitLevel,"player"))
@@ -108,7 +109,7 @@ local function bags(c, now, bank)
     if not CC.GetContainerItemInfo or not CC.GetContainerNumSlots then return end
     local ids, purchased = containerIDs(bank)
     if not ids then return end
-    local rows, seen, total = {}, {}, 0
+    local rows, seen, total, special, specialUsed = {}, {}, 0, 0, 0
     for _, bag in ipairs(ids) do
         if not number(bag) or seen[bag] then return end
         seen[bag] = true
@@ -127,6 +128,9 @@ local function bags(c, now, bank)
             end
             local free = number(get(CC.GetContainerNumFreeSlots, bag))
             if free and free ~= slots-used then return end  -- still loading
+            if not bank and bag==bagEnum.Keyring then
+                special,specialUsed=slots,used
+            end
             total = total + slots
         end
     end
@@ -135,6 +139,7 @@ local function bags(c, now, bank)
         c.bank, c.bankFree, c.bankTotal, c.bankAt = rows, total-#rows, total, now
     else
         c.bags, c.bagFree, c.bagTotal, c.bagAt = rows, total-#rows, total, now
+        c.keySlots,c.keysUsed=special,specialUsed
     end
 end
 
@@ -199,6 +204,25 @@ local function quests(c, now)
         end
     end
     c.active, c.questAt = rows, now
+    -- Keep discovered quest chains on the alt that discovered them.
+    local api=C_QuestLine
+    if api and api.GetQuestLineInfo and api.GetQuestLineQuests then
+        c.story=c.story or {}
+        for _,q in ipairs(rows) do
+            local info=get(api.GetQuestLineInfo,q.id)
+            local id=info and number(info.questLineID)
+            if id and id>0 and not c.story[id] then
+                local steps=get(api.GetQuestLineQuests,id)
+                if type(steps)=="table" and #steps>1 then
+                    local data={name=text(info.questLineName) or q.title,steps={}}
+                    for _,qid in ipairs(steps) do
+                        if number(qid) and qid>0 then data.steps[#data.steps+1]={qid,text(get(Q.GetTitleForQuestID,qid)) or ("Quest #"..qid)} end
+                    end
+                    if #data.steps>1 then c.story[id]=data end
+                end
+            end
+        end
+    end
 end
 
 local function completion(c, now)
@@ -223,7 +247,7 @@ local function reputations(c, now)
         if v and (not public(v.isHeader) or public(v.isHeaderWithRep)) and text(v.name) then
             local start, finish, progress = number(v.currentReactionThreshold),number(v.nextReactionThreshold),number(v.currentStanding)
             local reaction = number(v.reaction)
-            rows[#rows+1] = {name=v.name, standing=reaction and text(_G["FACTION_STANDING_LABEL"..reaction]),
+            rows[#rows+1] = {name=v.name, id=number(v.factionID), reaction=reaction, standing=reaction and text(_G["FACTION_STANDING_LABEL"..reaction]),
                 value=start and progress and progress-start, max=start and finish and finish-start}
         end
     end
@@ -265,7 +289,90 @@ local function stats(c)
     set("Holy damage", get(GetSpellBonusDamage,2))
     set("Melee crit %", get(GetCritChance))
     set("Dodge %", get(GetDodgeChance))
+    for i,name in ipairs({"Holy","Fire","Nature","Frost","Shadow","Arcane"}) do
+        local _,effective=get(UnitResistance,"player",i)
+        set(name.." resistance",effective)
+    end
     if next(s) then c.stats = s end
+end
+
+-- Forever renders three talent panels from the active combat trait config.
+-- Count only committed ranks. Never read an inspected unit, preview or pet.
+local function paneMap(T,id)
+    local map,panels={},{}
+    local info=get(T.GetGroupDisplayInfoByTreeID,id)
+    if type(info)=="table" then
+        for _,p in pairs(info) do
+            if number(p.groupID) and number(p.orderIndex) then panels[#panels+1]=p end
+        end
+    end
+    if #panels==3 then
+        table.sort(panels,function(a,b) return a.orderIndex<b.orderIndex end)
+        for i,p in ipairs(panels) do map[p.groupID]=i end
+    end
+    return map
+end
+local function pane(n,map)
+    for _,group in ipairs(n.groupIDs or {}) do
+        if map[group] then return map[group] end
+    end
+    -- Older client data sometimes lacks the group association. Reject outliers.
+    local x,y=number(n.posX),number(n.posY)
+    if x and x>=0 and x<12500 and (not y or (y>=0 and y<11500)) then
+        return x<4000 and 1 or x<8000 and 2 or 3
+    end
+end
+local function activePoints(t)
+    local S,T=C_SpecializationInfo or {},C_Traits or {}
+    local group=number(get(S.GetActiveSpecGroup,false,false)) or number(get(S.GetActiveSpecGroup))
+    local cfg=group and number(get(S.GetCombatConfigIDForSpecGroup,group))
+    if not cfg or cfg<=0 then cfg=number(get(C_ClassTalents and C_ClassTalents.GetActiveConfigID)) end
+    if not cfg or cfg<=0 then return end
+    local info=get(T.GetConfigInfo,cfg)
+    if type(info)~="table" or type(info.treeIDs)~="table" then return end
+    t.group=group
+    t.staged=get(T.ConfigHasStagedChanges,cfg)==true or nil
+    local found,seen,points=0,{},{0,0,0}
+    for _,id in ipairs(info.treeIDs) do
+        local map=paneMap(T,id)
+        local nodes=get(T.GetTreeNodes,id)
+        if type(nodes)~="table" or not next(nodes) then return end
+        for _,nodeID in ipairs(nodes) do
+            if not seen[nodeID] then
+                seen[nodeID]=true
+                local n=get(T.GetNodeInfo,cfg,nodeID)
+                if type(n)~="table" then return end
+                if public(n.isVisible)~=false and (number(n.maxRanks) or 1)>0 then
+                    local rank=number(n.activeRank)
+                    if not rank and not t.staged then rank=number(n.currentRank) or number(n.ranksPurchased) end
+                    if not rank or rank<0 then return end
+                    if rank>0 then
+                        local index=pane(n,map)
+                        if not index then return end
+                        points[index]=points[index]+rank
+                    end
+                    found=found+1
+                end
+            end
+        end
+    end
+    if found>0 then return points end
+end
+function ns.ScanTalents(c,now)
+    local t={at=now}
+    c.talents=t
+    c.bookTree=nil
+    local points=activePoints(t)
+    if not points then return end
+    t.points=points
+    local max=math.max(points[1],points[2],points[3])
+    if max==0 then return end
+    for i,n in ipairs(points) do
+        if n==max then
+            if t.tree then t.tree=nil;return end
+            t.tree=i
+        end
+    end
 end
 
 local function lockouts(c, now)
@@ -286,27 +393,31 @@ end
 -- rescan every completed quest. Never touch the bank cache after closing.
 local function capture(flags)
     if get(InCombatLockdown) then return end
-    local c = identity()
+    local started=ns.StartTimer and ns.StartTimer()
+    local valid,c=trap("Character",identity)
+    if not valid then return end
     local now = number(get(GetServerTime)) or number(get(time))
     if not c or not now then return end
     local all = not flags or flags.all
-    if all or flags.gear then pcall(equipment,c,now) end
-    if all or flags.bags then pcall(bags,c,now,false) end
-    if inBank and (all or flags.bags or flags.bank) then pcall(bags,c,now,true) end
-    if all or flags.bags or flags.wallet then pcall(wallet,c,now) end
-    if all or flags.quests then pcall(quests,c,now) end
-    if all or flags.completed or (flags.quests and not c.completedAt) then pcall(completion,c,now) end
-    if all or flags.rep then pcall(reputations,c,now) end
-    if all or flags.skills then pcall(professions,c,now) end
-    if all or flags.gear or flags.stats then pcall(stats,c) end
-    if all or flags.lockouts then pcall(lockouts,c,now) end
+    if all or flags.gear then trap("equipment",equipment,c,now) end
+    if all or flags.bags then trap("Bag scan",bags,c,now,false) end
+    if inBank and (all or flags.bags or flags.bank) then trap("Bank scan",bags,c,now,true) end
+    if all or flags.bags or flags.wallet then trap("wallet",wallet,c,now) end
+    if all or flags.quests then trap("quests",quests,c,now) end
+    if all or flags.completed or (flags.quests and not c.completedAt) then trap("completion",completion,c,now) end
+    if all or flags.rep then trap("reputations",reputations,c,now) end
+    if all or flags.skills then trap("professions",professions,c,now) end
+    if all or flags.gear or flags.stats then trap("stats",stats,c) end
+    if all or flags.talents then trap("Active talents",ns.ScanTalents,c,now) end
+    if all or flags.lockouts then trap("lockouts",lockouts,c,now) end
     if ns.Access and (all or flags.bags or flags.bank or flags.gear or flags.quests or flags.completed) then
-        local ok, access = pcall(ns.Access,c)
+        local ok, access = trap("Access",ns.Access,c)
         if ok and type(access) == "table" then c.access = access end
     end
     c.updated = now
-    if ns.Record then pcall(ns.Record,c,now) end
-    if ns.Changed then ns.Changed() end
+    if ns.Record then trap("Record",ns.Record,c,now) end
+    if started then ns.EndTimer("collect",started) end
+    if ns.Changed then trap("Screen refresh",ns.Changed) end
     return c
 end
 
@@ -334,7 +445,11 @@ local sections = {
     PLAYER_REGEN_ENABLED="all", PLAYER_LOGOUT="all", PLAYER_LEVEL_UP="all",
     PLAYER_MONEY="player", PLAYER_XP_UPDATE="stats", UPDATE_EXHAUSTION="stats",
     ZONE_CHANGED_NEW_AREA="player", PLAYER_EQUIPMENT_CHANGED="gear",
-    UNIT_STATS="stats", SKILL_LINES_CHANGED="skills", TRADE_SKILL_SHOW="skills",
+    UNIT_STATS="stats", UNIT_RESISTANCES="stats", PLAYER_TALENT_UPDATE="talents",
+    ACTIVE_TALENT_GROUP_CHANGED="talents", PLAYER_SPECIALIZATION_CHANGED="talents",
+    TRAIT_CONFIG_UPDATED="talents", TRAIT_CONFIG_LIST_UPDATED="talents",
+    TRAIT_NODE_CHANGED="talents", TRAIT_TREE_CHANGED="talents",
+    SKILL_LINES_CHANGED="skills", TRADE_SKILL_SHOW="skills",
     BANKFRAME_OPENED="bank", BANKFRAME_CLOSED="bank", BANK_TABS_CHANGED="bank",
     PLAYERBANKSLOTS_CHANGED="bank", BAG_UPDATE_DELAYED="bags",
     QUEST_LOG_UPDATE="quests", QUEST_TURNED_IN="completed", QUEST_ACCEPTED="quests",
@@ -363,8 +478,13 @@ events:SetScript("OnEvent", function(_, event, arg)
         return
     elseif event=="QUEST_TURNED_IN" then
         dirty.quests = true
-    elseif event=="UNIT_STATS" and public(arg)~="player" then
+    elseif (event=="UNIT_STATS" or event=="UNIT_RESISTANCES") and public(arg)~="player" then
         return
     end
+    if sections[event]=="talents" then dirty.stats=true end
     queue(sections[event])
+    if (event=="PLAYER_ENTERING_WORLD" or event=="ACTIVE_TALENT_GROUP_CHANGED" or event=="PLAYER_LEVEL_UP"
+        or event=="PLAYER_SPECIALIZATION_CHANGED") and C_Traits and C_Timer and C_Timer.After then
+        C_Timer.After(1,function() if loggedIn then queue("talents") end end)
+    end
 end)

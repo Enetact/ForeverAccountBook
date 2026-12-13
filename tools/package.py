@@ -12,7 +12,7 @@ version=re.search(r"^## Version: ([A-Za-z0-9._-]+)$",manifest,re.M)[1]
 assert "## SavedVariables: ForeverAccountBookDB" in manifest
 assert "## Interface: 16001" in manifest
 modules=[s.strip() for s in manifest.splitlines() if s.strip() and not s.startswith("#")]
-assert modules==["Access.lua","Goals.lua","History.lua","Collector.lua","Dashboard.lua"]
+assert modules==["Locale.lua","LootData.lua","BisData.lua","Rewards.lua","Access.lua","Goals.lua","History.lua","Gear.lua","Collector.lua","Trade.lua","Upgrades.lua","Planner.lua","PaperDoll.lua","Dashboard.lua"]
 files=[toc,*modules,"Mark.tga"]
 assert set(files)=={f.name for f in src.iterdir()}, "Only game files belong in the add-on folder"
 data={}

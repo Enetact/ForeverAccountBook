@@ -1,0 +1,30 @@
+# Faction planning
+
+These selected game-data requirements give examples at each known standing. Availability can vary by phase, patch and faction. Routes are suggestions. Confirm stock and any additional requirements with the vendor before committing time or currency. Unknown reputation stays unknown until the character's in-game standing is available. Remaining points use the normal reputation ladder.
+
+- [Argent Dawn](https://forever-tavern.com/reputations/argent-dawn/)
+- [Azeroth Commerce Authority](https://forever-tavern.com/reputations/azeroth-commerce-authority/)
+- [Booty Bay](https://forever-tavern.com/reputations/booty-bay/)
+- [Brood of Nozdormu](https://forever-tavern.com/reputations/brood-of-nozdormu/)
+- [Cenarion Circle](https://forever-tavern.com/reputations/cenarion-circle/)
+- [Darkspear Raiders](https://forever-tavern.com/reputations/darkspear-raiders/)
+- [Durotar Supply and Logistics](https://forever-tavern.com/reputations/durotar-supply-and-logistics/)
+- [Earthen Ring](https://forever-tavern.com/reputations/earthen-ring/)
+- [Everlook](https://forever-tavern.com/reputations/everlook/)
+- [Gadgetzan](https://forever-tavern.com/reputations/gadgetzan/)
+- [Guardians of Hyjal](https://forever-tavern.com/reputations/guardians-of-hyjal/)
+- [Hydraxian Waterlords](https://forever-tavern.com/reputations/hydraxian-waterlords/)
+- [Kirin Tor](https://forever-tavern.com/reputations/kirin-tor/)
+- [Nightclaw Druids](https://forever-tavern.com/reputations/nightclaw-druids/)
+- [Powderfuse](https://forever-tavern.com/reputations/powderfuse/)
+- [Ratchet](https://forever-tavern.com/reputations/ratchet/)
+- [The Defilers](https://forever-tavern.com/reputations/the-defilers/)
+- [The League of Arathor](https://forever-tavern.com/reputations/the-league-of-arathor/)
+- [The Watchers](https://forever-tavern.com/reputations/the-watchers/)
+- [Theramore Expeditionary Force](https://forever-tavern.com/reputations/theramore-expeditionary-force/)
+- [Thorium Brotherhood](https://forever-tavern.com/reputations/thorium-brotherhood/)
+- [Timbermaw Hold](https://forever-tavern.com/reputations/timbermaw-hold/)
+- [Zandalar Tribe](https://forever-tavern.com/reputations/zandalar-tribe/)
+- [Frostwolf Clan](https://www.wowhead.com/forever/item=19309/tome-of-shadow-force)
+- [Stormpike Guard](https://www.wowhead.com/forever/item=19309/tome-of-shadow-force)
+

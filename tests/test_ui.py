@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parent.parent
 src = root / "ForeverAccountBook"
 lua = LuaRuntime(unpack_returned_tuples=True)
 lua.execute(r"""
-ns={}; SlashCmdList={}; UISpecialFrames={}
+ns={}; SlashCmdList={}; UISpecialFrames={}; C_Item={}
 STANDARD_TEXT_FONT="mock"; GameFontHighlight="mock"; time=os.time; date=os.date
 objects={}
 local m={}
@@ -33,6 +33,8 @@ function m:SetScale(s) self.scale=s end
 function m:GetScale() return self.scale end
 function m:GetEffectiveScale() return self.scale end
 function m:GetCenter() return self.w/2,self.h/2 end
+function m:SetUnit(unit) self.unit=unit end
+function m:SetFacing(angle) self.angle=angle end
 function m:GetFrameLevel() return 2 end
 function m:SetColorTexture(r,g,b,a) self.color={r,g,b,a or 1} end
 m.SetTextColor=m.SetColorTexture
@@ -93,6 +95,10 @@ for module in toc.splitlines():
     if module.endswith('.lua'):
         lua.execute((src / module).read_text(encoding="utf8"),"ForeverAccountBook",lua.globals().ns)
 lua.execute(r"""
+-- Emulate a pre-1.0 SavedVariables file, including a character that stays offline.
+ForeverAccountBookDB={schema=1,ui={scale=.95},characters={archive={name="Zee",realm="Normal",class="HUNTER",
+    bankAt=12000,bank={{id=42,count=3}},goals={{id=100,kind="item",qty=2}}}}}
+local archive=ForeverAccountBookDB.characters.archive
 emit("ADDON_LOADED","ForeverAccountBook")
 emit("PLAYER_LOGIN");emit("PLAYER_ENTERING_WORLD")
 assert(ForeverAccountBookLauncher and not ForeverAccountBookWindow)
@@ -144,9 +150,136 @@ cmd("keys");assert(f.pages==3);click(f.nav[1]);click(f.rows[2])
 assert(f.head.txt=="Characters" and f.rows[2].record.key=="b")
 cmd("");assert(not f.shown)
 click(ForeverAccountBookLauncher);click(f.nav[1]);assert(f.head.txt=="Journal")
+-- The planner must work for an existing account as well as an empty character.
+assert(#f.extra==12)
+click(f.planner)
+assert(f.doll:visible() and f.doll.model.unit=="player")
+click(f.doll.left);assert(f.doll.model.angle<0);click(f.doll.right)
+for _,bt in pairs(f.doll.cells) do click(bt) end
+for i,bt in ipairs(f.extra) do
+    click(bt)
+    if i~=12 then assert(f.head.txt==bt.title.txt,bt.title.txt) end
+    for j=1,4 do
+        if f.filters[j]:visible() then click(f.filters[j]) end
+        f.edit:SetText("unused text");f.edit:SetText("")
+        f:run("OnMouseWheel",-1);f:run("OnMouseWheel",1)
+    end
+end
+cmd("doll");click(f.doll.cells[16],"RightButton")
+assert(b.goals and #b.goals>=4)
+click(f.filters[4]);assert(f.head.txt=="BiS plans")
+click(f.rows[2]);assert(b.bookProfile:match("Feral DPS"))
+click(f.rows[1]);assert(ns.Planner.mode==4)
+click(f.rows[1],"RightButton");click(f.filters[1]);click(f.rows[1])
+cmd("atlas");assert(f.pages==5)
+click(f.rows[1]);assert(ns.Planner.mode==2)
+click(f.rows[1]);assert(ns.Planner.mode==3 and f.rows[1].record.id)
+cmd("loot 272999");assert(f.rows[1].record.id==272999)
+click(f.rows[1]);cmd("atlas");click(f.filters[4]);assert(f.rows[1].record)
+cmd("chains");click(f.rows[1]);assert(f.rows[1].record.note:find("98325"))
+click(f.rows[1]);click(f.filters[4]);assert(f.rows[1].record)
+cmd("sets");click(f.filters[2]);f.edit:SetText("Quest");f.edit:run("OnEnterPressed")
+assert(b.bookSets.Quest.items[16].id==901)
+f.edit:SetText("1 99999");f.edit:run("OnEnterPressed")
+assert(b.bookSets.Quest.items[1].id==99999 and not a.bookSets)
+click(f.filters[1]);click(f.rows[1],"RightButton");assert(b.bookSets.Quest)
+click(f.rows[1],"RightButton");assert(not b.bookSets.Quest)
+cmd("bis");click(f.rows[1]);cmd("sets");click(f.filters[3])
+f.edit:SetText("Dungeon");f.edit:run("OnEnterPressed")
+assert(b.bookSets.Dungeon.items[1] and b.bookSet=="Dungeon")
+cmd("bis");click(f.rows[1]);assert(not b.bookSet)
+cmd("alts");click(f.rows[1]);cmd("doll");assert(f.doll.fallback:visible() and not f.doll.model.shown)
+cmd("scan");cmd("raid");click(f.filters[2]);click(f.rows[1],"RightButton")
+assert(b.bookSupplies)
+cmd("settings");click(f.rows[3]);assert(f.head.txt~="Settings")
+click(f.rows[1]);assert(f.head.txt=="Settings")
+cmd("rewards");assert(f.rows[1].record.id)
+cmd("craft");cmd("shopping");cmd("mail");cmd("auctions");cmd("economy");cmd("storage")
+cmd("farm");click(f.filters[3]);assert(f.rows[1].record)
+click(f.rows[1]);assert(f.head.txt=="Loot atlas")
+for class,profiles in pairs(ns.BisData) do
+    for _,p in ipairs(profiles) do
+        local test={class=class,gear={},bags={},bank={}}
+        ns.Gear.select(test,p)
+        assert(ns.Gear.plan(test)==p)
+        for slot,item in pairs(p.items) do
+            table.insert(test.gear,{slot=slot,id=item.id,count=1})
+        end
+        local m=ns.Gear.compare(test,p)
+        assert(m.equipped==m.total and m.owned==m.total)
+    end
+end
+local g=ns.Gear
+local mock={gear={{slot=12,id=2}},bags={},bank={}}
+local spec={items={[11]={id=2},[12]={id=2}}}
+local result=g.compare(mock,spec)
+assert(result.equipped==1 and result.owned==1)
+mock.bank={{id=2,count=1}};result=g.compare(mock,spec)
+assert(result.equipped==1 and result.owned==2)
+assert(ns.Planner.points({reps={{id=529,reaction=5,value=1200,max=6000}}},{id=529},8)==37800)
+cmd("bis priest");click(f.rows[3]);assert(ns.Planner.preview.name=="Shadow" and b.bookProfile:match("Balance"))
+cmd("bis");click(f.rows[1]);cmd("sets");click(f.filters[3])
+f.edit:SetText("Flexible");f.edit:run("OnEnterPressed")
+local flexible=b.bookSets.Flexible
+for key,v in pairs(flexible.items) do
+    if v.alternates and v.alternates[1] then
+        local swap=v.alternates[1]
+        assert(g.edit(b,key.." "..swap.id))
+        assert(flexible.items[key].id==swap.id and flexible.items[key].alternates[1].id==v.id)
+        assert(g.edit(b,key.." "..v.id));break
+    end
+end
+local selected=b.bookProfile
+cmd("bis mage");click(f.rows[2]);assert(b.bookProfile==selected)
+cmd("bis");click(f.rows[1])
+cmd("atlas");click(f.filters[3]);assert(f.pages==250)
+f:run("OnMouseWheel",-1);assert(f.pager.txt=="2 / 250")
+cmd("loot 272999");assert(f.rows[1].record.id==272999)
+cmd("raid");click(f.filters[3]);click(f.filters[4])
+assert(f.rows[1].record.value=="Unavailable")
+assert(archive==ForeverAccountBookDB.characters.archive and archive.bank[1].count==3 and archive.goals[1].qty==2)
+C_Item.GetItemStats=function(str) return {ITEM_MOD_STAMINA_SHORT=str=="item:10" and 8 or 12} end
+assert(g.delta({id=10},{id=20}):find("+4",1,true))
+assert(g.enchant({link="|Hitem:504:21:0:0|h"})==21)
+C_QuestLine={GetQuestLineInfo=function(id) return {questLineID=id,questLineName="A road"} end,GetQuestLineQuests=function(id) return {id,id+1} end}
+ns.Capture();assert(#b.story[1].steps==2)
+-- Exercise the installed diagnostic and discovery controls with a leveling character.
+local prior=#(b.goals or {})
+local profile=b.bookProfile
+click(f.upgrades)
+assert(f.head.txt=="Upgrades" and ns.Planner.mode==2)
+assert(f.rows[1].record.id)
+click(f.rows[1],"RightButton")
+assert(f.head.txt=="Loot atlas" and ns.Planner.dungeon)
+cmd("upgrades");click(f.filters[1]);assert(ns.Planner.mode==1)
+cmd("farm");assert(ns.Planner.mode==3)
+cmd("check")
+assert(f.head.txt=="Settings" and ns.Planner.mode==4)
+assert(ns.check.total>60 and ns.check.passed==ns.check.total,ns.check.passed.."/"..ns.check.total)
+assert(#ns.issues==0,ns.issues[1] and ns.issues[1].message)
+assert(#(b.goals or {})==prior and b.bookProfile==profile)
+local first=ns.check
+InCombatLockdown=function() return true end
+click(f.check);assert(ns.check==first)
+InCombatLockdown=nil
+local save=ns.UpgradeRows
+ns.UpgradeRows=function(c,m)
+    if m==2 then error("fixture failure") end
+    return save(c,m)
+end
+click(f.check)
+assert(ns.check.passed==ns.check.total-1 and #ns.issues==2 and ns.issues[2].section=="Upgrades / 2")
+assert(ns.issues[1].section=="Atlas suggestions" and ns.issues[1].n==2)
+click(f.check);assert(ns.issues[2].n==2)
+ns.UpgradeRows=save
+click(f.check);assert(ns.check.passed==ns.check.total)
+assert(SlashCmdList.FOREVERACCOUNTBOOKERRORS)
+print("PASS - diagnostics across "..ns.check.total.." views, combat guard, isolated error and recovery, upgrade navigation")
+cmd("doll")
+click(f.account)
 emit("PLAYER_LOGOUT")
 """)
-print("PASS - load order, account selection, all 12 tabs, Help, bank, quests, goals, inventory, search, launcher, history")
+print("PASS - load order, account selection, all account and planner tabs, Help, bank, quests, goals, inventory, search, launcher, history")
 if os.getenv("ACCOUNTBOOK_RENDER"):
     def snapshot():
         result=[]
@@ -171,7 +304,7 @@ if os.getenv("ACCOUNTBOOK_RENDER"):
     end
     table.sort(days,function(a,b) return a.at<b.at end)
     """)
-    for cmd in ["keys","goals","history","help","quests","alts"]:
+    for cmd in ["keys","goals","history","help","quests","alts","doll","bis","atlas","loot","raid","chains","settings","craft","economy"]:
         lua.globals().cmd(cmd)
         samples.append(snapshot())
     Path(os.environ["ACCOUNTBOOK_RENDER"]).write_text(json.dumps(samples),encoding="utf8")

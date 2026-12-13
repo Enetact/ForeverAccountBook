@@ -1,15 +1,24 @@
 ## Interface: 16001
 ## Title: Forever AccountBook
-## Notes: A searchable account journal for inventory, currencies, quests, keys, reputation and raid progress in WoW Forever.
+## Notes: Account journal, equipment planner, loot atlas, crafting lists and raid preparation for WoW Forever.
 ## Author: Forever AccountBook contributors
-## Version: 0.1.0-beta.1
+## Version: 1.1.1
 ## IconTexture: Interface\AddOns\ForeverAccountBook\Mark
 ## SavedVariables: ForeverAccountBookDB
 ## DefaultState: enabled
 ## Category: Inventory
+Locale.lua
+LootData.lua
+BisData.lua
+Rewards.lua
 Access.lua
 Goals.lua
 History.lua
+Gear.lua
 Collector.lua
+Trade.lua
+Upgrades.lua
+Planner.lua
+PaperDoll.lua
 Dashboard.lua
 
