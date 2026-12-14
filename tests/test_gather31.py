@@ -148,3 +148,31 @@ cmd("session");assert(f.head.txt~="Quest session")
 assert(#ns.issues==0,ns.issues[1] and ns.issues[1].message)
 print("PASS - 42 circuits, 2400 skill and faction combinations, real UI actions, timing, trail undo and price guards")
 """)
+lua.execute("""
+local c=ns.Journey.player()
+local f=ForeverAccountBookWindow
+local n=0
+local function click(b)
+    assert(b and b:visible(),"hidden control")
+    b:run("OnEnter");b:run("OnLeave");b:run("OnClick","LeftButton")
+end
+for _,r in ipairs(ns.GatherRoutes.routes) do
+    c.faction=r.side or "Horde"
+    c.skills={{name=r.skill,rank=r.rank,max=300}}
+    ns.GatherRoutes.review(c,r.key)
+    local z=f.zoneMap
+    assert(z:visible() and z.map==r.map and z.circuit=="gather",r.key)
+    for i=1,#r.points do
+        local b=z.buttons[i]
+        assert(b.record and b:visible() and b.record.loc.number==i and b.record.loc.map==r.map)
+        click(b)
+        assert(c.fabPoint.map==r.map and c.fabPoint.x==r.points[i][1])
+        n=n+1
+    end
+    click(z.destination)
+    assert(ns.Planner.mode==4 and f.rows[1].record.name==r.title)
+    assert(#ns.issues==0,ns.issues[1] and ns.issues[1].message)
+end
+assert(n==206)
+print("Verified route UI and manual compass at",n,"stops across",#ns.GatherRoutes.routes,"routes")
+""")

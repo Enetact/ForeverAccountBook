@@ -9,6 +9,8 @@ lua.execute('''
 local tested,rendered,dungeon,soon,available,first=0,0,0,0,0,{}
 local c=ForeverAccountBookDB.characters.b
 local flags=#ns.issues
+local views=ns.check.total
+assert(views==441,"Unexpected UI coverage: "..views)
 for class,profiles in pairs(ns.BisData) do
     for _,p in ipairs(profiles) do
         for _,faction in ipairs({"Alliance","Horde"}) do
@@ -44,7 +46,7 @@ for class,profiles in pairs(ns.BisData) do
         rendered=rendered+ns.check.total
     end
 end
-assert(tested==8640 and rendered==31176)
+assert(tested==8640 and rendered==72*views,"Expected 8640 plans and "..72*views.." views, got "..tested.." plans and "..rendered.." views")
 print("Level, faction, plan combinations",tested,"with current candidates",available,"dungeon/soon rows",dungeon,soon,"views rendered",rendered)
 for class,v in pairs(first) do print(class,v) end
 ''')
