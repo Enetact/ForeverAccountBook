@@ -24,7 +24,7 @@ Type `/fabook why`, choose a slot and select a candidate. **Breakdown** shows wh
 
 [![Synthetic gear comparison showing gains in spell power and intellect against losses in spirit and stamina](art/previews/upgrade-details.png)](docs/Gallery.md#compare-gear)
 
-*Offline preview with fictional items and character data, placeholder icons and substitute fonts. [Explore all six previews](docs/Gallery.md).*
+*Offline preview with fictional items and character data, placeholder icons and substitute fonts. [Explore all 14 previews](docs/Gallery.md).*
 
 ## Plan your next session
 
