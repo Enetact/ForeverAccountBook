@@ -7,6 +7,15 @@
 - [ ] After merge, tag the reviewed commit. Verify the tag run's ZIP, SHA-256 and notes before approving publication.
 - [ ] Match the receipt to the approved ZIP and CurseForge file ID. Verify GitHub release assets and check CurseForge moderation separately. For an uncertain upload, follow the recovery steps in the publishing guide.
 
+## 3.1 beta client checks
+
+- [ ] Verify **3.1.0-beta.1** in the client and run `/fabook check` outside combat. Test an upgrade from 3.0 and a fresh character. Both map surfaces should remain at the player's previous settings and the new quest layer should start off.
+- [ ] With an existing Blizzard user pin and AccountBook destination, Ctrl-click an active quest. Confirm the zone, objective, scale and marker while zooming, panning, maximizing and restoring the map. Check that the marker passes clicks through. Compare the position with the quest log and a known landmark.
+- [ ] Test an earlier prerequisite, a live waypoint, an objective changing, completion, abandonment, a turn-in and a zone-only hint. Check that closing or changing maps clears the gold marker and later events do not reopen the map.
+- [ ] Exercise Quest details, tracker, Activity map, Zone map, Quest circuit and Trails. Try multiple UI scales, overlapping points, phased art and unavailable tiles.
+- [ ] Enable quest pins, change World/Mini/Both/Off, rotate the minimap, enter combat, zone into an instance, leave, reload and switch characters. Confirm no protected-action warnings, stale markers or changed manual pins.
+- [ ] Record observed results and any missing Forever APIs in [LiveCheck](LiveCheck.md) before promoting the beta. See the [map guide](QuestMap.md).
+
 ## 3.0.0
 
 This release adds **Hub** and an unread count at the top of the sidebar. There are 116 pages with 433 page and filter combinations. The saved variable remains ForeverAccountBookDB. New fields on individual characters are optional. The ZIP contains one ForeverAccountBook folder with 84 Lua modules, the manifest, bindings and icon.

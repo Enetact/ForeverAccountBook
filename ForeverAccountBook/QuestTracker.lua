@@ -93,11 +93,11 @@ function H.rows(c,mode)
                 elseif mouse=="RightButton" then Q.follow(c,v.id)
                 else Q.open(c,v.id) end
             end,v.star and 133784 or v.follow and 134269 or 134400)
-        r.progress=v.progress;r.verdict=v.progress==1 and "Upgrade" or v.follow and "Sidegrade" or nil
-        r.extra="Open quest details with a click. Shift-click toggles the pin. Right-click for directions."
+        r.questKey=v.id;r.progress=v.progress;r.verdict=v.progress==1 and "Upgrade" or v.follow and "Sidegrade" or nil
+        r.extra="Open quest details with a click. Shift-click toggles the pin. Right-click for directions. Ctrl-click for World Map."
         list[#list+1]=r
     end
-    return list,"Click for steps. Shift-click to pin. Right-click to follow.",
+    return list,"Ctrl-click for World Map. Shift-click to pin. Right-click to follow.",
         mode==2 and "Shift-click an entry in Smart list to pin it here." or "No matching quests. Choose a route or accept a quest in game."
 end
 function H.install(ui)
@@ -108,6 +108,7 @@ function H.install(ui)
         local c=J.player()
         local v=self.record
         if not c or c~=f.c or not v or G.read(InCombatLockdown) then return end
+        if ns.QuestMap and ns.QuestMap.modified(mouse) then ns.QuestMap.showQuest(c,v.id);return end
         if IsShiftKeyDown and IsShiftKeyDown() then
             H.star(c,v.id);ns.Changed()
         elseif mouse=="RightButton" then
@@ -148,7 +149,7 @@ function H.install(ui)
             b.bar=bar(b,34,38,264,2)
             b:SetScript("OnEnter",function(self)
                 local v=self.record
-                if v then ui.tip(self,v.title,v.note.."\nClick for steps   •   Shift-click to pin\nRight-click to toggle directions.") end
+                if v then ui.tip(self,v.title,v.note.."\nClick for steps   •   Shift-click to pin\nRight-click to toggle directions. Ctrl-click for World Map.") end
             end)
             b:SetScript("OnLeave",ui.hideTip)
             f.rows[i]=b

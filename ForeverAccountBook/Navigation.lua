@@ -29,7 +29,9 @@ local function xy(v)
     if finite(x) and finite(y) then return x,y end
 end
 local function apiPoint(m,x,y,s)
-    if finite(x) and finite(y) and x<=1 and y<=1 and (x~=0 or y~=0) then return point(m,x*100,y*100,s) end
+    if finite(x) and finite(y) and x>=0 and y>=0 and x<=1 and y<=1 and (x~=0 or y~=0) then
+        return point(m,x*100,y*100,s)
+    end
 end
 function N.here()
     if read(InCombatLockdown) then return end
@@ -48,25 +50,72 @@ function N.format(p)
     if not p then return "Position unavailable" end
     return string.format("%s  %.1f, %.1f",N.zone(p.map),p.x,p.y)
 end
-function N.questPoint(id,title)
-    if read(InCombatLockdown) then return end
-    local q=C_QuestLog or {}
+local function questAllowed(id)
+    if not finite(id) or id<=0 or id~=math.floor(id) or id>4294967295 then return false end
+    if InCombatLockdown then
+        local ok,busy=pcall(InCombatLockdown)
+        if not ok or not visible(busy) or busy then return false end
+    end
+    if IsInInstance then
+        local ok,inside,kind=pcall(IsInInstance)
+        if not ok or not visible(inside) or not visible(kind) or inside or kind and kind~="none" then return false end
+    end
+    return true
+end
+-- The second argument asks for the destination, ignoring intermediate travel steps.
+-- An absent zone is unknown. It must never silently become the player's current zone.
+local function questZone(id)
+    local m=read(GetQuestUiMapID,id,true)
+    if not mapID(m) then return end
+    if type(C_Map)=="table" and C_Map.GetMapInfo then
+        local info=read(C_Map.GetMapInfo,m)
+        if type(info)~="table" or not visible(info.mapID) or info.mapID~=nil and info.mapID~=m then return end
+    end
+    return m
+end
+function N.questZone(id)
+    if questAllowed(id) then return questZone(id) end
+end
+local function mappedStep(q,id,m,title)
+    if not m then return end
+    local x,y=read(q.GetNextWaypointForMap,id,m)
+    return apiPoint(m,x,y,title)
+end
+local function questPOI(q,id,m,title,batch)
+    if not m then return end
+    -- A single render can inspect a full quest log. Query each map once per
+    -- pass, including empty maps. Never reuse these rows on the next click.
+    local rows=batch and batch[m]
+    if rows==nil then
+        rows=read(q.GetQuestsOnMap,m)
+        if batch then batch[m]=rows or false end
+    end
+    if type(rows)~="table" then return end
+    for _,r in ipairs(rows) do
+        -- A continent can report projected child pins. Never reuse them as zone coordinates.
+        if visible(r) and type(r)=="table" and visible(r.questID) and r.questID==id
+            and visible(r.mapID) and r.mapID==m and visible(r.childDepth) and (r.childDepth==nil or r.childDepth==0)
+            and visible(r.isQuestStart) and not r.isQuestStart then
+            local pt=apiPoint(m,r.x,r.y,title)
+            if pt then return pt end
+        end
+    end
+end
+function N.questPoint(id,title,batch)
+    if not questAllowed(id) or type(C_QuestLog)~="table" then return end
+    local q=C_QuestLog
     local m,x,y=read(q.GetNextWaypoint,id)
     local pt=apiPoint(m,x,y,title)
     if pt then return pt end
-    local now=N.here()
-    if not now then return end
-    x,y=read(q.GetNextWaypointForMap,id,now.map)
-    pt=apiPoint(now.map,x,y,title)
+    if not q.GetNextWaypointForMap and not q.GetQuestsOnMap then return end
+    -- At most two distinct UI maps, even when player coordinates are unavailable.
+    local here=type(C_Map)=="table" and read(C_Map.GetBestMapForUnit,"player")
+    if not mapID(here) then here=nil end
+    pt=mappedStep(q,id,here,title)
     if pt then return pt end
-    local rows=read(q.GetQuestsOnMap,now.map)
-    if type(rows)=="table" then
-        for _,r in ipairs(rows) do
-            if visible(r) and visible(r.questID) and r.questID==id then
-                return apiPoint(now.map,r.x,r.y,title)
-            end
-        end
-    end
+    local dest=questZone(id)
+    if dest==here then dest=nil end
+    return mappedStep(q,id,dest,title) or questPOI(q,id,dest,title,batch) or questPOI(q,id,here,title,batch)
 end
 local function vec(x,y)
     return read(CreateVector2D,x,y) or {x=x,y=y}

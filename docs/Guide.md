@@ -22,7 +22,19 @@ A recorded quest log entry is stronger evidence than a database match. The live 
 
 ## Maps and pins
 
-Open **Zone map** for nearby starts, gear leads, your queued quests or personal places. Six markers fit per page. Overlapping points share a number with a plus sign. Use the list to choose an individual quest. The map uses the game client's map art when available and falls back to an X/Y grid. The green square marks the player and a plus marks a set destination.
+Open **Zone map** for nearby starts, gear leads, your queued quests or personal places. Six markers fit per page. Overlapping points share a number with a plus sign. Use the list to choose an individual quest. The green square marks the player and a plus marks a set destination.
+
+**WoW map art** below the panel identifies tiles from the installed game. AccountBook checks for changes to phased map art and tries another available resolution if a layer is incomplete. **Coordinate grid** keeps the pins and list usable when the client cannot supply the artwork. See the Forever client’s [map API definitions](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua) and [map tile renderer](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvasDetailLayer.lua).
+
+On the logged-in character, outdoors and out of combat, choose which view you need.
+
+| Goal | Action |
+| --- | --- |
+| Open the displayed zone in WoW | Select **World map** on the Zone map, [Activity map](ActivityMap.md), [Quest circuit](Circuits.md) or [Trails](Trails.md). Use `/fabook worldmap` for your current zone. |
+| Check one quest before changing course | Ctrl-left-click a supported quest entry or use `/fabook questmap <id>` with its numeric ID. The [quest preview](QuestMap.md) marks the next known step with one gold **!** when coordinates are available. Check the quest name in case an earlier step is needed. |
+| See logged quests while traveling | Use `/fabook questpins on` for World Map quest markers and `/fabook questpins off` to turn them off. Configure each map in [Map layers](MapPins.md). |
+
+Opening a map or previewing a quest preserves both your manual Blizzard pin and AccountBook compass destination. Choose **Follow** when you want directions.
 
 Use `/fabook way 48.2 63.5 Fishing spot` on your current map. Use `/fabook way 1429 48.86 41.66 Northshire` to include a UI map ID. Settings and saved places are local. **Place a Blizzard pin** explicitly replaces the game's existing map pin on supported maps. `/fabook clear` clears only AccountBook's compass. Drag the compass to move it, then click it to return to the quest or navigation controls.
 
@@ -32,10 +44,13 @@ The implementation uses the [Forever map API](https://wowaddons.gg/forever-api/C
 
 ## Live smoke test
 
-1. Check version 3.0.0 under Settings and run `/fabook check` out of combat. Expect 433 page and filter checks. Use `/faberrors` for caught exceptions.
+1. Confirm the installed release version under Settings and run `/fabook check` out of combat. Expect 433 page and filter checks. Use `/faberrors` for caught exceptions.
 2. Confirm a character's recorded level and active talent tree. Inspect a known quest reward, a class restriction, a turn-in and the next attunement step.
 3. Stand outdoors. Compare your map ID and coordinates to the game map. Save a position, move away, turn, verify arrow direction and return. Check the arrow hides in combat and recovers afterward. Verify a missing marker clears stale directions.
 4. Review nearby pins, click two stops in the same cluster and check a turn-in. Confirm the chosen stop after closing and reopening the window.
+   - In **Activity map → Zones**, choose another zone and select **World map**. Compare the embedded pins to landmarks in the same zone. Return with `/fabook worldmap`.
+   - Preview a known quest while following a different destination. Check the gold **!**, the earlier quest name if applicable, and preservation of the existing compass and manual pin.
+   - Turn quest pins on, pan and zoom the World Map, then turn them off. Check that visibility matches the selected layers and restore your earlier settings.
 5. Start and stop a [farm trial](Farming.md) outside combat. Compare the wallet, bag changes and recorded elapsed time with the character.
 6. Confirm [group history](Social.md) starts off. Test opt-in and deletion with a party. Open the native group browser, manually search, return and compare the visible listings.
 7. Log in to a second character. Check that routes, social preferences and places stay separate. Review the local error list once more.

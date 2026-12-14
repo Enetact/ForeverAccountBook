@@ -63,11 +63,12 @@ end
 local function locationRow(ctx,q,p,title,note)
     local valid=p and p.map
     local r=row(title,note or (valid and Q.location(p) or "No mapped position"),valid and (p.legacy and "Classic hint" or p.source or "Reference") or "Quest",
-        valid and "Directions" or "Check log",valid and function()
+        valid and "Directions" or "Check log",valid and function(mouse)
+            if ns.QuestMap and ns.QuestMap.modified(mouse) then ns.QuestMap.showPoint(ctx.c,p,title);return end
             local ok,err=N.set(ctx.c,{map=p.map,x=p.x,y=p.y,label=(p.legacy and "Classic hint  •  " or "")..(p.label or title)})
             if not ok then P.message=err end
         end or nil,valid and 134269 or 134400)
-    if valid then r.extra=Q.location(p).."\nRecorded positions are approximate. Check floors and access." end
+    if valid then r.extra=Q.location(p).."\nCtrl-click for World Map. Recorded positions are approximate. Check floors and access." end
     return r
 end
 local function followRow(ctx,q)
@@ -191,6 +192,7 @@ local function details(ctx,mode)
     if q.repeatable then desc[#desc+1]="Repeatable" end
     list[1]=row(a and a.title or q.name,table.concat(desc,"  •  "),"#"..id,Q.state(ctx,q),go(40,2))
     list[2]=followRow(ctx,q)
+    if ns.QuestMap then list[#list+1]=ns.QuestMap.row(c,id) end
     local earlier=Q.root(ctx,q)
     if earlier.id~=id then list[#list+1]=qrow(ctx,earlier,"Review this earlier quest before traveling.","Earlier") end
     local queued=routeLink(c,id)

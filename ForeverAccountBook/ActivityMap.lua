@@ -29,10 +29,10 @@ function A.zone(c,map)
 end
 local function recorded(c,maps)
     local ctx=Q.context(c,c.gear~=nil)
-    local linked={}
+    local linked,batch={},{}
     local function quest(id,gear)
         local q=Q.quest(ctx,id)
-        local p,step,actual=Q.destination(ctx,q)
+        local p,step,actual=Q.destination(ctx,q,batch)
         local a=N.copy(p)
         if not a or (a.x==0 and a.y==0) then return end
         local live=ctx.live[id]
@@ -108,9 +108,12 @@ local function location(c,p)
     if k=="entrance" and ns.DungeonPrep then extra="Outdoor approach. Right-click for the readiness checklist." end
     local r={name=p.label or l[1],kind=l[1],value=string.format("%.1f, %.1f",pt.x,pt.y),icon=l[4],loc=pt,tint=l[3],
         note=l[1].."   •   "..string.format("%.1f, %.1f",pt.x,pt.y),key=k,score=p.ready and 4 or p.gain and 3 or k=="quest" and 2 or k=="compass" and 1 or 0}
-    r.extra=extra.."\nClick for directions. Right-click for details. Shift-click to add a trail stop."
+    r.extra=extra.."\nClick for directions. Right-click for details. Shift-click to add a trail stop. Ctrl-click for World Map."
     r.action=function(mouse)
-        if mouse=="RightButton" then
+        if ns.QuestMap and ns.QuestMap.modified(mouse) then
+            if k=="quest" or k=="reward" then ns.QuestMap.showQuest(c,p.link)
+            else ns.QuestMap.showPoint(c,pt) end
+        elseif mouse=="RightButton" then
             if k=="quest" or k=="reward" then ns.QuestPaths.open(c,p.link)
             elseif k=="entrance" then ns.DungeonPrep.open(c,p.link)
             elseif k=="farm" then ns.Farming.review(c,p.link)
@@ -185,6 +188,6 @@ function A.rows(c,m,query,s)
         return a.key<b.key
     end)
     out.mapID=s.map;out.here=s.here
-    return out,"Click for directions. Right-click to inspect. Shift-click to add a trail stop.",
+    return out,"Ctrl-click for World Map. Right-click to inspect. Shift-click to add a trail stop.",
         text~="" and "No matches here." or "No matching locations here. Try Zones or Layers."
 end

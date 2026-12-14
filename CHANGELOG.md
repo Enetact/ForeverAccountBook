@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 3.1.0-beta.1
+
+- Ctrl-click a logged quest, guide entry or tracker row to preview its next known step on WoW’s World Map. The temporary gold ! leaves your compass and Blizzard waypoint alone.
+- Use `/fabook questpins on` to see logged quest markers. Choose the minimap separately under Map layers. Use `/fabook questpins off` to hide them again.
+- Check mapped steps, nearby turn-ins and straight-line distances in Quests. Open your current zone with `/fabook worldmap`.
+- Open the displayed zone from Activity map, Zone map, Trails or Quest circuit. Embedded maps retry alternate game artwork and label the coordinate grid when tiles are unavailable.
+- Resolve live travel steps, earlier quests and zone-only hints. Avoid showing a point when the client supplies only a zone or an ambiguous map projection.
+
 - Include license and third-party attribution files in new addon downloads.
 - Test each release ZIP in a clean simulated AddOns folder before publication.
 

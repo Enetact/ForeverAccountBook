@@ -10,7 +10,7 @@ ns={key="me",Planner={},Navigate=function(t,m) tab=t;mode=m end}
 function CreateFrame() return {SetScript=function() end,RegisterEvent=function() end} end
 function GetServerTime() return 1000 end
 """)
-for file in ("Gear","Journey","Navigation","LootData","MapData","Farming"):
+for file in ("Gear","Journey","Navigation","LootData","MapData","Farming","Guide"):
     lua.execute((src / f"{file}.lua").read_text(encoding="utf8"), "ForeverAccountBook", lua.globals().ns)
 lua.execute("""
 local methods={}
@@ -95,7 +95,8 @@ end
 driver:OnEvent("PLAYER_LOGIN")
 assert(#frames==0 and driver.OnUpdate==nil and not c.mapLayers and builds==0)
 assert(not M.summary(c).world and not M.summary(c).mini)
-assert(#M.rows(c,1)==7 and #M.rows(c,2)==7 and #M.rows(c,4)>=4)
+assert(#M.rows(c,1)==8 and #M.rows(c,2)==8 and #M.rows(c,4)>=4)
+assert(M.rows(c,2)[8].value=="Off")
 click(1,1);click(1,2)
 local s=M.summary(c)
 assert(s.world and s.mini and s.worldDrawn==3 and s.miniDrawn==2 and s.points==4)
@@ -174,5 +175,109 @@ assert(#frames==count)
 click(1,7);assert(not driver.OnUpdate and not M.summary(c).world and not M.summary(c).mini)
 assert(c.mapLayers.farm=="Both" and #c.places==60)
 for _,f in ipairs(frames) do if f.host==canvas or f.host==Minimap then assert(not f.visible) end end
+
+-- One-shot preview while the two native layers are off. Never modify saved settings.
+local opts=c.mapLayers
+local pt={map=1429,x=55,y=50,label="Selected quest"}
+local oldPoint=c.fabPoint
+local oldBuilds=builds
+assert(not M.previewQuest(alt,pt) and not M.previewQuest(c,{map=1429,x=0,y=0}))
+assert(M.previewQuest(c,pt) and M.previewing(c).label==pt.label and not M.previewing(alt))
+pt.x=17
+assert(M.previewing(c).x==55 and pin(canvas,"!").x==550 and not pin(canvas,"+"))
+assert(not pin(Minimap,"!") and c.mapLayers==opts and c.fabPoint==oldPoint and builds==oldBuilds)
+assert(driver.OnUpdate and not M.previewQuest(alt,nil) and M.previewing(c))
+assert(M.previewQuest(c,nil) and not driver.OnUpdate and not pin(canvas,"!"))
+assert(M.previewQuest(c,pt))
+WorldMapFrame.map=1436;tick()
+assert(not driver.OnUpdate and not pin(canvas,"!") and not M.previewing(c))
+assert(not M.previewQuest(c,pt))
+WorldMapFrame.map=1429;WorldMapFrame.canvas=nil
+assert(not M.previewQuest(c,pt) and not M.previewing(c) and not driver.OnUpdate)
+WorldMapFrame.canvas=canvas
+assert(M.previewQuest(c,pt))
+WorldMapFrame.visible=false;tick()
+assert(not M.previewing(c) and not driver.OnUpdate and not pin(canvas,"!"))
+WorldMapFrame.visible=true
+assert(M.previewQuest(c,pt))
+driver:OnEvent("PLAYER_LEAVING_WORLD")
+assert(not M.previewing(c) and not driver.OnUpdate)
+driver:OnEvent("PLAYER_ENTERING_WORLD");assert(not driver.OnUpdate)
+assert(M.previewQuest(c,pt));combat=true;driver:OnEvent("PLAYER_REGEN_DISABLED")
+assert(not M.previewing(c) and not pin(canvas,"!") and not driver.OnUpdate)
+assert(not M.enableQuests(c) and not M.previewQuest(c,pt) and c.mapLayers==opts)
+combat=false;driver:OnEvent("PLAYER_REGEN_ENABLED");assert(not driver.OnUpdate)
+assert(M.previewQuest(c,pt));instance=true;tick()
+assert(not driver.OnUpdate and not M.previewing(c) and not M.enableQuests(c))
+instance=false
+assert(M.previewQuest(c,pt));ns.key=nil;tick()
+assert(not driver.OnUpdate and not M.previewing(c) and not M.enableQuests(nil))
+ns.key="me"
+assert(M.previewQuest(c,pt));click(1,7);assert(not M.previewing(c) and not driver.OnUpdate)
+
+-- Real guide resolution over a synthetic log. Client waypoints beat reference points.
+function ns.Chains() return {} end
+local function point(x,y,map) return {x=x,y=y,map=map or 1429} end
+ns.QuestIndex={
+    [501]={id=501,name="Scout",objectives={point(16,20),point(52,55)},finish=point(49,23)},
+    [502]={id=502,name="Return",finish=point(45,47)},
+    [503]={id=503,name="Way",objectives={point(14,33)}},
+    [504]={id=504,name="Already done",finish=point(50,38)},
+    [505]={id=505,name="Wrong map",objectives={point(22,31,1436)}},
+    [506]={id=506,name="No objective",finish=point(1,1)},
+    [507]={id=507,name="Origin",objectives={point(0,0)}}
+}
+local calls=0
+C_QuestLog={GetNextWaypoint=function(id)
+    calls=calls+1
+    if id==503 then return 1429,.56,.50 end
+end}
+c.active={{id=501,title="Find scout",objectives={"[+] a","[-] b"}},{id=502,done=true},
+    {id=503},{id=505},{id=506},{id=507},{id=999},{id=503}}
+c.completed={504}
+alt.active={{id=501,title="Alt only"}}
+c.mapLayers={world=false,mini=true,circuit="Off",entrance="Off",places="Off",size=14}
+M.refresh()
+assert(not pin(Minimap,"Q") and calls==0)
+local altSettings=alt.mapLayers
+assert(not M.enableQuests(alt) and not M.disableQuests(alt) and alt.mapLayers==altSettings)
+assert(M.enableQuests(c) and M.summary(c).quests=="World" and c.mapLayers.world and c.mapLayers.mini)
+assert(c.mapLayers.circuit=="Off" and c.mapLayers.size==14 and not pin(Minimap,"Q"))
+assert(pin(canvas,"Q").x==520 and near(pin(canvas,"Q").y,-385))
+assert(pin(canvas,"?").x==450 and near(pin(canvas,"W").x,560))
+assert(lookup("Turn in  •  Return").questKey==502)
+assert(not lookup("Turn in  •  Already done") and not lookup("Objective  •  Alt only"))
+assert(lookup("Live waypoint  •  Way") and M.summary(c).points==4)
+local reads=calls
+for i=1,7 do tick() end
+assert(calls==reads)
+local catalog=M.catalog(c,false)
+for _,a in pairs(catalog) do for _,p in ipairs(a) do assert(p.layer.key~="quests") end end
+assert(calls==reads)
+WorldMapFrame.map=1436;tick();assert(pin(canvas,"Q").x==220 and not pin(canvas,"W"))
+WorldMapFrame.map=1429;tick()
+click(2,8);assert(c.mapLayers.quests=="Mini" and pin(Minimap,"Q") and not pin(canvas,"Q"))
+assert(M.enableQuests(c) and c.mapLayers.quests=="Both" and pin(canvas,"Q") and pin(Minimap,"Q"))
+assert(M.previewQuest(c,point(52,55)))
+assert(pin(canvas,"!") and not pin(canvas,"Q") and pin(Minimap,"Q") and not pin(Minimap,"!"))
+WorldMapFrame.visible=false;tick()
+assert(not M.previewing(c) and not pin(canvas,"!") and pin(Minimap,"Q") and driver.OnUpdate)
+WorldMapFrame.visible=true;tick();assert(pin(canvas,"Q"))
+local r=lookup("Objective  •  Find scout")
+r.action("RightButton");assert(tab==40 and ns.Guide.selected[c]==501 and c.fabPoint==oldPoint)
+combat=true;r.action("LeftButton");assert(c.fabPoint==oldPoint)
+combat=false;c.active={{id=501,done=true}}
+r.action("LeftButton");assert(c.fabPoint==oldPoint and not pin(canvas,"Q") and pin(canvas,"?"))
+local ready=lookup("Turn in  •  Scout")
+ready.action("LeftButton")
+assert(c.guideWatch==501 and c.fabPoint.x==49 and c.fabPoint.y==23)
+c.active={};tick(1.1)
+assert(M.summary(c).points==1 and lookup("Turn in  •  Scout").loc.layer.key=="compass")
+assert(M.disableQuests(c) and c.mapLayers.world and c.mapLayers.mini and c.mapLayers.quests=="Off")
+click(1,8);assert(c.mapLayers.quests=="World")
+click(1,8);assert(c.mapLayers.quests=="Off" and c.mapLayers.mini and c.mapLayers.world)
+click(1,7)
+assert(not driver.OnUpdate)
+for _,f in ipairs(frames) do assert(f.mouse==false and not f.OnClick) end
 """)
-print("Map layer checks passed for defaults, privacy, rotation, zoom, scale, hidden APIs, filters and frame reuse.")
+print("Map layers passed for quest stages, transient previews, opt-in, privacy, zoom, scale, hidden APIs and reuse.")

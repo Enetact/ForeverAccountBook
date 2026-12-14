@@ -155,10 +155,10 @@ function Q.location(p)
     if not p or not p.map then return "No confirmed coordinates" end
     return N.format(p).."  •  "..(p.legacy and "Classic hint" or p.source or "Reference")
 end
-local function liveStep(ctx,q)
+local function liveStep(ctx,q,batch)
     local a=ctx.live[q.id]
     if a and ctx.c==J.player() then
-        local pt=N.questPoint(q.id,a.title)
+        local pt=N.questPoint(q.id,a.title,batch)
         if pt then pt.source="Live waypoint";return pt end
     end
 end
@@ -167,13 +167,13 @@ local function objectiveDone(live,index)
     return t and t:sub(1,3)=="[+]"
 end
 -- Do not point at a turn-in while objectives are still unfinished.
-function Q.destination(ctx,q)
+function Q.destination(ctx,q,batch)
     if ctx.done[q.id] and not ctx.live[q.id] then return nil,"Turned in" end
     local actual=root(ctx,q)
     local a=ctx.live[actual.id]
     local _,branch=blocked(ctx,actual)
     if not a and branch then return nil,"Check branches",actual end
-    local p=liveStep(ctx,actual)
+    local p=liveStep(ctx,actual,batch)
     if p then return p,"Live waypoint",actual end
     if a then
         if a.done then return actual.finish,"Turn in",actual end
@@ -238,7 +238,7 @@ local function qrow(ctx,q,note,kind,value)
         end,r and (r.icon or G.icon(r.id)) or (s=="Turn in" and 132272 or ctx.steps[q.id] and 134332 or 134400))
     v.questKey=q.id
     v.keywords=table.concat({q.id,q.name,where,q.starter or "",q.finisher or "",q.kind or "",r and r.name or ""}," ")
-    v.extra=where.."  •  #"..q.id.."  •  "..s..(r and "\n"..gearNote(r) or "").."\nClick for details. Right-click toggles My route. Shift-click for directions."
+    v.extra=where.."  •  #"..q.id.."  •  "..s..(r and "\n"..gearNote(r) or "").."\nClick for details. Right-click toggles My route. Shift-click for directions. Ctrl-click for World Map."
     v.verdict=(s=="Turn in" or s=="Turned in") and "Upgrade" or (s=="Check chain" and "Future" or nil)
     return v
 end

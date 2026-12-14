@@ -147,7 +147,7 @@ local function targets(c,a,query,pins)
         r.rank=rank or 0
         if v then r.note=v.name.."   •   "..note;r.verdict="Upgrade" end
         if saved(c,id) then r.name="* "..r.name end
-        r.extra=title(ctx,q).."   •   "..s.."\n"..note.."\nClick for the path. Right-click to toggle a saved path."
+        r.extra=title(ctx,q).."   •   "..s.."\n"..note.."\nClick for the path. Right-click to toggle a saved path. Ctrl-click for World Map."
         r.action=function(mouse) if mouse=="RightButton" then H.pin(c,id) else H.open(c,id) end end
         list[#list+1]=r;seen[id]=true
     end
@@ -206,9 +206,10 @@ local function path(c,a)
         r.note=Q.lv(q).."   •   "..(q.zone or "Unknown zone").."   •   #"..q.id
         if gain and v.state~="Turned in" then r.gain=string.format("+%.1f pts",gain.gain);r.note=r.note.."   •   "..gain.name end
         r.extra=r.note..(v.from and "\nLinked to "..title(a.ctx,Q.quest(a.ctx,v.from)) or "").."\n"..v.state
-            .."\nClick for details. Right-click to toggle My route. Shift-click to check directions."
+            .."\nClick for details. Right-click to toggle My route. Shift-click to check directions. Ctrl-click for World Map."
         r.action=function(mouse)
-            if mouse=="RightButton" then Q.queue(c,q.id)
+            if ns.QuestMap and ns.QuestMap.modified(mouse) then ns.QuestMap.showQuest(c,q.id)
+            elseif mouse=="RightButton" then Q.queue(c,q.id)
             elseif G.read(IsShiftKeyDown) then
                 if v.state=="Turned in" or v.state=="Check branches" then P.message="Inspect this step before navigating."
                 else Q.follow(c,q.id) end

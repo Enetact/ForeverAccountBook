@@ -167,7 +167,9 @@ function ns.Workbench(f,ui)
         elseif t==30 then action("Rank",switch(71))
         elseif t==8 then action("Paths",switch(58))
         elseif t==3 then action("Browse",switch(69))
-        elseif t==5 then action("Guide",switch(38))
+        elseif t==5 then
+            action("Guide",switch(38))
+            if ns.QuestMap then return ns.QuestMap.toolbar(c,tile) end
         elseif t==6 then action("Guide",switch(38,4))
         elseif t==19 then action("Guide",switch(38,4))
         elseif t==22 then action("Gold",switch(42))

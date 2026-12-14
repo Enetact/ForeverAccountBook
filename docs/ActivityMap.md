@@ -2,6 +2,17 @@
 
 Click **Hub** at the top left of AccountBook, or type `/fabook hub` or `/fabook activitymap`. The map gathers outdoor destinations from this character’s snapshots, local guides and saved locations.
 
+## See the zone in WoW
+
+Look below the numbered pins. **WoW map art** means the panel is drawing the zone with the installed game’s own map tiles. **Coordinate grid** means the client could not supply a complete layer. The same numbers, coordinates and list entries work in either view.
+
+On **Current**, outdoors and out of combat, select **World map** to open the zone shown in the panel. For example, if you chose a neighboring zone under **Zones**, the button opens that zone. Use `/fabook worldmap` to open the zone you are standing in.
+
+- **Preview one quest.** Ctrl-left-click a supported quest entry or type `/fabook questmap <id>`, replacing `<id>` with the quest number. A gold **!** marks the next known step. It can be a prerequisite. The preview leaves your compass destination and manual Blizzard pin alone.
+- **Show logged quests.** Use `/fabook questpins on` to show mapped quests on the World Map. Use `/fabook questpins off` to switch off quest pins. Adjust World Map and minimap visibility in [Map layers](MapPins.md). The markers let clicks pass through to WoW.
+
+See [Quest map](QuestMap.md) for the preview controls and [Quest guide](Guide.md#maps-and-pins) for compass directions.
+
 ## Find a destination
 
 1. Start on **Map** to see nearby objectives and numbered markers. A matching entry in the list lets you select a marker when several share a location. Use **Locations** to read quest steps and reward hints.

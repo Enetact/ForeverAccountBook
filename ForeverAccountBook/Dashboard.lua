@@ -239,6 +239,9 @@ local function makeRow(parent,i)
         if not r then return end
         local item=r.raw or r
         local isItem=tab>=14 and r.id and not r.goal and r.link and r.link:find("item:",1,true)
+        if r.questKey and not isItem and ns.QuestMap and ns.QuestMap.modified(mouse) then
+            hideTip();ns.QuestMap.showQuest(current(),r.questKey);return
+        end
         if isItem and IsAltKeyDown and IsAltKeyDown() then I.track(current(),item);render();return end
         if isItem and IsModifiedClick and IsModifiedClick("DRESSUP") and DressUpItemLink then DressUpItemLink(r.link);return end
         if isItem and IsModifiedClick and IsModifiedClick("CHATLINK") then
@@ -852,12 +855,14 @@ local function listing(c,owners,context)
             end
         else
             for _,q in ipairs(c.active or {}) do
-                local summary="Quest ID "..q.id
+                local location=context and context[q.id]
+                local summary=(location and location.."   •   " or "").."Quest ID "..q.id
                 if q.objectives and #q.objectives>0 then summary=summary.."   •   "..table.concat(q.objectives,"   •   ") end
-                insert({name=q.title,note=summary,kind="Level "..fmt(q.level),value=q.done and "Turn in" or (q.done==false and "In progress" or "Logged"),progress=q.done and 1 or nil,
+                insert({name=q.title,note=summary,questKey=q.id,extra="Ctrl-click for World Map. Right-click toggles My route.",
+                    kind="Level "..fmt(q.level),value=q.done and "Turn in" or (q.done==false and "In progress" or "Logged"),progress=q.done and 1 or nil,
                     action=function(mouse) if mouse=="RightButton" then Q.queue(c,q.id) else Q.open(c,q.id) end end})
             end
-            info="Quest log   •   "..stamp(c.questAt).."   •   Completed includes recorded quest IDs."
+            info="Ctrl-click a quest for World Map   •   Right-click for My route   •   "..stamp(c.questAt)
         end
     elseif tab==6 then
         local chains={}
@@ -958,6 +963,7 @@ local function listing(c,owners,context)
         row("Gold ledger","Inspect recorded wallet changes and a savings goal.","Track","/fabook ledger",nil,104)
         row("Field kit","Use Kit for maps, equipment, training and wealth. Right-click Kit for the bar.","Kit","/fabook kit",nil,95)
         row("Map layers","Choose which native maps and types of marker to enable.","Kit","/fabook pins",nil,91)
+        row("Quest map","Ctrl-click an active quest for a temporary World Map marker. Use /fabook questpins on for your log.","Questing","/fabook questmap",nil,5)
         row("Loadout lab","Draft several equipment changes, check stats and save a set.","Kit","/fabook loadout",nil,92)
         row("Skill route","Plan the next milestone using learned recipes and saved prices.","Kit","/fabook skillroute",nil,93)
         row("Account wealth","Review gold, Reals and the value of eligible supplies on your alts.","Kit","/fabook wealth",nil,94)
@@ -1376,6 +1382,7 @@ SlashCmdList.FOREVERACCOUNTBOOK=ns.Guard("Slash command",function(msg)
         o.x,o.y,o.scale,o.angle,o.hidden=nil,nil,nil,nil,nil
         applyScale(); place(); showPage(1)
     elseif cmd=="minimap" then o.hidden=not o.hidden; minimap(); place()
+    elseif cmd=="questmap" or cmd=="worldmap" or cmd=="questpins" then ns.QuestMap.command(current(),cmd,arg)
     elseif cmd=="scan" then ns.Capture(); goChar(ns.key)
     elseif cmd=="find" then showPage(3); allOwners=true; win.edit:SetText(arg); render()
     elseif cmd=="everywhere" then showPage(31);win.edit:SetText(arg);render()

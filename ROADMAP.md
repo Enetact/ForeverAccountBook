@@ -2,6 +2,25 @@
 
 These priorities may change as players report what they see in WoW Forever. They describe work to verify or explore, without scheduled release dates.
 
+## 3.1 — Questing on WoW’s World Map
+
+The [3.1 beta](docs/QuestMap.md) focuses on the decision players make after opening the quest log. Where can I go next, and what will I do there?
+
+| Stage | Player outcome | State |
+| --- | --- | --- |
+| Resolve the next step | Prefer a live waypoint, respect prerequisite chains and unfinished objectives, and distinguish a known zone from a known point. | Implemented in beta |
+| Preview on the real map | Use Ctrl-click, a visible quest detail action or a slash command. Keep existing directions. Open the zone shown on any of four embedded maps. | Implemented in beta |
+| Plan a session | See the mapped count, approximate yards where measurable, nearby turn-ins and a suggested step. Opt into quest log markers separately for World Map and minimap. | Implemented in beta |
+| Handle unavailable data | Use validated map art or a labeled grid. Pause map actions in combat and instances. Batch map queries and retire stale previews. | Implemented in beta |
+| Verify on Forever | Run the [client checklist](docs/Release.md) on an upgraded profile and a new character. Check scale, overlays, blocked actions, map changes and responsiveness in a busy zone. | Awaiting in-game observations |
+| Prepare stable 3.1 | Fix confirmed issues, review translations and capture real client screenshots. Re-run CI and review the exact archive before tagging. | After client testing |
+
+### Candidates for the next iteration
+
+1. Group overlapping objectives into a selectable list with distance and reward indicators. Check that default map interactions and other addons still work at each zoom level.
+2. Add a local multi-stop plan for available objectives and turn-ins, with exclusions for unverified doors, transport and instance transitions. Keep manual ordering and offer undo.
+3. Audit missing coordinates by zone against Forever observations. Track provenance for each corrected position and label uncertain legacy hints. Test at least one chain from each faction before expanding coverage.
+
 ## Verify the 3.0 experience
 
 | Player task | What to check |
