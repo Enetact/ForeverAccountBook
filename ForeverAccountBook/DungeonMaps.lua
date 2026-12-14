@@ -123,6 +123,88 @@ local function floorTitle(k)
     if type(k)=="number" then return N.zone(k).."  #"..k end
     return floors[k].title
 end
+-- Native World Map IDs apply only to the recorded outdoor approach. Interior
+-- floor keys, including numeric-looking strings, stay inside this atlas.
+local function exact(d)
+    return names[type(d)=="table" and d.name or d]
+end
+function D.approach(c,wing)
+    local d=exact(wing)
+    if not d or not c or c~=J.player() or not ns.QuestMap then return false end
+    local ref=instances[d.name]
+    if not positive(ref.zone,100000) or not range(d.x,100) or not range(d.y,100)
+        or (d.x==0 and d.y==0) then return false end
+    return ns.QuestMap.showPoint(c,{map=ref.zone,x=d.x,y=d.y,label=d.name.." approach"})
+end
+function D.openQuests(c,wing)
+    local d=exact(wing)
+    if not c or not d then return false end
+    if not states[c] or states[c].d~=d then choose(c,d) end
+    ns.Navigate(78,4)
+    return true
+end
+-- Match only explicit monster objective IDs in this exact wing. Quest item
+-- numbers, localized names and other wings sharing an instance ID cannot join.
+local function targets(ctx,d,id)
+    local q=ns.QuestIndex[id]
+    local live=ctx.live[id]
+    if not q or (live and live.done) or (not live and ctx.done[id]) or not Q.allowed(ctx.c,q) then return end
+    local linked
+    for _,v in ipairs(d.quests) do
+        if v.id==id and (not ctx.c.faction or v.side~="Horde" and v.side~="Alliance" or v.side==ctx.c.faction) then
+            linked=true;break
+        end
+    end
+    if not linked then return end
+    local results,seen
+    for i,o in ipairs(q.objectives or {}) do
+        local line=live and live.objectives and live.objectives[o.line or i]
+        if o.kind=="monster" and positive(o.id,2147483647) and not (line and line:sub(1,3)=="[+]")
+            and not (seen and seen[o.id]) then
+            local b=boss(d,o.id)
+            local p=point(ctx.c,d,b)
+            if p then
+                results=results or {};seen=seen or {};seen[o.id]=true
+                results[#results+1]={boss=b,loc=p,title=floorTitle(p.floor)}
+            end
+        end
+    end
+    return results
+end
+function D.linkQuest(c,wing,r)
+    local d=exact(wing)
+    local id=r.questKey
+    if not c or not d or not id then return end
+    local matches=targets(Q.context(c),d,id)
+    if not matches then return end
+    local lines={"Alt-click to focus a matching floor. Check your log and the layout in Forever."}
+    for _,v in ipairs(matches) do
+        lines[#lines+1]=v.boss.name.."  •  "..v.title.."  •  "..coord(v.loc)..
+            (v.loc.source=="personal" and "  •  Personal pin" or "  •  Classic hint")
+    end
+    local first=matches[1]
+    r.floorTargets=matches
+    r.note="Alt-click  •  "..first.boss.name.."  /  "..first.title..(#matches>1 and "  +"..(#matches-1) or "").."  •  "..r.note
+    r.extra=(r.extra or r.note).."\n"..table.concat(lines,"\n")
+    local action=r.action
+    r.action=function(mouse)
+        if mouse~="LeftButton" or not read(IsAltKeyDown) or read(IsShiftKeyDown) then return action(mouse) end
+        local fresh=targets(Q.context(c),d,id)
+        if not fresh then ns.Planner.message="Quest changed. Review the logged objectives.";return end
+        local previous=states[c]
+        local nextTarget=fresh[1]
+        if previous and previous.d==d and previous.quest==id then
+            for i,v in ipairs(fresh) do
+                if previous.b==v.boss then nextTarget=fresh[i%#fresh+1];break end
+            end
+        end
+        local selected=choose(c,d,nextTarget.boss)
+        selected.quest=id
+        selected.message="Quest #"..id.."  •  "..nextTarget.boss.name.."  •  "..
+            (nextTarget.loc.source=="personal" and "Personal pin" or "Classic hint")
+        ns.Navigate(78,2)
+    end
+end
 local function levels(c,s)
     local r=instances[s.d.name]
     local a={"entrance"}
@@ -214,6 +296,7 @@ local function questRows(c,d)
                 d.name.."\n"..(q.zone or d.zone).."  •  "..(side or "Check faction")..
                 "\nMay involve other wings or outside steps. Click for details. Right-click for chain.",134400)
             r.questKey=id;r.order=live and 1 or ctx.done[id] and 3 or 2
+            D.linkQuest(c,d,r)
             rows[#rows+1]=r
         end
     end
@@ -221,7 +304,7 @@ local function questRows(c,d)
         if a.order~=b.order then return a.order<b.order end
         return a.questKey<b.questKey
     end)
-    return rows,d.name.."  •  Click for steps or right-click for the chain.",
+    return rows,d.name.."  •  Click for steps. Alt-click linked floors. Right-click for chain.",
         "No linked quests for this character. Check your quest log."
 end
 function D.rows(c,m)
@@ -314,7 +397,7 @@ function D.make(parent,ui)
     local f=at(CreateFrame("Frame",nil,parent),parent,222,230,784,389)
     box(f,0,0,784,389,"102433")
     f.title=label(f,10,2,476,26,14,ink)
-    f.side=label(f,509,2,263,26,13,gold)
+    f.side=label(f,509,2,186,26,12,gold)
     f.status=label(f,10,357,484,27,12,dim)
     f.empty=label(f,515,56,238,200,14,dim)
     f.empty:SetWordWrap(true)
@@ -342,13 +425,28 @@ function D.make(parent,ui)
     end
     f.prev=button(f,504,358,35,26,"<",function() changeFloor(-1) end)
     f.next=button(f,543,358,35,26,">",function() changeFloor(1) end)
-    f.entry=button(f,582,358,87,26,"Entrance",function()
+    f.questLinks=button(f,699,2,77,26,"Quests",function()
+        ui.hideTip();D.openQuests(f.c,f.state.d)
+    end)
+    local function worldApproach(mouse)
+        if ns.QuestMap and ns.QuestMap.modified(mouse) then
+            ui.hideTip()
+            if not D.approach(f.c,f.state.d) then
+                f.state.message=f.c~=J.player() and "Choose Current for the World Map." or "Preview the approach outdoors after combat."
+                ui.draw()
+            end
+            return true
+        end
+    end
+    f.entry=button(f,582,358,87,26,"Entrance",function(_,mouse)
+        if worldApproach(mouse) then return end
         f.state.floor="entrance";f.state.message=nil;ui.first()
     end)
     f.save=button(f,673,358,103,26,"Save here",function()
         if saveHere(f.c,f.state,f.state.b) then ui.first() else ui.draw() end
     end)
-    bind(f.entry,function() return "Approach","Show the outdoor map. Click E to set your compass." end)
+    bind(f.questLinks,function() return "Wing quests","Inspect linked quests. Alt-click a floor hint to focus its boss." end)
+    bind(f.entry,function() return "Approach","Show the outdoor map. Ctrl-click for the World Map. Click E for the compass." end)
     bind(f.prev,function() return "Previous map","Cycle floors and the outdoor approach." end)
     bind(f.next,function() return "Next map","Cycle floors and the outdoor approach." end)
     bind(f.save,function()
@@ -365,8 +463,11 @@ function D.make(parent,ui)
         if not x or not y or not left or not top or not scale or scale<=0 then return end
         if setPin(f.c,st,st.b,st.floor,(x/scale-left)*100/w,(top-y/scale)*100/h) then ui.first() end
     end)
-    f.portal=button(s,0,0,25,25,"E",function() destination(f.c,f.state);ui.draw() end)
-    bind(f.portal,function() return f.state.d.name,f.state.d.zone.."  "..coord(f.state.d).."\nClick to follow this approach." end)
+    f.portal=button(s,0,0,25,25,"E",function(_,mouse)
+        if worldApproach(mouse) then return end
+        destination(f.c,f.state);ui.draw()
+    end)
+    bind(f.portal,function() return f.state.d.name,f.state.d.zone.."  "..coord(f.state.d).."\nClick for compass. Ctrl-click for World Map." end)
     ui.color(f.portal.bg,"5f4323");ui.paint(f.portal.cap,gold)
     local function addRow(i)
         local function pick(_,mouse)

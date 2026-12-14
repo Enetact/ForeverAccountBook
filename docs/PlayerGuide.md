@@ -1,8 +1,17 @@
 # Forever AccountBook player guide
 
-A self-contained WoW Forever add-on for equipment planning, dungeon loot, quest and reputation progress, crafting, shopping lists and account history. Version 3.0.0 targets the Forever 1.60.1 client. Open **Account** for your journal, **Planner** for equipment, **Guide** for quest routes, gold and groups, and **More** for the slot finder, runs and reminders.
+A self-contained WoW Forever add-on for equipment planning, dungeon loot, quest and reputation progress, crafting, shopping lists and account history. Version 3.1.0 targets the Forever 1.60.1 client. Open **Account** for your journal, **Planner** for equipment, **Guide** for quest routes, gold and groups, and **More** for the slot finder, runs and reminders.
 
 [Back to the project](../README.md) · [Gallery](Gallery.md) · [Commands](#commands) · [Gear](#find-upgrades) · [Quest routes](#pick-a-quest-and-get-directions) · [Account records](#what-the-journal-records)
+
+## What's new in 3.1
+
+- Plan your next 15 to 120 minutes from **Hub → [Quest session](SessionPlan.md)**. Change goals, inspect the time and travel estimate or edit the order.
+- Choose **Hub → [Gather routes](GatherRoutes.md)** to scout skill-up circuits and compare skill 300 farms with timed results.
+- Use [tracker options](Tracker.md) to group quests by zone or adjust readability. [Map layers](MapPins.md) supports optional interactive quest pins, grouped locations and reward filters.
+- Save personal [service and rare locations](Sightings.md) or [open a boss floor from a dungeon quest](DungeonMaps.md).
+
+Open **Quests → Active** on **Current**. Ctrl-click a quest for a temporary preview on the game's World Map, or open **Quest details → Show next step on World Map**. The four cards open your zone, manage the optional quest layer, browse mapped steps or preview a suggested next step. Where the client provides scale, distance is straight-line yardage. See [World Map quest previews](QuestMap.md) for symbols, eligibility, controls and fallbacks.
 
 ## What's new in 3.0
 
@@ -174,6 +183,14 @@ Both `/accountbook` and `/fabook` support these commands.
 | --- | --- |
 | `/fabook` | Open or close the window |
 | `/fabook help` | Read the quick start |
+| `/fabook hour` or `/fabook questsession` | Plan an editable session. The older `/fabook session` command keeps its original purpose |
+| `/fabook gatherroute mining` | Browse skill-up loops. Also accepts herbalism, skinning or fishing |
+| `/fabook maxgold herbalism` | Compare max-skill gold routes. Choose any gathering profession |
+| `/fabook mark flight Town` | Save a personal location. Also accepts vendor, repair or rare and a label |
+| `/fabook worldmap` | Open the player’s zone on WoW’s World Map |
+| `/fabook questmap 7` | Preview a quest by ID. Omit the ID for the followed quest, selection or suggested step |
+| `/fabook questpins on` or `/fabook questpins off` | Enable quest log pins on the World Map or hide the quest layer on both maps |
+| `/fabook questpins` | Open Map layers to configure individual surfaces |
 | `/fabook guide` | Open personalized quest suggestions |
 | `/fabook nearby` and `/fabook questgear` | Review local leads and estimated equipment improvements |
 | `/fabook quest 5944` or `/fabook quest Fordring` | View a quest by ID or search by text |
@@ -233,7 +250,7 @@ Direct page shortcuts include `bags`, `bank`, `gear`, `money`, `quests`, `keys`,
 
 ## Data and compatibility
 
-Version 3.0.0 targets Forever 1.60.1, interface 16001. Navigation and common controls support English, German, Spanish, French and Brazilian Portuguese. Some instructions, plan names and data descriptions remain in English. The add-on uses game-localized names when the APIs provide them. The game persists `ForeverAccountBookDB` as account-wide SavedVariables on logout or UI reload. Each character is keyed by its game GUID. Different WoW accounts and installations maintain independent records. No external service or helper is needed. No data is transmitted. Avoid sharing SavedVariables files publicly.
+Version 3.1.0 targets Forever 1.60.1, interface 16001. Navigation and common controls support English, German, Spanish, French and Brazilian Portuguese. Some instructions, plan names and data descriptions remain in English. The add-on uses game-localized names when the APIs provide them. The game persists `ForeverAccountBookDB` as account-wide SavedVariables on logout or UI reload. Each character is keyed by its game GUID. Different WoW accounts and installations maintain independent records. No external service or helper is needed. No data is transmitted. Avoid sharing SavedVariables files publicly.
 
 The add-on favors last observed values when data is unavailable. It waits until combat ends to collect again. Unavailable values, unvisited banks and characters that have never logged in cannot be reconstructed. Some fields vary by client build and unlocks. If the window is off-screen, run `/fabook reset`.
 

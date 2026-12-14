@@ -47,7 +47,7 @@ local function context(c,gear)
     end
     return setmetatable({live=live},{__index=base})
 end
-local function resolve(ctx,q,opt)
+local function resolve(ctx,q,opt,batch)
     if ctx.done[q.id] and not ctx.live[q.id] then return nil,"Turned in" end
     if not ctx.live[q.id] and not Q.allowed(ctx.c,q) then return nil,"Other character" end
     local actual=Q.root(ctx,q)
@@ -56,7 +56,7 @@ local function resolve(ctx,q,opt)
         local issue=pickup(ctx,actual)
         if issue then return nil,issue,actual end
     end
-    local p,stage=Q.destination(ctx,actual)
+    local p,stage=Q.destination(ctx,actual,batch)
     if not valid(p) then
         return nil,active and (active.done and "Find turn-in" or "Check objectives") or "Find giver",actual
     end
@@ -66,6 +66,8 @@ local function resolve(ctx,q,opt)
         source=p.legacy and "Classic hint" or p.source or "Reference",
         turn=active~=nil and active.done==true,live=active~=nil,goals={},gain=0}
 end
+-- Sessions share the same log freshness, prerequisite and map checks as circuits.
+C.context,C.resolve=context,resolve
 local function reward(ctx,key)
     local v=ctx.best[key]
     if v and v.verdict=="Upgrade" and v.gain and v.gain>0 then return v end
@@ -77,12 +79,12 @@ local function weight(v,order)
 end
 local function collect(c,model)
     local ctx=context(c,true)
-    local pool,seen,steps={}, {}, {}
+    local pool,seen,steps,batch={}, {}, {}, {}
     local function offer(key,why,optional)
         if not id(key) or seen[key] then return end
         seen[key]=true
         local q=Q.quest(ctx,key)
-        local v,reason,actual,p=resolve(ctx,q,model.opt)
+        local v,reason,actual,p=resolve(ctx,q,model.opt,batch)
         if not v then
             if reason~="Turned in" and not optional then
                 table.insert(model.wait,{q=q,actual=actual,reason=reason,p=p,why=why})

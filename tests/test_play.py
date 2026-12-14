@@ -73,7 +73,7 @@ click(f.filters[2]);assert(f.rows[1].record.id==2447 and f.rows[1].record.value=
 click(f.filters[3]);assert(f.rows[1].record.value=="Changed")
 click(f.filters[4]);assert(f.rows[1].record.value=="+400")
 click(f.rows[1]);assert(f.head.txt=="Faction guide")
-assert(ns.PageCount()==116)
+assert(ns.PageCount()==118)
 cmd("search game plan");click(f.rows[1]);assert(f.deck:visible())
 for _,b in ipairs(f.playNav) do
     click(b);assert(f.head.txt==b.title.txt)

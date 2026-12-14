@@ -1,4 +1,4 @@
-# Play in Forever AccountBook 3.0.0
+# Play in Forever AccountBook 3.1.0
 
 Type `/fabook play` or click **Play** in the sidebar. Use **Priorities**, **Gear**, **Adventure** and **Account** to change the six cards. Click a card for the current recommendation. Right-click to save its page to this character's agenda. For example, a click on an upgrade trip takes you to today's selected trip. The saved shortcut opens the trip list so it stays useful after your gear changes.
 
@@ -49,7 +49,7 @@ Choose **Filter** to include all recorded visits, visits started within three le
 
 ## Client verification
 
-1. Start with the [existing client checks](Tools.md#client-checks-before-public-release). Check the interface version and run `/fabook check` outside combat. Expect 433 successful renders. Inspect `/faberrors`.
+1. Start with the [existing client checks](Tools.md#client-checks-before-public-release). Check the interface version and run `/fabook check` outside combat. Expect 441 successful renders. Inspect `/faberrors`.
 2. Compare a known upgrade and a mutually exclusive quest reward with your gear. Switch talents or learn a new point. Reopen Play and compare the active profile.
 3. Verify one stack split across bags and bank, a wearable item with a suffix and a missing bank scan. Try a list edit, removal and undo. Check two characters have independent lists.
 4. Compare a multi-stage craft and a faction reward with the native profession and vendor windows. Check a real reputation gain and loss.

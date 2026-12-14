@@ -196,6 +196,10 @@ local function checklist(c,s)
     local function map() ns.DungeonMap.open(c,d) end
     local p=B.entrances[d.zone] and d.x and d.y and {map=B.entrances[d.zone],x=d.x,y=d.y,label=d.name.." approach"}
     local function directions(mouse)
+        if ns.QuestMap and ns.QuestMap.modified(mouse) and ns.DungeonMap and ns.DungeonMap.approach then
+            if not ns.DungeonMap.approach(c,d) then ns.Planner.message="Choose Current outdoors after combat for the World Map." end
+            return
+        end
         if mouse=="RightButton" or not current or not p then map();return end
         local ok,msg=ns.Nav.set(c,p)
         if not ok then ns.Planner.message=msg end
@@ -205,7 +209,7 @@ local function checklist(c,s)
     add("Travel",s.fit=="Opposing city" and "Alert" or "Info","Entrance",
         d.zone..(p and string.format("   •   %.1f, %.1f",d.x,d.y) or "   •   Check map"),
         current and p and "Compass" or "Map",directions,134269,
-        "Approximate approach. Right-click for the dungeon map. Confirm the entrance and wing.")
+        "Approximate approach. Ctrl-click for World Map. Right-click for the dungeon map. Confirm entrance and wing.")
     local l=s.lock
     local detail=l and l.name.."   •   "..stamp(l.reset) or "Last scan   •   "..stamp(c.lockoutAt)
     if l and l.total and l.total>0 and l.progress then detail=detail.."   •   "..l.progress.."/"..l.total end
@@ -299,6 +303,7 @@ local function quests(c,s)
             elseif inLibrary then ns.QuestPaths.open(c,id)
             else Q.open(c,id) end
         end
+        if ns.DungeonMap and ns.DungeonMap.linkQuest then ns.DungeonMap.linkQuest(c,s.d,r) end
     end
     table.sort(s.links,function(x,y)
         if x.rank~=y.rank then return x.rank>y.rank end

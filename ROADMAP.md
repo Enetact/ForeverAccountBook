@@ -2,6 +2,32 @@
 
 These priorities may change as players report what they see in WoW Forever. They describe work to verify or explore, without scheduled release dates.
 
+## 3.1 — Questing on WoW’s World Map
+
+The [3.1 quest guide](docs/QuestMap.md) focuses on the decision players make after opening the quest log. Where can I go next, and what will I do there?
+
+| Stage | Player outcome | State |
+| --- | --- | --- |
+| Resolve the next step | Prefer a live waypoint, respect prerequisite chains and unfinished objectives, and distinguish a known zone from a known point. | Implemented in 3.1 |
+| Preview on the real map | Use Ctrl-click, a visible quest detail action or a slash command. Keep existing directions. Open the zone shown on any of four embedded maps. | Implemented in 3.1 |
+| Plan a session | See the mapped count, approximate yards where measurable, nearby turn-ins and a suggested step. Opt into quest log markers separately for World Map and minimap. | Implemented in 3.1 |
+| Handle unavailable data | Use validated map art or a labeled grid. Pause map actions in combat and instances. Batch map queries and retire stale previews. | Implemented in 3.1 |
+| Verify on Forever | Run the [client checklist](docs/Release.md) on an upgraded profile and a new character. Check scale, overlays, blocked actions, map changes and responsiveness in a busy zone. | [Live checks](docs/LiveCheck.md) on an existing character. Fresh character and combat checks remain. |
+| Expand the player guide | Review translations and capture in-game screenshots with personal details hidden. | Planned |
+
+### Other features in 3.1
+
+- [Interactive quest pins](docs/MapPins.md) with hover details, a paged overlap picker and quest filters. Blizzard still controls native objective shading.
+- [Quest sessions](docs/SessionPlan.md) with eight priorities, manual edits, gathering detours and time allowances.
+- [Gathering circuits](docs/GatherRoutes.md) for skill-up and max-skill scouting, editable trail copies, and personal wallet and material comparisons.
+- [Floating tracker](docs/Tracker.md) readability and zone controls, [dungeon floor links](docs/DungeonMaps.md) and [personal service and rare bookmarks](docs/Sightings.md).
+
+### Candidates for the next iteration
+
+1. Verify overlapping markers with real game-scale changes. Check that default map interactions and other addons still work at each zoom level.
+2. Compare estimated times with completed sessions across varied terrain. Verify travel allowances and player-confirmed shortcuts before recommending any route through a door, transport or instance.
+3. Audit missing coordinates by zone against Forever observations. Track provenance for each corrected position and label uncertain legacy hints. Test at least one chain from each faction before expanding coverage.
+
 ## Verify the 3.0 experience
 
 | Player task | What to check |

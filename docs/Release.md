@@ -7,6 +7,20 @@
 - [ ] After merge, tag the reviewed commit. Verify the tag run's ZIP, SHA-256 and notes before approving publication.
 - [ ] Match the receipt to the approved ZIP and CurseForge file ID. Verify GitHub release assets and check CurseForge moderation separately. For an uncertain upload, follow the recovery steps in the publishing guide.
 
+## 3.1 client checks
+
+See the [live test record](LiveCheck.md) for the checks run during the beta. Keep untested scenarios open for follow-up.
+
+- [ ] Verify **3.1.0** in the client and run `/fabook check` outside combat. Test an upgrade from 3.0 and a fresh character. Both map surfaces should remain at the player's previous settings and the new quest layer should start off.
+- [ ] With an existing Blizzard user pin and AccountBook destination, Ctrl-click an active quest. Confirm the zone, objective, scale and marker while zooming, panning, maximizing and restoring the map. Check that the marker passes clicks through. Compare the position with the quest log and a known landmark.
+- [ ] Test an earlier prerequisite, a live waypoint, an objective changing, completion, abandonment, a turn-in and a zone-only hint. Check that closing or changing maps clears the gold marker and later events do not reopen the map.
+- [ ] Exercise Quest details, tracker, Activity map, Zone map, Quest circuit and Trails. Try multiple UI scales, overlapping points, phased art and unavailable tiles.
+- [ ] Enable quest pins, change World/Mini/Both/Off, rotate the minimap, enter combat, zone into an instance, leave, reload and switch characters. Confirm no protected-action warnings, stale markers or changed manual pins.
+- [ ] Confirm 441 diagnostic views across 118 pages. Test **Quest session** in each goal, change the time budget and undo a stop edit. Test the tracker with a zone folded and inspect a clustered native pin.
+- [ ] Inspect a **Gather routes** skill-up and level 300 loop. Save it as a trail, undo and confirm other trails are intact. Measure a full trial with travel and idle time, compare Wallet and Materials, then check an expired quote. Inspect craft and alternate character filters.
+- [ ] Test a dungeon entrance, known quest-to-boss floor, indoor transition and all four additional personal location kinds. Verify spell names, prices and destinations against the actual Forever client.
+- [ ] Record observed results and any missing Forever APIs in [LiveCheck](LiveCheck.md) for each candidate. See the [map guide](QuestMap.md).
+
 ## 3.0.0
 
 This release adds **Hub** and an unread count at the top of the sidebar. There are 116 pages with 433 page and filter combinations. The saved variable remains ForeverAccountBookDB. New fields on individual characters are optional. The ZIP contains one ForeverAccountBook folder with 84 Lua modules, the manifest, bindings and icon.

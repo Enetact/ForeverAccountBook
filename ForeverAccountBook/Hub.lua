@@ -8,10 +8,12 @@ H.sections={
     {"Upgrade details",132637,{"Candidates","Breakdown","Sources","Options"}},
     {"Shopping list",133633,{"Needs","Sources","Budget","Options"}},
     {"Run companion",133739,{"Bosses","Objectives","My drops","Options"}},
-    {"Inbox",134332,{"Unread","History","Categories","Options"}}
+    {"Inbox",134332,{"Unread","History","Categories","Options"}},
+    {"Quest session",134269,{"Plan","Inspect","Options","Excluded"}},
+    {"Gather routes",134566,{"Skill-ups","Max gold","Route map","My results"}}
 }
 for i,d in ipairs(H.sections) do ns.Planner.groups[111+i]=d[3] end
-local handlers={A,R,S,D,I}
+local handlers={A,R,S,D,I,ns.SessionPlan,ns.GatherRoutes}
 function H.rows(c,t,m,q,context)
     if not c then return {},"","Choose a character." end
     if context and (context.owner~=c or context.tab~=t) then context=nil end
@@ -27,6 +29,7 @@ local function count(n,noun)
 end
 local function plan(s) return s.saved and "Saved plan" or s.automatic and "Active spec" or "Plan only" end
 function H.describe(c,t)
+    if t>=117 then return handlers[t-111].describe(c) end
     local s=handlers[t-111].summary(c)
     if t==112 then return s.title,count(s.count,"point").."   •   "..count(s.gains,"reward lead")
     elseif t==113 then return s.profile,plan(s).."   •   "..count(s.count,"candidate")
@@ -37,6 +40,7 @@ end
 local accents={"6ee0c6","f0c989","91cafe","d8b2ff"}
 function H.toolbar(c,t,m,tile,action,menu,entry)
     local h=handlers[t-111]
+    if t>=117 then return h.toolbar(c,t,m,tile,action,menu,entry) end
     local s,state=(h.snapshot or h.summary)(c)
     local function go(n) return function() ns.Navigate(t,n) end end
     local function card(i,key,text,note,fn,icon)

@@ -1,5 +1,21 @@
 # In-game test record
 
+## 3.1 beta on December 14, 2026
+
+WoW Forever 1.60.1.71346 on Windows ARM64. The live checks used a stationary character outside combat with 34 quests in the log. No screenshots, account identifiers or saved data are included.
+
+- **Beta 2 baseline** — Check rendered 441 of 441 views. After visiting Hub, opening a gathering map, paging the tracker and switching to zone groups, `/faberrors` reported zero distinct issues. The tracker covered the player frame and some chat. The turn-in highlight was hidden under a native quest icon. Opening Arathi from a gathering circuit showed the zone without the five markers.
+- **Beta 3** — After an interface reload, the tracker cleared the player portrait and chat. The quest log showed separate badges for turn-ins and unfinished objectives. Map opened The Barrens with a visible gold marker at 65.8, 43.9 for Mahren Skyseer and at 55.4, 14.6 for Chen's Empty Keg. The second preview replaced the first.
+- **Gathering** — At level 30 and Herbalism 172, Arathi showed a level 34 preview. Gather now opened Hillsbrad meadows with a caution about uncertain skill gains. The native Hillsbrad map displayed all five numbered stops in the same positions as the preview. Changing between List and Zones still moved the tracker horizontally and opening the map left part of it visible.
+- **Beta 4** — List and Zones kept the same position. The tracker and tooltip hid for the World Map. The selected marker survived maximizing and restoring the map. The zone group returned when the map closed. Guide opened the main window without a partial tracker behind it. Scrolling page one to two with the pointer over A Fine Mess correctly updated the tooltip to WANTED: Bruuz. Max gold showed three skill 300 Herbalism previews. Check returned 441 of 441 and zero caught errors. Nearby still showed seven entries for two pickup locations in Orgrimmar.
+- **Beta 5** — Nearby showed two distinct pickups. The Alliance Relations tooltip listed all five follow-up quests with their IDs. Opening Arathi fields from Gather routes displayed all five stops on the Blizzard World Map. The first marker was gold and the other four were mint. Closing the map kept the optional tracker off as selected. The final Check reported 441 of 441 page views and zero caught errors.
+
+These checks cover rendering and the interactions described above. They do not measure gathering yields, skill gains or gold per hour. Combat, timed farming runs, quest completion and switching characters still need live testing.
+
+### Stable package comparison
+
+Compared all 93 files in the 3.1.0 ZIP with the installed beta 5 archive. The only changes inside the addon are the TOC and runtime version strings and the gathering credits. The extracted stable ZIP passed simulated first-login, Hub and interface tests. Live observations above are from the beta builds.
+
 ## 1.1.1 on December 13, 2026
 
 WoW Forever on Windows ARM64, level 30 Priest in Gnomeregan. No character identifiers or SavedVariables are part of this record.

@@ -163,6 +163,26 @@ local function write(c,p,replace)
     return save(c,b,t.name.."  •  "..(replace and "Updated " or "Added ")..i.."  •  "..v.label,true)
 end
 function T.add(c,p) return write(c,p) end
+-- Import all stops as a new editable loop, or leave the entire trail book intact.
+function T.importLoop(c,name,stops)
+    name=text(name)
+    if not c or name=="" or #name>48 or type(stops)~="table" or #stops<2 or #stops>maxStops then
+        return result(false,"Invalid route. Check the stop list.")
+    end
+    local b=change(c)
+    for _,t in ipairs(b.list) do
+        if t.name:lower()==name:lower() then return result(false,"Trail exists. Rename it before making another copy.") end
+    end
+    if #b.list>=maxTrails then return result(false,"Trail book full. Review your eight saved trails.") end
+    local t={name=name,index=1,loop=true,points={}}
+    for i,raw in ipairs(stops) do
+        local p=point(raw)
+        if not p or (i>1 and t.points[1].map~=p.map) then return result(false,"Check the zone and coordinates.") end
+        t.points[i]=p
+    end
+    b.list[#b.list+1]=t;b.selected=#b.list
+    return save(c,b,"Saved loop. Choose a stop or undo in Trail tools.",true)
+end
 function T.toggle(c)
     local b,t=change(c)
     if not t then return result(false,"Add a stop or create a trail first.") end

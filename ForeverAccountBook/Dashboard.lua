@@ -233,12 +233,19 @@ local function cycle(n)
         if a.key==chosen then goChar(list[(i+n-1)%#list+1].key,true); return end
     end
 end
+local function rowTip(self)
+    local r=self.record
+    if r then tip(self,r.name,(r.kind or "").."\n"..(r.note or "").."\n"..fmt(r.value)..(r.extra and ("\n"..r.extra) or ""),r.link) end
+end
 local function makeRow(parent,i)
     local b=button(parent,222,230+(i-1)*49,784,46,"",function(self,mouse)
         local r=self.record
         if not r then return end
         local item=r.raw or r
         local isItem=tab>=14 and r.id and not r.goal and r.link and r.link:find("item:",1,true)
+        if r.questKey and not isItem and ns.QuestMap and ns.QuestMap.modified(mouse) then
+            hideTip();ns.QuestMap.showQuest(current(),r.questKey);return
+        end
         if isItem and IsAltKeyDown and IsAltKeyDown() then I.track(current(),item);render();return end
         if isItem and IsModifiedClick and IsModifiedClick("DRESSUP") and DressUpItemLink then DressUpItemLink(r.link);return end
         if isItem and IsModifiedClick and IsModifiedClick("CHATLINK") then
@@ -281,10 +288,7 @@ local function makeRow(parent,i)
     b.progress=bar(b,628,31,140,4)
     b.swatches={}
     for j=1,4 do b.swatches[j]=box(b,374+26*(j-1),7,23,12,line);b.swatches[j]:Hide() end
-    b:SetScript("OnEnter",function(self)
-        local r=self.record
-        if r then tip(self,r.name,(r.kind or "").."\n"..(r.note or "").."\n"..fmt(r.value)..(r.extra and ("\n"..r.extra) or ""),r.link) end
-    end)
+    b:SetScript("OnEnter",rowTip)
     b:SetScript("OnLeave",hideTip)
     return b
 end
@@ -572,6 +576,7 @@ ensureWindow=function()
             if tab>=14 then
                 if tab==16 and P.dungeon then remember() end
                 if tab==81 or tab==83 then E.recent(current(),tab,k) end
+                if tab==118 then ns.GatherRoutes.selectView(current(),k) end
                 P.choose(current(),tab,k)
                 if tab==26 and not ns.checking then I.set(current(),"mode",k) end
                 page=1
@@ -852,12 +857,14 @@ local function listing(c,owners,context)
             end
         else
             for _,q in ipairs(c.active or {}) do
-                local summary="Quest ID "..q.id
+                local location=context and context[q.id]
+                local summary=(location and location.."   •   " or "").."Quest ID "..q.id
                 if q.objectives and #q.objectives>0 then summary=summary.."   •   "..table.concat(q.objectives,"   •   ") end
-                insert({name=q.title,note=summary,kind="Level "..fmt(q.level),value=q.done and "Turn in" or (q.done==false and "In progress" or "Logged"),progress=q.done and 1 or nil,
+                insert({name=q.title,note=summary,questKey=q.id,extra="Ctrl-click for World Map. Right-click toggles My route.",
+                    kind="Level "..fmt(q.level),value=q.done and "Turn in" or (q.done==false and "In progress" or "Logged"),progress=q.done and 1 or nil,
                     action=function(mouse) if mouse=="RightButton" then Q.queue(c,q.id) else Q.open(c,q.id) end end})
             end
-            info="Quest log   •   "..stamp(c.questAt).."   •   Completed includes recorded quest IDs."
+            info="Ctrl-click a quest for World Map   •   Right-click for My route   •   "..stamp(c.questAt)
         end
     elseif tab==6 then
         local chains={}
@@ -946,6 +953,8 @@ local function listing(c,owners,context)
         row("Shopping list","Combine supplies, prices and personal extras.","Hub","/fabook shop",nil,114)
         row("Run companion","Review bosses, objectives and observed loot.","Hub","/fabook companion",nil,115)
         row("Inbox","Review alerts and set quiet hours.","Hub","/fabook notices",nil,116)
+        row("Quest session","Plan your next hour, compare rewards and edit the order.","Hub","/fabook hour",nil,117)
+        row("Gather routes","Level a gathering profession or compare routes at skill 300.","Hub","/fabook gatherroute",nil,118)
         row("Next up","Prioritize activities by goal and time. Right-click Home for quick access.","Track","/fabook nextup",nil,107)
         row("Dungeon board","Compare instance goals, shortlist wings and check what to bring.","Track","/fabook dungeons",nil,108)
         row("Leveling path","Plan upcoming levels with quests, dungeons and saved goals.","Track","/fabook levelingpath",nil,109)
@@ -958,6 +967,7 @@ local function listing(c,owners,context)
         row("Gold ledger","Inspect recorded wallet changes and a savings goal.","Track","/fabook ledger",nil,104)
         row("Field kit","Use Kit for maps, equipment, training and wealth. Right-click Kit for the bar.","Kit","/fabook kit",nil,95)
         row("Map layers","Choose which native maps and types of marker to enable.","Kit","/fabook pins",nil,91)
+        row("Quest map","Ctrl-click an active quest for a temporary World Map marker. Use /fabook questpins on for your log.","Questing","/fabook questmap",nil,5)
         row("Loadout lab","Draft several equipment changes, check stats and save a set.","Kit","/fabook loadout",nil,92)
         row("Skill route","Plan the next milestone using learned recipes and saved prices.","Kit","/fabook skillroute",nil,93)
         row("Account wealth","Review gold, Reals and the value of eligible supplies on your alts.","Kit","/fabook wealth",nil,94)
@@ -1107,7 +1117,7 @@ render=function()
     local cards=tab==68 or tab==81 and P.mode==1
     local map=tab==78 and P.mode==2
     local walk=tab==82 and P.mode==2
-    local circuit=tab==87 and P.mode==2 or tab==106 and P.mode==1 and "trail" or tab==112 and P.mode==1 and "activity"
+    local circuit=tab==87 and P.mode==2 or tab==106 and P.mode==1 and "trail" or tab==112 and P.mode==1 and "activity" or tab==118 and P.mode==3 and "gather"
     local pairsView=tab==89 and P.mode==1
     local clock=tab==90 and P.mode==1
     local kitSize=Track.pageSize(tab,P.mode) or Kit.pageSize(tab,P.mode)
@@ -1136,6 +1146,8 @@ render=function()
     if clock then f.timer:update(c) end
     f:updateKit(c,tab,P.mode,rows,offset,empty)
     f:updateTrack(c,tab,P.mode,rows,offset,empty,context)
+    -- Scrolling can reuse the hovered button without firing another OnEnter.
+    local owner=not ns.checking and GameTooltip:IsShown() and G.read(GameTooltip.GetOwner,GameTooltip)
     for i,b in ipairs(f.rows) do
         local pos=chart and i-3 or i
         local r=tab~=48 and not custom and not grid and pos>0 and rows[offset+pos]
@@ -1181,6 +1193,9 @@ render=function()
                 end
             end
         else b:Hide() end
+        if owner==b then
+            if r then rowTip(b) else hideTip() end
+        end
     end
     for i,b in ipairs(f.tiles) do
         local r=grid and rows[offset+i]
@@ -1376,6 +1391,8 @@ SlashCmdList.FOREVERACCOUNTBOOK=ns.Guard("Slash command",function(msg)
         o.x,o.y,o.scale,o.angle,o.hidden=nil,nil,nil,nil,nil
         applyScale(); place(); showPage(1)
     elseif cmd=="minimap" then o.hidden=not o.hidden; minimap(); place()
+    elseif cmd=="gatherroute" or cmd=="farmroutes" or cmd=="maxgold" then ns.GatherRoutes.command(current(),cmd,arg)
+    elseif cmd=="questmap" or cmd=="worldmap" or cmd=="questpins" then ns.QuestMap.command(current(),cmd,arg)
     elseif cmd=="scan" then ns.Capture(); goChar(ns.key)
     elseif cmd=="find" then showPage(3); allOwners=true; win.edit:SetText(arg); render()
     elseif cmd=="everywhere" then showPage(31);win.edit:SetText(arg);render()
@@ -1468,7 +1485,7 @@ SlashCmdList.FOREVERACCOUNTBOOK=ns.Guard("Slash command",function(msg)
           compare=79,timeline=80,home=81,steps=82,notes=83,hunts=85,spares=86,yields=88,pair=89,pins=91,loadout=92,skillroute=93,wealth=94,kit=95,fieldbar=95,inbox=96,milestones=97,
           choices=98,calendar=99,cleanup=100,board=101,splits=102,enhance=103,ledger=104,questpaths=105,
           nextup=107,dungeons=108,levelingpath=109,farmstats=110,bagatlas=111,
-          hub=112,activitymap=112,why=113,shop=114,companion=115,notices=116}
+          hub=112,activitymap=112,why=113,shop=114,companion=115,notices=116,hour=117,questsession=117}
         local sub={recipes={21,1},materials={21,2},shopping={21,3},mail={22,1},auctions={22,2},storage={22,3},economy={22,4}}
         local guide={nearby={38,2},questgear={38,3},attune={38,4},places={41,2},compass={41,4},party={44,2},
             recent={44,3},listings={45,2},groupplan={45,3},privacy={45,4},goldrank={43,4},nextstop={47,2}}

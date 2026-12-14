@@ -39,23 +39,36 @@ end
 local function spots(c)
     return type(c.fieldSpots)=="table" and c.fieldSpots or {}
 end
-local kinds={"All","Herb","Ore","Fishing","Skinning","Treasure","Landmark"}
-local icons={Herb=134206,Ore=134566,Fishing=136245,Skinning=134366,Treasure=133784,Landmark=134269}
+local kinds={"All","Herb","Ore","Fishing","Skinning","Treasure","Landmark","Vendor","Repair","Rare","Flight"}
+F.kinds=kinds
+local icons={Herb=134206,Ore=134566,Fishing=136245,Skinning=134366,Treasure=133784,Landmark=134269,
+    Vendor=133784,Repair=134063,Rare=132203,Flight=132200}
 local alias={herb=2,herbalism=2,ore=3,mine=3,mining=3,fish=4,fishing=4,pool=4,
-    skin=5,skinning=5,chest=6,treasure=6,landmark=7,place=7,spot=7}
+    skin=5,skinning=5,chest=6,treasure=6,landmark=7,place=7,spot=7,
+    vendor=8,merchant=8,shop=8,repair=9,repairs=9,rare=10,sighting=10,flight=11,taxi=11}
+local examples={
+    Vendor="Save a vendor location. Try /fabook mark vendor Reagents",
+    Repair="Save a repair stop. Try /fabook mark repair Forge",
+    Rare="Save a past sighting. Try /fabook mark rare Ridge patrol",
+    Flight="Save a flight master. Try /fabook mark flight Town",
+}
 local function here(c)
     if c==J.player() then return N.here() end
 end
 local function canMark(c)
     return c and c==J.player()
 end
-local usage="Use /fabook mark herb, ore, fish, skin, chest or landmark, followed by an optional name."
+local usage="Use /fabook mark herb, ore, fish, skin, chest, landmark, vendor, repair, rare or flight, followed by an optional name."
 function F.mark(c,kind,p,label)
     if not canMark(c) then return fail("Select the current character to mark a spot.") end
-    if ns.Gear and ns.Gear.read and ns.Gear.read(InCombatLockdown) then return fail("Mark a spot after combat.") end
+    if InCombatLockdown then
+        local ok,busy=pcall(InCombatLockdown)
+        if not ok or not valid(busy) or busy then return fail("Mark a spot after combat.") end
+    end
     local word,tail=safe(kind):match("^(%S+)%s*(.-)$")
     local index=alias[(word or ""):lower()]
     if not index then return fail(usage) end
+    if not valid(p) or not valid(label) then return fail("Position or label unavailable.") end
     if type(p)=="string" and not label then label=p;p=nil end
     local custom=safe(label or tail)
     if p==nil then p=here(c) end
@@ -124,7 +137,11 @@ function F.points(c,map)
     return allSpots(c,map)
 end
 local function follow(c,v)
-    return function()
+    return function(mouse)
+        if ns.QuestMap and ns.QuestMap.modified(mouse) then
+            ns.QuestMap.showPoint(c,v)
+            return
+        end
         local ok,why=N.set(c,v)
         if not ok then note(why) end
     end
@@ -178,7 +195,9 @@ local function spotRow(c,p,number)
     if p.distance then desc=desc..("  •  %.0f yd from prior point"):format(p.distance) end
     local r=row((number and number..".  " or "")..p.label,desc,p.visits.." marks","Compass",follow(c,p),
         "Last marked "..(p.last>0 and date and date("%d %b %H:%M",p.last) or "time unavailable")..
-        "\nSelect to set this point as your destination. A mark does not confirm a current spawn.")
+        "\nClick for the compass. Ctrl-click for World Map."..
+        (p.kind=="Rare" and "\nPast sighting only. Spawn and patrol times are unknown."
+            or "\nCheck the saved location in game. Availability can change."))
     r.icon=p.icon;r.loc=p
     return r
 end
@@ -201,16 +220,49 @@ local function marking(c)
             if source==options[1] then F.mark(c,name)
             elseif point(source.point) then F.mark(c,name,source.point)
             else note("Choose a saved place or set a compass destination first.") end
-        end,usage)
+        end,examples[name] or usage)
         r.icon=icons[name]
+        if examples[name] then r.kind=name=="Rare" and "Sighting" or "Service" end
         list[#list+1]=r
     end
     list[#list+1]=row("Name a spot with chat","/fabook mark herb Peacebloom  •  Saves your current position.","Local",#spots(c).."/"..F.limit,go(57,2),usage)
     return list,"Select a source, then a category. Only your manual marks are recorded."
 end
+-- Compare only this character's manual notes in the current zone. A saved
+-- location is independent of any unit's current position or availability.
+local function nearestSpots(c,all,list)
+    local origin=here(c)
+    local closest,yards,promoted={},{},{}
+    if not point(origin) then return promoted end
+    for _,p in ipairs(all) do
+        local k=p.kind
+        if examples[k] and not p.shared and p.map==origin.map then
+            local dx,dy,measured=N.vector(origin,p)
+            if measured then
+                local d=math.sqrt(dx*dx+dy*dy)
+                if bounded(d,0,1000000) and (not yards[k] or d<yards[k]) then
+                    closest[k]=p;yards[k]=d
+                end
+            end
+        end
+    end
+    for _,k in ipairs({"Vendor","Repair","Rare","Flight"}) do
+        local p=closest[k]
+        if p then
+            local r=spotRow(c,p)
+            r.kind=k=="Rare" and "Past sighting" or "Saved stop"
+            r.note=("Closest saved in zone  •  ~%.0f yd  •  "):format(yards[k])..N.format(p)
+            r.extra=r.extra.."\nStraight-line distance to your mark. Check terrain before traveling."
+            list[#list+1]=r
+            promoted[p]=true
+        end
+    end
+    return promoted
+end
 local function journal(c)
     local list={changeFilter(c)}
     local all=F.points(c)
+    local promoted=nearestSpots(c,all,list)
     local zones={}
     for _,v in ipairs(all) do
         local z=zones[v.map] or {n=0,visits=0,cells={},hot=0}
@@ -233,8 +285,8 @@ local function journal(c)
         end
     end
     if #all==0 then list[#list+1]=row("No matching spots","Add a spot or change the category.","Gathering","Mark",go(57,1)) end
-    for _,p in ipairs(all) do list[#list+1]=spotRow(c,p) end
-    return list,"Choose a zone for a circuit or a spot to set the compass. Manage controls alt visibility."
+    for _,p in ipairs(all) do if not promoted[p] then list[#list+1]=spotRow(c,p) end end
+    return list,"Click a zone for a circuit. Click a spot for the compass or Ctrl-click for World Map."
 end
 function F.map(c,p)
     local map=view(c).map or (p and p.map)
@@ -2969,6 +3021,11 @@ local function nextRanks(c,name,skill)
                 id and function() ns.Guide.open(c,id) end)
         end
         if p.kind then
+            if ns.GatherRoutes then
+                list[#list+1]=row("Gather routes","Inspect leveling loops or compare skill 300 farms.",name,"Map",function()
+                    ns.GatherRoutes.command(c,(rank or 0)>=300 and "maxgold" or "gatherroute",name:lower())
+                end)
+            end
             list[#list+1]=row("Gathering journal","View your "..p.kind:lower().." spots and circuits.","Personal","Spots",
                 function() visitGather(c,p.kind) end)
         end

@@ -9,37 +9,60 @@ local function coord(p)
     return string.format("%.1f, %.1f",p.x,p.y)
 end
 local function safe(x) return not (issecretvalue and issecretvalue(x)) end
-local function size(x) return safe(x) and type(x)=="number" and x>0 and x<100000 end
-local function art(view,id)
-    local api=C_Map or {}
-    local token=read(api.GetMapArtID,id)
-    if view.map==id and view.token==token and view.drawn then return true end
-    view.map=id;view.token=token;view.drawn=false
-    for _,t in ipairs(view.tiles) do t:Hide() end
-    if not id then return end
-    local layers=read(api.GetMapArtLayers,id)
-    if type(layers)~="table" or not safe(layers[1]) then return end
-    local layer=layers[1]
-    if type(layer)~="table" then return end
+local function positive(x,limit)
+    return safe(x) and type(x)=="number" and x>0 and x<=limit and x==math.floor(x)
+end
+-- Blizzard_MapCanvasDetailLayer uses row-major file IDs. Crop padded edge
+-- tiles before scaling the full layer into the same space as the quest pins.
+local function prepare(view,api,id,index,layer)
+    if not safe(layer) or type(layer)~="table" then return end
     local lw,lh,tw,th=layer.layerWidth,layer.layerHeight,layer.tileWidth,layer.tileHeight
-    if not size(lw) or not size(lh) or not size(tw) or not size(th) then return end
+    if not positive(lw,100000) or not positive(lh,100000)
+        or not positive(tw,100000) or not positive(th,100000) then return end
     local cols,rows=math.ceil(lw/tw),math.ceil(lh/th)
-    if cols*rows>48 then return end
-    local files=read(api.GetMapArtLayerTextures,id,1)
-    if type(files)~="table" or #files<cols*rows then return end
-    for i=1,cols*rows do if not safe(files[i]) or type(files[i])~="number" or files[i]<=0 then return end end
-    for i=1,cols*rows do
+    local count=cols*rows
+    if count>48 then return end
+    local files=read(api.GetMapArtLayerTextures,id,index)
+    if type(files)~="table" then return end
+    for i=1,count do if not positive(files[i],2147483647) then return end end
+    for i=1,count do
         local x,y=(i-1)%cols*tw,math.floor((i-1)/cols)*th
         local width,height=math.min(tw,lw-x),math.min(th,lh-y)
         local t=view.tiles[i] or view.surface:CreateTexture(nil,"BORDER")
-        view.tiles[i]=t;t:ClearAllPoints()
+        view.tiles[i]=t;t:Hide();t:ClearAllPoints()
         t:SetPoint("TOPLEFT",view.surface,"TOPLEFT",x*w/lw,-y*h/lh)
-        t:SetSize(width*w/lw,height*h/lh);t:SetTexture(files[i])
+        t:SetSize(width*w/lw,height*h/lh)
+        local accepted=t:SetTexture(files[i],nil,nil,"TRILINEAR")
+        if not safe(accepted) or accepted==false then return end
         t:SetTexCoord(0,width/tw,0,height/th)
-        if t.SetVertexColor then t:SetVertexColor(.84,.85,.84,1) end
-        t:Show()
+        if t.SetVertexColor then t:SetVertexColor(.92,.92,.92,1) end
     end
-    view.drawn=true;return true
+    return count
+end
+local function art(view,id)
+    local api=C_Map or {}
+    local token=id and read(api.GetMapArtID,id)
+    -- Phases can change the files for a zone. Cache only complete, identified art.
+    if view.drawn and view.map==id and positive(token,2147483647) and view.token==token
+        and view.layersAPI==api.GetMapArtLayers and view.filesAPI==api.GetMapArtLayerTextures then
+        return true
+    end
+    for _,tile in ipairs(view.tiles) do tile:Hide() end
+    view.map=id;view.drawn=false;view.token=nil
+    if not id or not api.GetMapArtLayers or not api.GetMapArtLayerTextures then return end
+    local layers=read(api.GetMapArtLayers,id)
+    if type(layers)~="table" then return end
+    -- A client may provide another complete resolution if the base layer is
+    -- missing. Never mix layers or leave a partial map over the coordinate grid.
+    for index=1,4 do
+        local ok,count=pcall(prepare,view,api,id,index,rawget(layers,index))
+        if ok and count then
+            for i=1,count do view.tiles[i]:Show() end
+            view.layersAPI=api.GetMapArtLayers;view.filesAPI=api.GetMapArtLayerTextures
+            view.drawn=true;view.token=token
+            return true
+        end
+    end
 end
 function M.rows(c,mode)
     local ctx=Q.context(c,mode<3)
@@ -48,23 +71,39 @@ function M.rows(c,mode)
     local map=focus or (here and here.map) or (c.fabPoint and c.fabPoint.map) or (c.places and c.places[1] and c.places[1].map)
     if mode==4 and not map and ns.Field then map=ns.Field.map(c) end
     M.map=map;M.here=here
-    local list,seen={},{}
+    local list,seen,batch={},{},{}
     local function add(p,title,sub,id,watch,score)
         if not p or not p.map or p.map~=map then return end
         local k=p.map.."/"..p.x.."/"..p.y.."/"..(id or (p.kind and p.kind.."/"..(title or "").."/"..(p.owner or "")) or "")
-        if seen[k] then return end
-        seen[k]=true
-        list[#list+1]={name=title,note=sub,loc=p,questKey=id,watch=watch,score=score,
+        if seen[k] then return seen[k] end
+        local row={name=title,note=sub,loc=p,questKey=id,watch=watch,score=score,
             keywords=(id or "").." "..coord(p),extra=Q.location(p)}
+        seen[k]=row;list[#list+1]=row
+        return row
     end
     local function quest(id,rank)
         local q=Q.quest(ctx,id)
-        local p,stage,actual=Q.destination(ctx,q)
+        local p,stage,actual=Q.destination(ctx,q,batch)
         if not p or not p.map then return end
-        local best=ctx.best[id]
+        -- Nearby describes what the player can do here. Gear and saved routes
+        -- still describe the individual goals beyond that step.
+        local target=actual or q
+        local key=mode==1 and target.id or id
+        local best=ctx.best[key]
+        if mode==1 and stage=="Earlier quest" then stage="Pick up" end
         local note=(p.legacy and "Classic hint" or stage).."  •  "..coord(p)
         local gain=best and best.gain and best.gain>0 and string.format("+%.1f   ",best.gain) or ""
-        add(p,gain..(actual and actual.name or q.name),note,id,true,rank)
+        local row=add(p,gain..target.name,note,key,true,rank)
+        if row and target.id~=id then
+            local goal=(q.name or "Quest").." (#"..id..")"
+            row.keywords=row.keywords.." "..goal
+            if mode==1 then
+                if not row.followups then row.followups={} end
+                row.followups[#row.followups+1]=goal
+            else
+                row.extra=row.extra.."\nGoal  •  "..goal
+            end
+        end
     end
     if mode==4 then
         if c.fabPoint then add(c.fabPoint,c.fabPoint.label,"Destination  •  "..coord(c.fabPoint)) end
@@ -80,6 +119,14 @@ function M.rows(c,mode)
         local ranked=Q.picks(ctx,mode==2 and 3 or 1)
         for i,r in ipairs(ranked) do quest(r.questKey,i) end
     end
+    for _,r in ipairs(list) do
+        local goals=r.followups
+        if goals then
+            r.extra=r.extra.."\nLeads to\n"..table.concat(goals,"\n",1,math.min(6,#goals))
+            if #goals>6 then r.extra=r.extra.."\n+"..(#goals-6).." more in the quest guide" end
+            r.brief=r.note.."  •  +"..#goals
+        end
+    end
     return list,"Click a number for details. Right-click a pin or the map to navigate.",
         map and "No mapped stops here. Try another filter." or "Position unavailable. Select a destination first."
 end
@@ -93,7 +140,7 @@ function M.make(parent,ui)
     box(f,0,0,784,389,"102433")
     f.title=label(f,10,3,477,25,14,ink)
     f.side=label(f,510,3,264,25,12,gold)
-    f.bottom=label(f,10,357,480,27,12,dim)
+    f.bottom=label(f,10,357,369,27,12,dim)
     f.surface=at(CreateFrame("Button",nil,f),f,8,31,w,h)
     f.tiles={};f.buttons={}
     local s=f.surface
@@ -119,6 +166,12 @@ function M.make(parent,ui)
     local function selectStop(i,mouse)
         local r=f.buttons[i].record
         if not r then return end
+        if not f.circuit and ns.QuestMap and ns.QuestMap.modified(mouse) then
+            ui.hideTip()
+            if r.questKey then ns.QuestMap.showQuest(f.c,r.questKey)
+            else ns.QuestMap.showPoint(f.c,r.loc) end
+            return
+        end
         if f.circuit then
             ui.hideTip();P.message=nil
             r.action(mouse);ns.Changed();return
@@ -136,7 +189,7 @@ function M.make(parent,ui)
         b:RegisterForClicks("LeftButtonUp","RightButtonUp")
         b:SetScript("OnEnter",function(self)
             local r=f.buttons[i].record
-            if r then ui.tip(self,r.name,r.note.."\n"..r.extra..(f.circuit=="activity" and "" or f.circuit=="trail" and "\nFollow this stop. Right-click to edit." or f.circuit and "\nFollow this stop. Shift-click to start here. Right-click for details." or "\nRight-click for directions.")) end
+            if r then ui.tip(self,r.name,r.note.."\n"..r.extra..((f.circuit=="activity" or f.circuit=="gather") and "" or f.circuit=="trail" and "\nFollow this stop. Right-click to edit." or f.circuit and "\nFollow this stop. Shift-click to start here. Right-click for details." or "\nRight-click for directions. Ctrl-click for World Map.")) end
         end)
         b:SetScript("OnLeave",ui.hideTip)
     end
@@ -157,13 +210,33 @@ function M.make(parent,ui)
     f.star=label(s,0,0,22,22,18,gold,"+","CENTER")
     f.empty=label(f,516,49,244,224,14,dim)
     f.empty:SetWordWrap(true)
+    f.world=button(f,384,360,110,25,"World map",function()
+        ui.hideTip()
+        if not f.map or f.c~=J.player() or not ns.MapPins.outdoors() then
+            P.message="Choose Current outdoors after combat to open the World map."
+            ns.Changed();return
+        end
+        if f.circuit=="gather" then
+            ns.QuestMap.showRoute(f.c,f.map,f.routePoints)
+            return
+        end
+        ns.QuestMap.show(f.c,f.map)
+    end)
+    f.world:SetScript("OnEnter",function(self)
+        ui.tip(self,"World map",f.circuit=="gather" and
+            "Preview the complete numbered loop on WoW's map. Start at gold 1. Closing the map clears the preview." or
+            "Open this zone in WoW. Enable quest pins from Map layers or /fabook questpins on.")
+    end)
+    f.world:SetScript("OnLeave",ui.hideTip)
     f.localMap=button(f,504,360,131,25,"My map",function()
+        if f.circuit=="gather" then ns.GatherRoutes.saveTrail(f.c);return end
         if f.circuit=="activity" then ns.ActivityMap.here(f.c);return end
         if f.circuit=="trail" then ns.Navigate(106,2);return end
         if f.circuit then ns.Navigate(87,1);return end
         M.focus[f.c]=nil;ns.Changed()
     end)
     f.destination=button(f,641,360,135,25,"Destination",function()
+        if f.circuit=="gather" then ns.Navigate(118,4);return end
         if f.circuit=="activity" then ns.Navigate(112,3);return end
         if f.circuit=="trail" then ns.Navigate(106,3);return end
         if f.circuit then ns.Navigate(87,4);return end
@@ -190,10 +263,10 @@ function M.make(parent,ui)
     end
     f.path=path
     function f:update(c,list,offset,empty,circuit)
-        self.c=c;self.circuit=circuit
+        self.c=c;self.circuit=circuit;self.routePoints=nil
         local m,hp=M.map,M.here
-        self.localMap.cap:SetText(ns.T(circuit=="activity" and "My map" or circuit=="trail" and "Add stops" or circuit and "Nearby" or "My map"))
-        self.destination.cap:SetText(ns.T(circuit=="activity" and "Zones" or circuit=="trail" and "Edit list" or circuit and "Options" or "Destination"))
+        self.localMap.cap:SetText(ns.T(circuit=="gather" and "Save trail" or circuit=="activity" and "My map" or circuit=="trail" and "Add stops" or circuit and "Nearby" or "My map"))
+        self.destination.cap:SetText(ns.T(circuit=="gather" and "My results" or circuit=="activity" and "Zones" or circuit=="trail" and "Edit list" or circuit and "Options" or "Destination"))
         local dots=1
         if circuit=="activity" then
             m=list.mapID;hp=list.here
@@ -201,24 +274,30 @@ function M.make(parent,ui)
             local first=list[offset+1]
             m=first and first.loc.map or nil
             hp=first and first.origin or nil
+            -- Search filters rows. A World Map preview needs the entire loop in order.
+            if circuit=="gather" and first then self.routePoints=ns.GatherRoutes.points(first.loc.routeID) end
             for i=offset+1,math.min(#list,offset+6) do
                 local b=list[i].loc
                 local prev=list[i-1] and list[i-1].loc
-                if b.number==1 then dots=connect(hp,b,dots)
+                if b.number==1 then
+                    if circuit~="gather" then dots=connect(hp,b,dots)
+                    elseif self.routePoints and #list==#self.routePoints then dots=connect(self.routePoints[#list],b,dots) end
                 elseif prev and prev.number+1==b.number then dots=connect(prev,b,dots) end
             end
         end
         for j=dots,#path do path[j]:Hide() end
+        if not positive(m,100000) then m=nil end
         local drawn=art(self,m)
+        ui.visible(self.world,m and c==J.player() and ns.QuestMap and ns.QuestMap.show)
         self.title:SetText((m and N.zone(m) or "Zone map")..(m and ("   /   "..m) or ""))
-        self.side:SetText(#list..(circuit=="activity" and " locations" or circuit=="trail" and " stops   /   Trail" or circuit and (hp and " stops   /   Circuit" or " stops   /   Preview") or " mapped stops"))
+        self.side:SetText(#list..(circuit=="gather" and " stops   /   Gathering" or circuit=="activity" and " locations" or circuit=="trail" and " stops   /   Trail" or circuit and (hp and " stops   /   Circuit" or " stops   /   Preview") or " mapped stops"))
         local p=c.fabPoint
         ui.visible(self.star,p and p.map==m)
         if p and p.map==m then move(self.star,s,p.x*w/100,p.y*h/100) end
         local same=hp and hp.map==m
         ui.visible(self.dot,same)
         if same then move(self.dot,s,hp.x*w/100,hp.y*h/100) end
-        self.bottom:SetText((drawn and "Zone map" or "Coordinate grid").."   •   "..(same and ("You  "..coord(hp)) or "Away")..(p and p.map==m and "   •   +  Destination" or ""))
+        self.bottom:SetText((drawn and "WoW map art" or "Coordinate grid").."  •  "..(same and ("You  "..coord(hp)) or "Away")..(p and p.map==m and "  •  + Destination" or ""))
         self.empty:SetText(#list==0 and empty or "")
         local used={}
         for i,b in ipairs(self.buttons) do
@@ -233,10 +312,10 @@ function M.make(parent,ui)
                     if math.abs(a.x-x)<22 and math.abs(a.y-y)<22 then clash=a;break end
                 end
                 local order=circuit=="activity" and i or circuit and r.loc.number or i
-                local tint=circuit=="activity" and r.tint or gold
+                local tint=circuit=="activity" and r.tint or (circuit=="gather" and order~=1 and mint or gold)
                 ui.paint(b.pin.cap,tint)
                 ui.color(b.pin.topRail,tint);ui.color(b.pin.baseRail,tint)
-                ui.paint(b.n,circuit=="activity" and tint or "6ee0c6")
+                ui.paint(b.n,(circuit=="activity" or circuit=="gather") and tint or mint)
                 ui.color(b.bg,circuit=="activity" and (i%2==0 and "132c3d" or "102433") or "122a39")
                 b.pin.cap:SetText(tostring(order))
                 if clash then

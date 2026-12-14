@@ -10,13 +10,21 @@ A free **World of Warcraft Forever** addon for planning your next upgrade, findi
 
 ## Get started
 
-The initial [CurseForge submission](https://www.curseforge.com/wow/addons/forever-accountbook) is pending review. The listing may be unavailable until approval. For published builds, look for a versioned `ForeverAccountBook-*.zip` under [GitHub Releases](https://github.com/Enetact/ForeverAccountBook/releases).
+Look for **Forever AccountBook** on [CurseForge](https://www.curseforge.com/wow/addons/forever-accountbook) or choose the versioned `ForeverAccountBook-*.zip` under [GitHub Releases](https://github.com/Enetact/ForeverAccountBook/releases). New files may take time to appear during moderation.
 
 1. With WoW closed, extract the addon ZIP into `_forever_/Interface/AddOns/`. If you downloaded the source, copy only the inner [ForeverAccountBook](ForeverAccountBook/) folder. Check that `AddOns/ForeverAccountBook/ForeverAccountBook.toc` exists.
 2. Enable **Forever AccountBook** on the character screen. Enter the world and type `/fabook start` for the walkthrough.
 3. Visit your personal bank and let its scan finish. Repeat for each alt you want to track. In **Inventory**, enable **All alts** and search for an item.
 
 WoW stores the last observed records locally in `ForeverAccountBookDB`. An unvisited bank is unknown. When updating, leave the `WTF` folder intact.
+
+## What’s new in 3.1
+
+Open **Hub** and choose [Quest session](docs/SessionPlan.md) or [Gather routes](docs/GatherRoutes.md). Shortcuts include `/fabook hour`, `/fabook gatherroute mining` and `/fabook maxgold herbalism`. The gathering planner includes 42 outdoor scouting loops. A timed comparison keeps wallet changes and unsold material estimates separate.
+
+### Preview a quest on the World Map
+
+Open `/fabook quests` outdoors on **Current**. **Ctrl-click** an active quest to open WoW’s World Map at its next known step. A gold **!** marks that spot while you inspect it. Closing the map leaves your usual directions in place. Try `/fabook questpins on` for your whole log or [read the map guide](docs/QuestMap.md) for minimap settings, zone-only hints and limitations.
 
 ## Compare an upgrade
 

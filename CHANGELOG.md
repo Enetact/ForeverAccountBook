@@ -2,6 +2,56 @@
 
 ## Unreleased
 
+## 3.1.0
+
+### Questing on the World Map
+
+- Ctrl-click a quest to preview the next known objective or turn-in on WoW’s World Map. Close the map to clear the preview and keep your own waypoint.
+- Use `/fabook hour` to plan up to 12 stops around a time budget. Nearby groups shared pickups together. Hover to see each follow-up quest.
+- Toggle the floating tracker with `/fabook hud`. Group quests by zone, see what is ready to turn in and keep the player frame clear. The tracker steps aside while the map or AccountBook is open.
+
+### Gathering and gold
+
+- Open **Hub → Gather routes** for 42 scouting loops across Herbalism, Mining, Skinning and Fishing. Select **World map** to see numbered stops, starting at the gold 1. Routes show suggested areas. Actual spawns vary.
+- **Gather now** offers an earlier circuit when the next zone is above your level. Check the skill-up warning before heading out.
+- Use `/fabook maxgold` at skill 300 to compare your own timed runs. Wallet changes and estimates for unsold materials are shown separately.
+
+### Updating
+
+Install the new ForeverAccountBook folder for WoW Forever 1.60.1. Keep your WTF folder to retain saved characters and settings. Quest map layers remain optional. Use `/fabook check` outside combat for a local interface check.
+
+## 3.1.0-beta.5
+
+- See one stop for a shared prerequisite on **Zone map → Nearby**. Hover to see the follow-ups, search by a later quest’s name or ID, or click through to the current step. Gear quests and My route keep individual goals.
+
+## 3.1.0-beta.4
+
+- Keep the floating tracker in place when switching between List and Zones. It steps aside while the World Map or AccountBook window is open.
+- Refresh quest details under the pointer when scrolling between pages.
+- Find the same gold starting point and green numbered stops on the route preview, legend and World Map.
+
+## 3.1.0-beta.3
+
+- Open **World map** from a Gathering route to see all numbered stops. The gold 1 marks the start. Close the map to clear the preview.
+- Find a **Gather now** alternative when the next skill band leads into a higher-level zone. Check level and faction warnings before starting a timed run.
+- Spot the selected quest on crowded maps and distinguish ready turn-ins from unfinished objectives in the floating tracker.
+
+## 3.1.0-beta.2
+
+- Plan up to twelve stops with `/fabook hour`. Choose a time budget, review quest rewards and prerequisites, reorder stops and undo exclusions.
+- Explore 42 scouting loops across Mining, Herbalism, Skinning and Fishing with `/fabook gatherroute`. Preview a route on the in-game zone map or save a copy in Trails.
+- Compare skill 300 farms using `/fabook maxgold`. Record travel and idle time in the Farm log. Rank wallet changes and estimated materials separately.
+- Inspect overlapping quest pins on the World Map with an optional picker and quest filters. Preview dungeon entrances and open linked boss floors.
+- Group the floating quest tracker by zone, change text and opacity, and preview steps and rewards. Mark personal vendor, repair, flight and rare locations.
+
+## 3.1.0-beta.1
+
+- Ctrl-click a logged quest, guide entry or tracker row to preview its next known step on WoW’s World Map. The temporary gold ! leaves your compass and Blizzard waypoint alone.
+- Use `/fabook questpins on` to see logged quest markers. Choose the minimap separately under Map layers. Use `/fabook questpins off` to hide them again.
+- Check mapped steps, nearby turn-ins and straight-line distances in Quests. Open your current zone with `/fabook worldmap`.
+- Open the displayed zone from Activity map, Zone map, Trails or Quest circuit. Embedded maps retry alternate game artwork and label the coordinate grid when tiles are unavailable.
+- Resolve live travel steps, earlier quests and zone-only hints. Avoid showing a point when the client supplies only a zone or an ambiguous map projection.
+
 - Include license and third-party attribution files in new addon downloads.
 - Test each release ZIP in a clean simulated AddOns folder before publication.
 

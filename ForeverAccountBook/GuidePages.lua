@@ -63,11 +63,12 @@ end
 local function locationRow(ctx,q,p,title,note)
     local valid=p and p.map
     local r=row(title,note or (valid and Q.location(p) or "No mapped position"),valid and (p.legacy and "Classic hint" or p.source or "Reference") or "Quest",
-        valid and "Directions" or "Check log",valid and function()
+        valid and "Directions" or "Check log",valid and function(mouse)
+            if ns.QuestMap and ns.QuestMap.modified(mouse) then ns.QuestMap.showPoint(ctx.c,p,title);return end
             local ok,err=N.set(ctx.c,{map=p.map,x=p.x,y=p.y,label=(p.legacy and "Classic hint  •  " or "")..(p.label or title)})
             if not ok then P.message=err end
         end or nil,valid and 134269 or 134400)
-    if valid then r.extra=Q.location(p).."\nRecorded positions are approximate. Check floors and access." end
+    if valid then r.extra=Q.location(p).."\nCtrl-click for World Map. Recorded positions are approximate. Check floors and access." end
     return r
 end
 local function followRow(ctx,q)
@@ -191,6 +192,7 @@ local function details(ctx,mode)
     if q.repeatable then desc[#desc+1]="Repeatable" end
     list[1]=row(a and a.title or q.name,table.concat(desc,"  •  "),"#"..id,Q.state(ctx,q),go(40,2))
     list[2]=followRow(ctx,q)
+    if ns.QuestMap then list[#list+1]=ns.QuestMap.row(c,id) end
     local earlier=Q.root(ctx,q)
     if earlier.id~=id then list[#list+1]=qrow(ctx,earlier,"Review this earlier quest before traveling.","Earlier") end
     local queued=routeLink(c,id)
@@ -402,7 +404,8 @@ local function toolbar(c,t,m,tile,action)
         local running=ns.Farming.active(c)
         card(1,"GOLD FARMS",#ns.Farming.routes.." routes","Level and professions",133784,42)
         card(2,"TRIAL",running and "In progress" or "Start a trial",running and "Review wallet and bags" or "Choose a route first",134939,43)
-        card(3,"WALLET",J.money(c.money),"Balance and history",133785,22,4)
+        if t==42 then card(3,"GATHER ROUTES","Level or farm","Skill bands and max gold",134566,118,1)
+        else card(3,"WALLET",J.money(c.money),"Balance and history",133785,22,4) end
         card(4,"YOUR RESULTS",#(c.farmLog or {}).." trials","Compare gold per hour",132272,43,4)
         action(t==42 and "Log" or "Farms",go(t==42 and 43 or 42))
         return

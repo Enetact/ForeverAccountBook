@@ -175,13 +175,13 @@ function ns.TrackViews(f,u)
     end)
     u.color(more.bg,"153947")
     u.label(more,3,0,178,41,13,mint,"Related tools   +","CENTER")
-    f.hubLinks=u.at(CreateFrame("Frame",nil,f),f,10,433,184,160)
+    f.hubLinks=u.at(CreateFrame("Frame",nil,f),f,10,478,184,116)
     u.box(f.hubLinks,4,0,176,1,"274658")
     u.label(f.hubLinks,10,5,162,20,11,dim,"RELATED")
     for i,n in ipairs({81,107,108,101,111}) do
-        local b=u.button(f.hubLinks,0,26+(i-1)*26,184,24,"",function() ns.Navigate(n,1) end)
-        u.icon(b,11,3,18,ns.PageIcon(n))
-        u.label(b,38,1,144,22,13,mint,ns.PageName(n))
+        local b=u.button(f.hubLinks,0,23+(i-1)*18,184,18,"",function() ns.Navigate(n,1) end)
+        u.icon(b,12,1,16,ns.PageIcon(n))
+        u.label(b,38,0,144,18,12,mint,ns.PageName(n))
     end
     for n,fn in pairs(ns.HubViews) do setup[n]=fn end
     for n,fn in pairs(ns.PlanViews) do setup[n]=fn end

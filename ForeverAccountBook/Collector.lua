@@ -296,9 +296,9 @@ local function professions(c, now)
     for i=1,6 do
         local id = number(ids[i])
         if id then
-            local name, _, skill, max = get(GetProfessionInfo, id)
+            local name, _, skill, max, _, _, line = get(GetProfessionInfo, id)
             if text(name) and number(skill) and number(max) then
-                rows[#rows+1] = {name=name, rank=skill, max=max}
+                rows[#rows+1] = {name=name, rank=skill, max=max, line=number(line)}
             end
         end
     end
@@ -457,6 +457,7 @@ local function capture(flags)
     if ns.Activity then trap("Leveling",ns.Activity.capture,c,now) end
     if ns.Play then trap("Session baseline",ns.Play.capture,c,now,flags) end
     if ns.Guide and c.guideWatch and (all or flags.quests or flags.completed or flags.player) then trap("Quest directions",ns.Guide.update,c) end
+    if ns.QuestMap and (all or flags.quests or flags.completed or flags.player) then trap("Quest map",ns.QuestMap.refresh,c) end
     if ns.QuestTracker and ns.QuestTracker.refresh then trap("Quest tracker",ns.QuestTracker.refresh) end
     if ns.Record then trap("Record",ns.Record,c,now) end
     if ns.Progress then trap("Personal progress",ns.Progress.capture,c,now,flags,recent) end

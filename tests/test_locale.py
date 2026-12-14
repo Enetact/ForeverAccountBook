@@ -245,7 +245,7 @@ actual=(Path(__file__).resolve().parent.parent/"ForeverAccountBook"/"Hub.lua").r
 section=re.search(r"\.sections\s*=\s*\{(.*?)\n\s*\}",actual,re.S).group(1)
 groups=re.findall(r'\{\s*"([^"]+)"\s*,\s*\d+\s*,\s*\{([^}]+)\}',section)
 hub_groups=[(title,re.findall(r'"([^"]+)"',tabs)) for title,tabs in groups]
-assert len(hub_groups)==5
+assert len(hub_groups)==7
 for title,tabs in hub_groups:
     pages.append(title)
     filters.extend(tabs)

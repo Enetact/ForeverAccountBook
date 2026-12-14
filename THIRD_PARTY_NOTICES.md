@@ -14,6 +14,10 @@ World of Warcraft and its game content belong to Blizzard Entertainment, Inc. Fo
 
 `MapData.lua` uses Forever and Mists of Pandaria Classic records from [wago.tools](https://wago.tools/db2/Map?build=1.60.1.71346). Map texture IDs refer to art in the game client. The addon converts selected [AzerothCore creature locations](https://github.com/azerothcore/azerothcore-wotlk/blob/master/data/sql/base/db_world/creature.sql) to rounded percentages for legacy encounters.
 
+## Gathering references
+
+The 42 scouting circuits in `GatherData.lua` use original, approximate waypoints. Region and training references include [WoW Professions](https://www.wow-professions.com/forever/mining-leveling-guide), [Almost Gaming’s Devilsaur guide](https://www.almostgaming.com/forever/devilsaur-leather-skinning-guide/) and [Forever Fishing](https://foreverfishing.co/fish/stonescale-eel/?at=azshara).
+
 ## Loot and gear references
 
 [Forever Quest Log](https://foreverquestlog.com/dungeons/), [TimeSaver](https://timesaver.gg/tools/wow-forever/dungeon-loot), [Forever Compass](https://wowforevercompass.com/dungeon-loot/) and Method inform the dungeon and raid references. [Forever Quest Log's credits and database terms](https://foreverquestlog.com/data-sources/) name NorgannonDB by Maro and its Collector contributors, Questie contributors, Shagu, Exehn (ForeverDungeonJournal), CMaNGOS, tyler3497 (forever-quests), advocaite (TrinityCore Forever), wago.tools and Blizzard. Forever Quest Log publishes its database files under GPL-3.0.
