@@ -10,7 +10,7 @@ ns={key="me",Planner={},Insights={},Navigate=function(t,m) tab=t;mode=m end}
 function CreateFrame() return {SetScript=function() end,RegisterEvent=function() end} end
 function GetServerTime() return 1000 end
 """)
-for file in ("Gear","Journey","Navigation","LootData","MapData","Farming","Guide"):
+for file in ("Gear","Journey","Navigation","LootData","MapData","Farming","Guide","GatherData"):
     lua.execute((src / f"{file}.lua").read_text(encoding="utf8"), "ForeverAccountBook", lua.globals().ns)
 lua.execute("""
 local methods={}
@@ -185,6 +185,18 @@ local oldPoint=c.fabPoint
 local oldBuilds=builds
 assert(not M.previewQuest(alt,pt) and not M.previewQuest(c,{map=1429,x=0,y=0}))
 assert(M.previewQuest(c,pt) and M.previewing(c).label==pt.label and not M.previewing(alt))
+local raised=pin(canvas,"!")
+assert(raised.level>2000 and raised.glyph.level>raised.level and not raised.glyph.mouse)
+assert(raised.diameter>=22 and #raised.halo==3 and raised.halo[3].visible)
+local highest=3740
+local manager={GetValidFrameLevel=function(self,kind,i)
+    assert(kind=="PIN_FRAME_LEVEL_TOPMOST" and i>100);return highest
+end}
+WorldMapFrame.GetPinFrameLevelsManager=function() return manager end
+tick();assert(raised.level>highest and raised.level<highest+10)
+highest=4870;tick();assert(raised.glyph.level>highest and raised.halo[1].visible)
+local unchanged=raised.halo
+assert(M.previewQuest(c,pt) and raised.halo==unchanged)
 pt.x=17
 assert(M.previewing(c).x==55 and pin(canvas,"!").x==550 and not pin(canvas,"+"))
 assert(not pin(Minimap,"!") and c.mapLayers==opts and c.fabPoint==oldPoint and builds==oldBuilds)
@@ -217,6 +229,65 @@ assert(not driver.OnUpdate and not M.previewing(c) and not M.enableQuests(nil))
 ns.key="me"
 assert(M.previewQuest(c,pt));click(1,7);assert(not M.previewing(c) and not driver.OnUpdate)
 
+-- Preview every gathering loop at a small map size. Even a shared glyph retains all stop numbers.
+do
+    canvas.w=500;canvas.h=330;WorldMapFrame.scale=1
+    local opts,before=c.mapLayers,builds
+    local overlaps=0
+    for _,r in ipairs(ns.GatherData.routes) do
+        local stops,found={},{}
+        for i,p in ipairs(r.points) do stops[i]={map=r.map,x=p[1],y=p[2],label=p[3]} end
+        WorldMapFrame.map=r.map
+        assert(M.previewRoute(c,stops) and not M.previewing(c))
+        for _,f in ipairs(frames) do
+            if f.host==canvas and f.visible then
+                assert(not f.glyph.mouse and not f.glyph.OnClick)
+                assert(f.level>highest and (not f.halo or not f.halo[1].visible))
+                if f.token:find("/") then overlaps=overlaps+1 end
+                for n in f.token:gmatch("%d+") do
+                    local i=tonumber(n)
+                    assert(stops[i] and not found[i]);found[i]=true
+                end
+            end
+        end
+        for i=1,#stops do assert(found[i],r.title.." missing stop "..i) end
+    end
+    assert(overlaps>0 and builds==before and c.mapLayers==opts and c.fabPoint==oldPoint)
+    WorldMapFrame.map=1429;canvas.w=1000;canvas.h=700
+    local a={map=1429,x=24,y=50}
+    local b={map=1429,x=25,y=50}
+    local z={map=1429,x=75,y=40}
+    local route={a,b,z}
+    assert(not M.previewRoute(alt,route) and not M.previewRoute(c,{a,b}))
+    assert(not M.previewRoute(c,{a,b,z,a,b,z,a}) and not M.previewRoute(c,{a,b,{map=1436,x=75,y=50}}))
+    assert(not M.previewRoute(c,{a,b,{map=1429,x=0,y=0}}))
+    assert(M.previewRoute(c,route) and pin(canvas,"1/2") and pin(canvas,"3").x==750)
+    z.x=88;WorldMapFrame.scale=3;tick()
+    assert(pin(canvas,"1") and pin(canvas,"2") and pin(canvas,"3").x==750)
+    assert(near(pin(canvas,"2").glyph.zoom,1/3) and pin(canvas,"1").glyph.w==opts.size)
+    local left=.6
+    WorldMapFrame.GetViewRect=function() return {
+        GetLeft=function() return left end,GetRight=function() return 1 end,
+        GetTop=function() return 0 end,GetBottom=function() return 1 end} end
+    tick();assert(not pin(canvas,"1") and pin(canvas,"3"))
+    left=.95;tick();assert(not pin(canvas,"3") and driver.OnUpdate)
+    WorldMapFrame.GetViewRect=nil;tick();assert(pin(canvas,"1") and pin(canvas,"3"))
+    WorldMapFrame.scale=1
+    assert(M.previewQuest(c,pt) and pin(canvas,"!") and not pin(canvas,"3"))
+    assert(M.previewRoute(c,route) and not pin(canvas,"!") and pin(canvas,"3"))
+    WorldMapFrame.visible=false;tick();assert(not driver.OnUpdate and not pin(canvas,"3"))
+    WorldMapFrame.visible=true
+    assert(M.previewRoute(c,route));WorldMapFrame.map=1436;tick();assert(not driver.OnUpdate)
+    WorldMapFrame.map=1429;WorldMapFrame.canvas=nil
+    assert(not M.previewRoute(c,route) and not driver.OnUpdate)
+    WorldMapFrame.canvas=canvas;assert(M.previewRoute(c,route))
+    combat=true;driver:OnEvent("PLAYER_REGEN_DISABLED")
+    assert(not M.previewRoute(c,route) and not driver.OnUpdate and not pin(canvas,"3"))
+    combat=false;assert(M.previewRoute(c,route));driver:OnEvent("PLAYER_LOGOUT")
+    assert(not driver.OnUpdate and not pin(canvas,"3"))
+    assert(c.mapLayers==opts and c.fabPoint==oldPoint)
+end
+
 -- Real guide resolution over a synthetic log. Client waypoints beat reference points.
 function ns.Chains() return {} end
 local function point(x,y,map) return {x=x,y=y,map=map or 1429} end
@@ -246,6 +317,7 @@ assert(not M.enableQuests(alt) and not M.disableQuests(alt) and alt.mapLayers==a
 assert(M.enableQuests(c) and M.summary(c).quests=="World" and c.mapLayers.world and c.mapLayers.mini)
 assert(c.mapLayers.circuit=="Off" and c.mapLayers.size==14 and not pin(Minimap,"Q"))
 assert(pin(canvas,"Q").x==520 and near(pin(canvas,"Q").y,-385))
+assert(raised.level==10 and not raised.halo[1].visible and pin(canvas,"Q").level==10)
 assert(pin(canvas,"?").x==450 and near(pin(canvas,"W").x,560))
 assert(lookup("Turn in  •  Return").questKey==502)
 assert(not lookup("Turn in  •  Already done") and not lookup("Objective  •  Alt only"))
@@ -322,6 +394,11 @@ click(1,9)
 local g=assert(groupPin())
 assert(g.mouse and #g.group.items==6 and M.summary(c).inspectQuests)
 assert(rankings==0 and pin(Minimap,"Q") and not pin(Minimap,"Q").glyph.mouse)
+local originalOpts=c.mapLayers
+assert(M.previewRoute(c,{point(54,50),point(80,82),point(48,25)}) and not groupPin())
+assert(pin(canvas,"1") and not pin(canvas,"1").glyph.mouse and not pin(canvas,"6Q"))
+assert(pin(Minimap,"Q") and not pin(Minimap,"1") and c.mapLayers==originalOpts)
+assert(M.previewQuest(c,nil) and groupPin()==g and pin(canvas,"6Q"))
 g:OnEnter()
 local tips=table.concat(GameTooltip.lines," ")
 assert(GameTooltip.shown and tips:find("Keeper's Gloves",1,true) and tips:find("Hands",1,true))
@@ -337,8 +414,10 @@ local created,ranked=#frames,rankings
 tick(4.2);assert(list.visible and #frames==created and ranked==rankings)
 list.rows[2]:OnClick("LeftButton")
 assert(not list.visible and opened==1429 and M.previewing(c).label:find("606") and c.fabPoint==compass)
-assert(pin(canvas,"!").glyph.mouse)
-pin(canvas,"!").glyph:OnClick("LeftButton")
+assert(not pin(canvas,"!").glyph.mouse and not pin(canvas,"!").glyph.OnClick)
+assert(pin(canvas,"!").level>highest and pin(canvas,"!").halo[1].visible)
+M.previewQuest(c,nil);assert(groupPin() and groupPin().mouse and groupPin().level==11)
+groupPin():OnClick("LeftButton")
 list.rows[2]:OnClick("RightButton");assert(ns.Guide.selected[c]==602 and not list.visible)
 M.previewQuest(c,nil)
 g=groupPin();g:OnClick("LeftButton")
@@ -372,4 +451,4 @@ click(1,9);assert(not g.mouse and not g.OnClick and not GameTooltip.shown and pi
 c.fabPoint=compass
 click(1,7);assert(not driver.OnUpdate and c.fabPoint==compass)
 """)
-print("Map layers passed for quest filters, clusters, tooltips, rewards, opt-in, privacy, zoom, scale and reuse.")
+print("Map layers passed for gathering loops, quest filters, clusters, tooltips, rewards, opt-in, zoom and reuse.")

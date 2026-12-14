@@ -10,6 +10,20 @@ mock=next(n.value for n in ast.walk(ui) if isinstance(n,ast.Constant) and isinst
 lua=LuaRuntime(unpack_returned_tuples=True)
 lua.execute(mock+r"""
 function m:SetAlpha(n) self.alpha=n end
+function m:SetOwner(owner) self.owner=owner end
+function m:IsOwned(owner) return self.owner==owner end
+local point=m.SetPoint
+function m:SetPoint(anchor,relative,other,...)
+    self.anchor=anchor;self.relativeAnchor=other
+    point(self,anchor,relative,other,...)
+end
+function m:SetAtlas(name)
+    if atlasFail then error("missing atlas") end
+    self.atlas=name
+end
+function m:GetAtlas() return self.atlas end
+function m:GetTexture() if not badArt then return self.texture end end
+C_Texture={GetAtlasInfo=function(name) if not noAtlas then return {name=name} end end}
 function IsControlKeyDown() return ctrl end
 function IsShiftKeyDown() return shift end
 function InCombatLockdown() return combat end
@@ -62,6 +76,48 @@ assert(v.id==901001 and v.progress==.8 and v.count=="3/5" and v.near and v.tag==
 assert(b.count.txt=="3/5" and b.note.txt=="Gather")
 assert(b.hint.txt:find("Step 2/3",1,true) and v.extra:find("1 turned in") and v.hint:find("Sample Staff"))
 assert(f.rows[2].record.tag=="Turn in" and f.rows[2].record.hint:find("2 reward choices"))
+assert(b.icon.atlas=="SideInProgressquesticon" and b.icon:visible() and not b.fallback:visible())
+assert(b.flag:visible() and b.flag.texture==133784)
+assert(f.rows[2].icon.atlas=="UI-QuestIcon-TurnIn-Normal" and not f.rows[2].flag:visible())
+c.guideWatch=901002;H.refresh()
+assert(b.icon.atlas=="UI-QuestIcon-TurnIn-Normal" and b.flag:visible() and b.flag.texture==134269)
+noAtlas=true;c.guideWatch=nil;H.refresh()
+assert(b.icon.texture=="Interface/GossipFrame/IncompleteQuestIcon" and b.icon:visible())
+assert(f.rows[2].icon.texture=="Interface/GossipFrame/ActiveQuestIcon")
+noAtlas=false;atlasFail=true;badArt=true;c.guideWatch=901002;H.refresh()
+assert(not b.icon:visible() and b.fallback:visible() and b.fallback.txt=="?")
+assert(f.rows[2].fallback:visible() and f.rows[2].fallback.txt=="...")
+badArt=false;atlasFail=false;H.refresh()
+assert(b.icon:visible() and not b.fallback:visible())
+c.guideWatch=nil;H.refresh()
+assert(f.anchor=="TOPLEFT" and f.relativeAnchor=="TOPLEFT" and f.x==26 and f.y==26)
+UIParent:SetSize(1707,1067)
+PlayerFrame=CreateFrame("Frame")
+function PlayerFrame:GetLeft() return 30 end
+function PlayerFrame:GetRight() return 250 end
+function PlayerFrame:GetTop() return 1067-topGap end
+function PlayerFrame:GetBottom() return 1067-topGap-86 end
+topGap=454;H.refresh()
+assert(f.y==26 and f.x==26)
+o.questRows=4;H.refresh()
+local left,top=f.x,f.y
+click(f.zones);assert(f.x==left and f.y==top and f.h+f.y<topGap)
+click(f.next);assert(f.x==left and f.y==top)
+click(f.zones);assert(f.x==left and f.y==top)
+o.questRows=2
+topGap=32;H.refresh()
+assert(f.y>=118 and f.x==26)
+local anchor=f.y
+click(f.next);assert(f.y==anchor);click(f.prev);click(f.fold);assert(f.y==anchor);click(f.fold)
+o.qx=55;o.qy=-61;H.refresh()
+assert(f.anchor=="CENTER" and f.x==55 and f.y==61)
+option(7).action();assert(f.anchor=="TOPLEFT" and f.y==anchor)
+topGap=198;H.refresh();assert(f.y>=284 and f.x==26)
+topGap=270;o.questRows=5;H.refresh();assert(f.x>=250 and f.y==26)
+o.questRows=2
+function PlayerFrame:GetLeft() return "secret" end
+H.refresh();assert(f.x==26 and f.y==26)
+PlayerFrame=nil
 local records={}
 for _,a in ipairs(H.entries(c,1)) do records[a.id]=a end
 for i=3,6 do assert(not records[901000+i].distance) end
@@ -75,6 +131,28 @@ ns.QuestMap.showQuest=function(player,id) assert(player==c);mapped[#mapped+1]=id
 click(b.map);ctrl=true;click(f.rows[2]);ctrl=false
 assert(#mapped==2 and mapped[1]==901001 and mapped[2]==901002)
 click(f.next);assert(f.page==2 and f.rows[1].record.id==901007)
+local function poll() f.monitor:run("OnUpdate",.2) end
+WorldMapFrame=CreateFrame("Frame")
+WorldMapFrame:Hide()
+local old=ns.QuestMap.showQuest
+ns.QuestMap.showQuest=function() WorldMapFrame:Show() end
+b.map:run("OnEnter");assert(GameTooltip:IsOwned(b.map) and GameTooltip:visible())
+b.map:run("OnClick","LeftButton")
+assert(WorldMapFrame:visible() and not f:visible() and not GameTooltip:visible() and o.questOverlay)
+local readsBefore=reads
+f.monitor:run("OnUpdate",5);assert(reads==readsBefore)
+WorldMapFrame:Hide();poll()
+assert(f:visible() and f.page==2 and b.record.id==901007)
+ns.QuestMap.showQuest=old
+b:run("OnEnter");GameTooltip:SetOwner(UIParent)
+WorldMapFrame:Show();poll();assert(not f:visible() and GameTooltip:visible())
+WorldMapFrame:Hide();poll();assert(f:visible())
+click(f.fold);WorldMapFrame:Show();poll();WorldMapFrame:Hide();poll()
+assert(f:visible() and f.h==37 and o.qFold);click(f.fold)
+WorldMapFrame:Show();poll();o.questOverlay=false;H.refresh()
+WorldMapFrame:Hide();poll();assert(not f:visible() and not f.monitor.handlers.OnUpdate)
+o.questOverlay=true;H.refresh();assert(f:visible() and f.page==2)
+WorldMapFrame=nil
 click(f.prev);click(f.prev);assert(f.page==4 and not f.rows[2].record)
 click(f.zones)
 assert(o.questZones and f.page==1 and f.headers[1].group.name=="Marsh")
@@ -97,7 +175,7 @@ s.run=nil;H.refresh();assert(f:visible() and f.scale==1)
 click(f.fold);assert(f.h==37 and not f.next:visible() and not b.record)
 click(f.fold)
 local count=#objects
-for i=1,8 do f:run("OnUpdate",4.1) end
+for i=1,8 do f.monitor:run("OnUpdate",4.1) end
 assert(count==#objects)
 before=reads
 combat=true;emit("PLAYER_REGEN_DISABLED");H.refresh();assert(not f:visible())

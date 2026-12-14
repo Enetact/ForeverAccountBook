@@ -178,10 +178,10 @@ function M.catalog(c,allLevels)
 end
 local world={pool={},n=0,status="Off",cap=48}
 local mini={pool={},n=0,status="Off",cap=12}
--- An explicitly selected quest can be previewed without changing saved layers.
--- Keep it outside the snapshot so it cannot reach the minimap or Points.
+-- Explicit previews live outside the saved layers, minimap and Points list.
 local selection
 local highlight={rgb={1,.77,.08}}
+local routeMarker={rgb={.44,1,.83}}
 local visibleMap
 local panel
 local function dismiss()
@@ -343,7 +343,41 @@ local function frame(parent,worldPin)
     f.text=text
     return f
 end
-local function put(v,parent,p,x,y,n,scale,anchor)
+-- Blizzard's pins use absolute frame levels, independent of the canvas level.
+-- Read the top of the pin stack without registering a layer or touching a native pin.
+local function previewLevel(map,canvas)
+    local manager=read(map.GetPinFrameLevelsManager,map)
+    local top=type(manager)=="table" and read(manager.GetValidFrameLevel,manager,"PIN_FRAME_LEVEL_TOPMOST",65535)
+    local base=read(canvas.GetFrameLevel,canvas)
+    -- Forever's default pin level is 2000. Older skins may omit the manager.
+    if not size(top) or top>65000 then top=4096 end
+    if number(base) and base<=65000 then top=math.max(top,base+5) end
+    return math.floor(top)+3
+end
+local function emphasis(f,level,focus)
+    if level~=f.previewLevel then
+        local z=level or f.normalLevel
+        if z then
+            read(f.SetFrameLevel,f,z)
+            read(f.glyph.SetFrameLevel,f.glyph,z+1)
+        end
+        f.previewLevel=level
+    end
+    if focus and not f.halo then
+        local function border(depth,pad,r,g,b,a)
+            local t=f.glyph:CreateTexture(nil,"BACKGROUND",nil,depth)
+            t:SetPoint("TOPLEFT",f.glyph,"TOPLEFT",-pad,pad)
+            t:SetPoint("BOTTOMRIGHT",f.glyph,"BOTTOMRIGHT",pad,-pad)
+            t:SetColorTexture(r,g,b,a)
+            return t
+        end
+        f.halo={border(-3,7,1,.66,.05,.24),border(-2,4,.03,.08,.12,.96),border(-1,2,1,.95,.59,1)}
+    end
+    if f.halo then
+        for _,t in ipairs(f.halo) do if focus then t:Show() else t:Hide() end end
+    end
+end
+local function put(v,parent,p,x,y,n,scale,anchor,level)
     for i=1,v.used do
         local a=v.pool[i]
         if math.abs(a.px-x)*scale<n+1 and math.abs(a.py-y)*scale<n+1 then return a end
@@ -356,7 +390,10 @@ local function put(v,parent,p,x,y,n,scale,anchor)
     if f.parent~=parent then
         if f.parent then f:SetParent(parent) end
         f.parent=parent;f.px=nil
+        local z=read(parent.GetFrameLevel,parent)
+        f.normalLevel=number(z) and z+5 or 5
     end
+    if level or f.previewLevel then emphasis(f,level,p.token=="!") end
     if f.px~=x or f.py~=y then
         f:ClearAllPoints();f:SetPoint("CENTER",parent,anchor,x,y)
         f.px=x;f.py=y
@@ -438,20 +475,37 @@ local function drawWorld(c,o)
     if not size(w) or not size(h) or not size(zoom) or zoom<.01 or zoom>100 then
         clear(world,"Canvas unavailable");return
     end
-    local points=o.world and snapshot(c,o)
+    local route=selection and selection.route
+    local points=not route and o.world and snapshot(c,o)
     local left,right,top,bottom=viewport(f)
-    local key=table.concat({m,w,h,zoom,o.size,left,right,top,bottom},"/")
+    local level=selection and previewLevel(f,canvas)
+    local key=table.concat({m,w,h,zoom,o.size,left,right,top,bottom,level or 0},"/")
     if world.key==key and world.data==points and world.canvas==canvas and world.selected==selection then return end
     world.canvas=canvas;world.used=0
-    if selection and selection.point.map==m then
+    if route then
+        -- Keep original stop numbers while panning, even if no stops are in view.
+        for _,p in ipairs(route) do
+            if p.x>=left and p.x<=right and p.y>=top and p.y<=bottom then
+                local marker=put(world,canvas,p,w*p.x/100,-h*p.y/100,o.size,zoom,"TOPLEFT",level)
+                if marker.token~=p.token then
+                    -- Very close stops can share a glyph until the player zooms in.
+                    marker.token=marker.token.."/"..p.token
+                    marker.text:SetText(marker.token)
+                    marker.glyph:SetSize(math.max(o.size,6*#marker.token+5),o.size)
+                    if STANDARD_TEXT_FONT then marker.text:SetFont(STANDARD_TEXT_FONT,10,"") end
+                    marker.diameter=nil
+                end
+            end
+        end
+    elseif selection then
         local p=selection.point
-        put(world,canvas,selection,w*p.x/100,-h*p.y/100,o.size,zoom,"TOPLEFT")
+        put(world,canvas,selection,w*p.x/100,-h*p.y/100,math.max(22,o.size),zoom,"TOPLEFT",level)
     end
-    world.selected=world.used==1 and selection or nil
+    world.selected=selection
     for _,p in ipairs(points and points.maps[m] or {}) do
         if p.target~="Mini" and p.x>=left and p.x<=right and p.y>=top and p.y<=bottom then
             local marker=put(world,canvas,p,w*p.x/100,-h*p.y/100,o.size,zoom,"TOPLEFT")
-            if p.layer==layers[8] then
+            if p.layer==layers[8] and marker.token~="!" then
                 marker.items=marker.items or {}
                 marker.items[#marker.items+1]=p
             end
@@ -539,7 +593,7 @@ local function update()
     local o=settings(c)
     local issue=paused()
     if issue then stop(issue);return end
-    if selection and (selection.c~=c or selection.point.map~=visibleMap()) then selection=nil end
+    if selection and (selection.c~=c or selection.map~=visibleMap()) then selection=nil end
     if not o.world and not o.mini and not selection then stop("Off");return end
     if o.world or selection then
         tryDraw(world,drawWorld,c,o)
@@ -556,7 +610,7 @@ local function tick(_,dt)
     elapsed=0
     if poiPending then
         poiPending=false
-        if selection and ns.QuestMap then read(ns.QuestMap.refresh,J.player()) end
+        if selection and selection.point and ns.QuestMap then read(ns.QuestMap.refresh,J.player()) end
     end
     update()
 end
@@ -567,6 +621,34 @@ function M.refresh()
     if not driver then stop("UI unavailable");return end
     driver:SetScript("OnUpdate",tick)
     update()
+end
+local function startPreview(v)
+    selection=v
+    world.failed=nil
+    driver:SetScript("OnUpdate",tick)
+    update()
+    if not selection then return false,"World map canvas unavailable." end
+    return true
+end
+function M.previewRoute(c,points)
+    if not c or c~=J.player() then return false,"Choose Current to preview a route." end
+    if not driver then return false,"Map display unavailable." end
+    local reason=paused()
+    if reason then stop(reason);return false,reason end
+    if not isVisible(points) or type(points)~="table" or #points<3 or #points>6 then
+        return false,"Choose a route with three to six stops."
+    end
+    local map=visibleMap()
+    local route={}
+    for i=1,#points do
+        local p=points[i]
+        if not valid(p) then return false,"No reliable coordinates for stop "..i.."." end
+        if p.map~=map then return false,"Open the route's zone on the World Map." end
+        local v=N.copy(p)
+        v.token=tostring(i);v.layer=i==1 and highlight or routeMarker
+        route[i]=v
+    end
+    return startPreview({c=c,map=map,route=route})
 end
 function M.previewQuest(c,p)
     if not c or c~=J.player() then return false,"Choose Current to preview a quest." end
@@ -582,15 +664,10 @@ function M.previewQuest(c,p)
         elseif visibleMap()~=p.map then reason="Open the quest's zone on the World Map." end
     end
     if reason then update();return false,reason end
-    selection={c=c,point=N.copy(p),token="!",layer=highlight}
-    world.failed=nil
-    driver:SetScript("OnUpdate",tick)
-    update()
-    if not selection then return false,"World map canvas unavailable." end
-    return true
+    return startPreview({c=c,map=p.map,point=N.copy(p),token="!",layer=highlight})
 end
 function M.previewing(c)
-    if selection and (selection.c~=J.player() or paused() or selection.point.map~=visibleMap()) then
+    if selection and (selection.c~=J.player() or paused() or selection.map~=visibleMap()) then
         update()
     end
     return selection and selection.c==c and selection.point or nil
@@ -630,7 +707,7 @@ if driver then
     driver:SetScript("OnEvent",function(_,event)
         if event=="QUEST_POI_UPDATE" then
             -- Coalesce bursts without scanning the character or starting an idle driver.
-            if selection then poiPending=true end
+            if selection and selection.point then poiPending=true end
         elseif event=="PLAYER_LEAVING_WORLD" or event=="PLAYER_LOGOUT" then cache=nil;stop("Loading")
         elseif event=="PLAYER_REGEN_DISABLED" then stop("Combat")
         else M.refresh() end

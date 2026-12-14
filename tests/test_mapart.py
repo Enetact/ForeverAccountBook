@@ -114,4 +114,71 @@ z.world:run("OnClick","LeftButton");combat=false;inside=true
 z.world:run("OnClick","LeftButton");inside=false
 assert(#shown==4 and #ns.issues==0)
 print("PASS - native quest art, tile clipping and rejection, alternate layers, phase cache and four World map shortcuts")
+
+-- Three separate goals begin with one pickup in Orgrimmar. Another quest has
+-- exactly the same displayed title and coordinates, but a different quest ID.
+local Q,M=ns.Guide,ns.ZoneMap
+local goals={71001,71002,71003,71004}
+local titles={"First delivery","A second errand","The final shipment","Separate errand"}
+local shared={id=72001,name="Report for duty"}
+local other={id=72002,name=shared.name}
+local ctx={c=player,best={},live={},done={},steps={}}
+local ranked={}
+for i,id in ipairs(goals) do
+    ns.QuestIndex[id]={id=id,name=titles[i]}
+    ctx.best[id]={name="Reward "..i,gain=i,verdict="Upgrade"}
+    ranked[i]={questKey=id}
+end
+ns.QuestIndex[shared.id]=shared;ns.QuestIndex[other.id]=other
+Q.context=function(c) assert(c==player);return ctx end
+Q.picks=function(context,m) assert(context==ctx and (m==1 or m==3));return ranked end
+local split
+Q.destination=function(context,q)
+    assert(context==ctx)
+    local actual=q.id==goals[4] and other or shared
+    local p={map=1454,x=49.8,y=43.2,label=actual.name}
+    if split and q.id==goals[3] then p[split]=p[split]+1 end
+    return p,"Earlier quest",actual
+end
+M.focus[player]=1454
+local nearby=M.rows(player,1)
+assert(#nearby==2,"Nearby should have two actual pickups, got "..#nearby)
+local index=nearby[1].questKey==shared.id and 1 or 2
+local pickup=nearby[index]
+assert(pickup.questKey==shared.id and nearby[3-index].questKey==other.id)
+for i=1,3 do
+    assert(pickup.keywords:find(tostring(goals[i]),1,true),"Missing search ID "..goals[i])
+    assert(pickup.extra:find(titles[i],1,true),"Missing follow-up "..titles[i])
+end
+assert(not pickup.extra:find(titles[4],1,true))
+assert(not pickup.keywords:find(tostring(goals[4]),1,true))
+local opened
+Q.open=function(c,id) assert(c==player);opened=id end
+ns.QuestMap.modified=function() return false end
+z:update(player,nearby,0,"")
+z.buttons[index]:run("OnClick","LeftButton")
+assert(opened==shared.id,"Nearby click must open the current prerequisite")
+for _,axis in ipairs({"x","y"}) do
+    split=axis
+    assert(#M.rows(player,1)==3,"Separate "..axis.." positions must remain distinct")
+end
+split="map"
+for _,r in ipairs(M.rows(player,1)) do
+    assert(r.loc.map==1454 and not r.extra:find(titles[3],1,true),"A different map leaked into Nearby")
+end
+split=nil
+
+-- Comparing gear and reviewing a saved route still operate on original goals.
+player.routeQuests={goals[4],goals[2],goals[3],goals[1]}
+for mode=2,3 do
+    local rows=M.rows(player,mode)
+    assert(#rows==#goals,"Expected one row per original goal in mode "..mode)
+    local seen={}
+    for i,r in ipairs(rows) do
+        assert(not seen[r.questKey]);seen[r.questKey]=true
+        if mode==3 then assert(r.questKey==player.routeQuests[i]) end
+    end
+    for _,id in ipairs(goals) do assert(seen[id],"Missing goal "..id) end
+end
+print("PASS - Orgrimmar shared prerequisites, same-name pickups, quest clicks and separate gear and route goals")
 """)

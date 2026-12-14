@@ -9,7 +9,7 @@
 
 ## 3.1 beta client checks
 
-- [ ] Verify **3.1.0-beta.2** in the client and run `/fabook check` outside combat. Test an upgrade from 3.0 and a fresh character. Both map surfaces should remain at the player's previous settings and the new quest layer should start off.
+- [ ] Verify **3.1.0-beta.5** in the client and run `/fabook check` outside combat. Test an upgrade from 3.0 and a fresh character. Both map surfaces should remain at the player's previous settings and the new quest layer should start off.
 - [ ] With an existing Blizzard user pin and AccountBook destination, Ctrl-click an active quest. Confirm the zone, objective, scale and marker while zooming, panning, maximizing and restoring the map. Check that the marker passes clicks through. Compare the position with the quest log and a known landmark.
 - [ ] Test an earlier prerequisite, a live waypoint, an objective changing, completion, abandonment, a turn-in and a zone-only hint. Check that closing or changing maps clears the gold marker and later events do not reopen the map.
 - [ ] Exercise Quest details, tracker, Activity map, Zone map, Quest circuit and Trails. Try multiple UI scales, overlapping points, phased art and unavailable tiles.

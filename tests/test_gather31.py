@@ -39,10 +39,18 @@ local function click(b,mouse)
     assert(#ns.issues==0,ns.issues[1] and ns.issues[1].message)
 end
 local seen={}
+assert(not R.points(nil) and not R.points({}) and not R.points("invalid") and not R.points("local"))
 for _,r in ipairs(R.routes) do
     assert(r.gather and not seen[r.key] and F.route(r.key)==r)
     seen[r.key]=true
     assert(#r.points>=3 and #r.points<=6 and r.lo>=1 and r.lo<=60 and r.last>=r.rank and r.last<=300)
+    local copy=R.points(r.key)
+    assert(#copy==#r.points)
+    for i,p in ipairs(copy) do
+        assert(p.routeID==r.key and p.number==i and p.map==r.map and p.x==r.points[i][1] and p.y==r.points[i][2])
+    end
+    copy[1].x=-1
+    assert(R.points(r.key)[1].x==r.points[1][1])
     assert(r.loop and r.risk and r.sell and #r.targets>0 and #r.title<=48)
     for _,id in ipairs(r.targets) do assert(ns.GatherData.names[id]) end
     for _,p in ipairs(r.points) do assert(p[3] and ns.Nav.copy({map=r.map,x=p[1],y=p[2]})) end
@@ -164,7 +172,10 @@ for _,r in ipairs(ns.GatherRoutes.routes) do
     assert(z:visible() and z.map==r.map and z.circuit=="gather",r.key)
     for i=1,#r.points do
         local b=z.buttons[i]
-        assert(b.record and b:visible() and b.record.loc.number==i and b.record.loc.map==r.map)
+        assert(b.record and b:visible() and b.record.loc.number==i and b.record.loc.map==r.map and b.record.loc.routeID==r.key)
+        -- Both map and legend mark the start gold and the remaining stops mint.
+        local color=b.pin.cap.color
+        assert(color[1]==b.n.color[1] and (color[1]>color[2])==(i==1),r.key)
         click(b)
         assert(c.fabPoint.map==r.map and c.fabPoint.x==r.points[i][1])
         n=n+1
@@ -175,4 +186,66 @@ for _,r in ipairs(ns.GatherRoutes.routes) do
 end
 assert(n==206)
 print("Verified route UI and manual compass at",n,"stops across",#ns.GatherRoutes.routes,"routes")
+""")
+lua.execute("""
+local c,R,f=ns.Journey.player(),ns.GatherRoutes,ForeverAccountBookWindow
+local cmd=SlashCmdList.FOREVERACCOUNTBOOK
+local function click(b)
+    assert(b and b:visible(),"missing control")
+    b:run("OnClick","LeftButton")
+    assert(#ns.issues==0,ns.issues[1] and ns.issues[1].message)
+end
+local function choose(name)
+    for _,b in ipairs(f.menu.entries) do
+        if b.choice and b.choice.name==name then click(b);return end
+    end
+    error(name)
+end
+local function preview()
+    assert(f.tools[2].kicker:GetText()=="PREVIEW MAP")
+    assert(f.tools[4].sub:GetText()~="Time this route")
+end
+local function inactive()
+    assert(f.rows[2].record.name~="Start timed trial")
+    assert(not ns.Farming.active(c))
+end
+c.faction="Horde";c.level=32
+c.skills={{name="Herbalism",rank=180,max=225}}
+cmd("gatherroute herbalism")
+local s=R.snapshot(c)
+assert(s.automatic.r.key=="g_arathi" and s.fallback.r.key=="g_hills")
+preview()
+assert(f.tools[2].sub:GetText():find("Level 34"))
+assert(f.tools[4].main:GetText()==s.fallback.r.title)
+assert(f.rows[1].record.note:find("level 34") and f.rows[2].record.name:find("Gather now"))
+assert(f.rows[3].record.name:find("Preview") and f.rows[3].record.value=="Level 34")
+click(f.rows[3]);preview()
+assert(f.zoneMap.map==1417 and f.zoneMap.buttons[1].record.brief:find("Level 34"))
+click(f.zoneMap.destination);inactive()
+click(f.rows[2]);assert(f.zoneMap.map==1424 and c.gatherRoute=="g_hills")
+assert(f.zoneMap.buttons[1].record.brief:find("uncertain"))
+click(f.action);choose("Recommended route")
+assert(not c.gatherRoute and ns.Planner.mode==1)
+click(f.filters[3]);assert(f.zoneMap.map==1417)
+click(f.tools[4]);assert(f.zoneMap.map==1424)
+click(f.filters[1]);assert(not c.gatherRoute)
+click(f.tools[3]);preview()
+assert(ns.Planner.mode==2 and f.rows[1].record.kind=="Preview" and f.rows[1].record.value=="Skill 300")
+click(f.filters[4]);inactive()
+cmd("gatherroute fishing");preview()
+click(f.tools[1]);choose("Auto profession")
+assert(not c.gatherSkill and not c.gatherRoute and R.snapshot(c).name=="Herbalism")
+assert(not ns.Farming.active(c))
+c.level=34;s=R.snapshot(c)
+assert(s.chosen.r.key=="g_arathi" and s.chosen.tier==0 and not s.fallback)
+cmd("gatherroute herbalism");click(f.filters[4])
+assert(f.rows[2].record.name=="Start timed trial")
+for _,side in ipairs({"Alliance","Horde"}) do
+    c.faction=side;c.level=18;s=R.snapshot(c)
+    assert(s.fallback.r.key==(side=="Alliance" and "g_loch" or "g_pine"))
+    c.level=1;s=R.snapshot(c)
+    assert(not s.fallback and not s.now)
+end
+assert(#ns.issues==0)
+print("PASS - gathering preview warnings, earlier skill bands, trial guards and automatic selection")
 """)

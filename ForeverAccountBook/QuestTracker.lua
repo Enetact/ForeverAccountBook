@@ -164,6 +164,45 @@ local function textSize()
     local n=opt("questText",0)
     return (n==1 or n==2) and n or 0
 end
+-- The client supplies these badges in QuestUtils and POIButton. Never infer a
+-- turn-in from a full local count. Only the live completion flag qualifies.
+local badges={
+    turnin={file="Interface/GossipFrame/ActiveQuestIcon",atlas="UI-QuestIcon-TurnIn-Normal",text="?"},
+    active={file="Interface/GossipFrame/IncompleteQuestIcon",atlas="SideInProgressquesticon",text="..."},
+    lead={file="Interface/GossipFrame/AvailableQuestIcon",atlas="QuestNormal",text="!"}
+}
+local function badge(v)
+    return v.live and (v.live.done and badges.turnin or badges.active) or badges.lead
+end
+local function setBadge(texture,art)
+    if texture.SetAtlas and C_Texture and G.read(C_Texture.GetAtlasInfo,art.atlas) then
+        local ok,applied=pcall(texture.SetAtlas,texture,art.atlas,false)
+        if ok and applied~=false and (not texture.GetAtlas or G.read(texture.GetAtlas,texture)==art.atlas) then return true end
+    end
+    texture:SetTexCoord(0,1,0,1)
+    local ok,applied=pcall(texture.SetTexture,texture,art.file)
+    return ok and applied~=false and (not texture.GetTexture or G.read(texture.GetTexture,texture)~=nil)
+end
+-- Compare rectangles in the tracker's coordinate system. Reserve enough space
+-- for a full page so paging, folding and short last pages keep the header still.
+local function defaultPosition(f,height)
+    local x,y=26,26
+    local frame=PlayerFrame
+    if not frame or not G.read(frame.IsShown,frame) then return x,y end
+    local left,right=G.read(frame.GetLeft,frame),G.read(frame.GetRight,frame)
+    local top,bottom=G.read(frame.GetTop,frame),G.read(frame.GetBottom,frame)
+    if not (left and right and top and bottom) then return x,y end
+    local scale=f:GetScale()
+    local factor=(G.read(frame.GetEffectiveScale,frame) or UIParent:GetEffectiveScale())/UIParent:GetEffectiveScale()/scale
+    local screen=UIParent:GetHeight()/scale
+    left,right=left*factor,right*factor
+    top,bottom=screen-top*factor,screen-bottom*factor
+    if left>=x+f:GetWidth()+8 or right<=x or top>=y+height+8 or bottom<=y then return x,y end
+    if top>=height+16 then return x,top-height-8 end
+    if bottom<screen/3 and bottom+height+20<screen then return x,bottom+12 end
+    if right+12+f:GetWidth()<=UIParent:GetWidth()/scale then return right+12,y end
+    return x,y
+end
 function H.rows(c,mode)
     local list={}
     if mode==4 then
@@ -191,7 +230,7 @@ function H.rows(c,mode)
         list[#list+1]=Q.row("Background opacity","Cycle between 100%, 80% and 60%. Text stays bright.","Opacity",opacity().."%",function()
             o.questOpacity=opacity()==60 and 100 or opacity()-20;H.refresh()
         end)
-        return list,"The tracker hides in combat. Blizzard's own tracker stays unchanged."
+        return list,"Close AccountBook and the World Map to see the tracker. It hides in combat."
     end
     for _,v in ipairs(H.entries(c,mode)) do
         local r=Q.row((v.star and "+  " or "")..v.title,v.note,v.route and "Stop "..v.route or v.here and "Local" or "Quest #"..v.id,
@@ -199,7 +238,7 @@ function H.rows(c,mode)
                 if IsShiftKeyDown and IsShiftKeyDown() then H.star(c,v.id)
                 elseif mouse=="RightButton" then Q.follow(c,v.id)
                 else Q.open(c,v.id) end
-            end,v.star and 133784 or v.follow and 134269 or 134400)
+            end,v.star and 133784 or v.follow and 134269 or badge(v).file)
         r.questKey=v.id;r.progress=v.progress;r.verdict=v.live and v.live.done and "Upgrade" or v.follow and "Sidegrade" or nil
         r.extra=v.extra.."\nOpen quest details with a click. Shift-click toggles the pin. Right-click for directions. Ctrl-click for World Map."
         list[#list+1]=r
@@ -209,12 +248,56 @@ function H.rows(c,mode)
 end
 function H.install(ui)
     local f
+    local monitor=CreateFrame("Frame")
+    local tipOwner
     local width=360
     local function place(obj,parent,x,y)
         obj:ClearAllPoints();obj:SetPoint("TOPLEFT",parent,"TOPLEFT",x,-y)
     end
+    local function covered()
+        local map=WorldMapFrame
+        local book=ForeverAccountBookWindow
+        return map and G.read(map.IsVisible or map.IsShown,map) or book and G.read(book.IsVisible or book.IsShown,book)
+    end
     local function current()
-        return f and f:IsShown() and f.c==J.player() and not inCombat()
+        return f and f:IsShown() and f.c==J.player() and not inCombat() and not covered()
+    end
+    local function clearTip(self)
+        if not tipOwner or self and tipOwner~=self then return end
+        local owner=tipOwner
+        tipOwner=nil
+        if GameTooltip and (G.read(GameTooltip.IsOwned,GameTooltip,owner) or G.read(GameTooltip.GetOwner,GameTooltip)==owner) then
+            ui.hideTip()
+        end
+    end
+    local function hide()
+        clearTip()
+        if not f then return end
+        if f.dragging then f:StopMovingOrSizing();f.dragging=nil end
+        f:Hide()
+    end
+    local function stop()
+        monitor:SetScript("OnUpdate",nil)
+        hide()
+    end
+    -- The hidden panel receives no OnUpdate. Use its existing combat listener
+    -- for cheap visibility checks and refresh quest data only when visible.
+    local elapsed,check=0,0
+    local function tick(_,dt)
+        check=check+dt;elapsed=elapsed+dt
+        if check<.15 then return end
+        check=0
+        if covered() then
+            if f:IsShown() then hide() end
+        elseif not f:IsShown() or elapsed>=4 then
+            elapsed=0
+            if not ns.Trap("Tracked quests",H.refresh) then stop() end
+        end
+    end
+    local function preview(c,id)
+        clearTip()
+        ns.QuestMap.showQuest(c,id)
+        if covered() then hide() end
     end
     local box,label,button,bar=ui.box,ui.label,ui.button,ui.bar
     local mint,gold,ink,dim="6ee0c6","f0c989","ecf4f7","adbfcb"
@@ -222,7 +305,7 @@ function H.install(ui)
         local c=J.player()
         local v=self.record
         if not c or not current() or not v then return end
-        if ns.QuestMap and ns.QuestMap.modified(mouse) then ns.QuestMap.showQuest(c,v.id);return end
+        if ns.QuestMap and ns.QuestMap.modified(mouse) then preview(c,v.id);return end
         if IsShiftKeyDown and IsShiftKeyDown() then
             H.star(c,v.id);ns.Changed()
         elseif mouse=="RightButton" then
@@ -232,7 +315,10 @@ function H.install(ui)
                 if c.guideWatch~=v.id then Q.open(c,v.id,4) end
             end
             H.refresh()
-        else Q.open(c,v.id) end
+        else
+            Q.open(c,v.id)
+            if covered() then hide() end
+        end
     end
     local function layout(list,grouped)
         if not grouped then return list end
@@ -253,11 +339,12 @@ function H.install(ui)
         return slots
     end
     local function tip(b,title,note)
-        b:SetScript("OnEnter",function(self) ui.tip(self,title,note) end)
-        b:SetScript("OnLeave",ui.hideTip)
+        b:SetScript("OnEnter",function(self) tipOwner=self;ui.tip(self,title,note) end)
+        b:SetScript("OnLeave",clearTip)
     end
     local function make()
         f=CreateFrame("Frame","ForeverAccountBookQuests",UIParent)
+        f.monitor=monitor
         f:SetSize(width,290);f:SetMovable(true);f:SetClampedToScreen(true)
         f:SetFrameStrata("MEDIUM");f:EnableMouse(true);f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart",function(self) if not J.opts().lock then self.dragging=true;self:StartMoving() end end)
@@ -274,7 +361,10 @@ function H.install(ui)
         end)
         tip(f.zones,"Group by zone","Switch between the priority list and foldable zone groups.")
         f.open=button(f,204,6,65,25,"Guide",function(_,mouse)
-            if current() then ns.VisitCharacter(ns.key,52,mouse=="RightButton" and 4 or 1) end
+            if current() then
+                ns.VisitCharacter(ns.key,52,mouse=="RightButton" and 4 or 1)
+                if covered() then hide() end
+            end
         end)
         f.open:RegisterForClicks("LeftButtonUp","RightButtonUp")
         tip(f.open,"Quest tracker","Click for the full list. Right-click for display settings.")
@@ -296,7 +386,9 @@ function H.install(ui)
             f.headers[i]=h
             local b=button(f,8,0,344,58,"",selectRow)
             b:RegisterForClicks("LeftButtonUp","RightButtonUp")
-            b.icon=ui.icon(b,6,9,21,134400)
+            b.icon=ui.icon(b,6,8,21,badges.active.file)
+            b.fallback=label(b,4,6,25,23,18,gold,nil,"CENTER")
+            b.flag=ui.icon(b,1,22,14,133784)
             b.name=label(b,34,1,177,19,13,ink)
             b.tag=label(b,213,1,77,19,11,gold,nil,"RIGHT")
             b.note=label(b,34,19,212,18,11,dim)
@@ -304,27 +396,21 @@ function H.install(ui)
             b.hint=label(b,34,40,302,17,11,dim)
             b.bar=bar(b,34,37,256,2)
             b.map=button(b,296,5,43,29,"Map",function()
-                if current() and b.record and ns.QuestMap then ns.QuestMap.showQuest(f.c,b.record.id) end
+                if current() and b.record and ns.QuestMap then preview(f.c,b.record.id) end
             end)
             tip(b.map,"World map","Preview the next known step. Your compass target stays in place.")
             b:SetScript("OnEnter",function(self)
                 local v=self.record
+                tipOwner=self
                 if v then ui.tip(self,v.title,v.note.."\n"..v.extra.."\nClick for steps   •   Shift-click to pin\nRight-click to toggle directions. Ctrl-click for World Map.") end
             end)
-            b:SetScript("OnLeave",ui.hideTip)
+            b:SetScript("OnLeave",clearTip)
             f.rows[i]=b
         end
         f.empty=label(f,10,67,340,33,12,dim)
         f.prev=button(f,8,0,53,23,"<",function() if current() then f.page=(f.page-2)%f.pages+1;H.refresh() end end)
         f.next=button(f,299,0,53,23,">",function() if current() then f.page=f.page%f.pages+1;H.refresh() end end)
         f.pageInfo=label(f,65,0,230,23,12,dim,nil,"CENTER")
-        local passed=0
-        f:SetScript("OnUpdate",function(self,dt)
-            passed=passed+dt
-            if passed<4 then return end
-            passed=0
-            if not ns.Trap("Tracked quests",H.refresh) then self:Hide() end
-        end)
     end
     local function alpha(texture)
         if texture.SetAlpha then texture:SetAlpha(opacity()/100) end
@@ -334,7 +420,15 @@ function H.install(ui)
         b.record=v;b:SetHeight(height);b.bg:SetHeight(height)
         place(b,f,8,y)
         local ready=v.live and v.live.done
-        b.icon:SetTexture(v.follow and 134269 or v.star and 133784 or ready and 132272 or 134400)
+        local art=badge(v)
+        if b.badge~=art then
+            local shown=setBadge(b.icon,art)
+            ui.visible(b.icon,shown);ui.visible(b.fallback,not shown)
+            b.fallback:SetText(art.text)
+            b.badge=shown and art or nil
+        end
+        ui.visible(b.flag,v.follow or v.star)
+        if v.follow or v.star then b.flag:SetTexture(v.follow and 134269 or 133784) end
         local size=textSize()+(J.opts().large and 1 or 0)
         b.name:SetFont(STANDARD_TEXT_FONT,13+size,"")
         b.note:SetFont(STANDARD_TEXT_FONT,11+size,"")
@@ -354,13 +448,12 @@ function H.install(ui)
         local dungeon=J.sessions[c] and J.sessions[c].run
         if not c or not opt("questOverlay",false) or inCombat() or
             (dungeon and dungeonMode()=="Hide") then
-            if f then
-                if f.dragging then f:StopMovingOrSizing();f.dragging=nil end
-                f:Hide()
-            end
+            stop()
             return
         end
         if not f then make() end
+        monitor:SetScript("OnUpdate",tick)
+        if covered() then hide();return end
         if f.dragging then return end
         local o=J.opts()
         local compact=o.questSmall or dungeon and dungeonMode()=="Compact"
@@ -422,15 +515,21 @@ function H.install(ui)
         f.bg:SetSize(width,height);f:SetSize(width,height);alpha(f.bg)
         f:SetScale(compact and .85 or 1);f:ClearAllPoints()
         if o.qx and o.qy then f:SetPoint("CENTER",UIParent,"CENTER",o.qx,o.qy)
-        else f:SetPoint("LEFT",UIParent,"LEFT",26,30) end
+        else
+            -- Both layouts reserve the same number of possible zone headers.
+            -- A large log in one zone needs only one header on any page.
+            local zones,heads={},0
+            for _,v in ipairs(list) do
+                if not zones[v.zone] then zones[v.zone]=true;heads=heads+1 end
+                if heads==limit then break end
+            end
+            local peak=(pace and 65 or 37)+6+(#list>limit and 23 or 0)+25*heads+
+                math.max(1,math.min(limit,#list))*(compact and 44 or 61)
+            local x,y=defaultPosition(f,peak)
+            f:SetPoint("TOPLEFT",UIParent,"TOPLEFT",x,-y)
+        end
         f:Show()
     end
-    local e=CreateFrame("Frame")
-    e:RegisterEvent("PLAYER_REGEN_DISABLED")
-    e:SetScript("OnEvent",function()
-        if f then
-            if f.dragging then f:StopMovingOrSizing();f.dragging=nil end
-            f:Hide()
-        end
-    end)
+    monitor:RegisterEvent("PLAYER_REGEN_DISABLED")
+    monitor:SetScript("OnEvent",stop)
 end

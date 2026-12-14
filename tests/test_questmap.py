@@ -151,6 +151,28 @@ function C_QuestLog.GetQuestsOnMap(m) queries=queries+1;return {} end
 function GetQuestUiMapID(id) return 1416 end
 W.toolbar(c,function() end);assert(queries==2,queries)
 W.showQuest(c,80001);assert(queries==4,queries)
+-- The gathering button must preview the entire ordered loop, even after a search.
+c.mapLayers=nil;c.faction="Horde";c.level=40;c.skills={{name="Herbalism",rank=172,max=225}}
+cmd("gatherroute herbalism");click(f.filters[3])
+local z=f.zoneMap
+assert(z.circuit=="gather" and z.map==1417 and #z.routePoints==5)
+local markers,preview=nil,M.previewRoute
+function M.previewRoute(who,stops)
+    markers=stops
+    return preview(who,stops)
+end
+local rows={z.buttons[2].record}
+z:update(c,rows,0,"","gather")
+click(z.world)
+assert(WorldMapFrame.map==1417 and not f:IsShown() and #markers==5 and markers[1].x==34)
+assert(not M.previewing(c) and ns.Planner.message:find("5 stops"))
+assert(c.fabPoint==compass and not c.mapLayers and not c.guideWatch and changes==0)
+before=calls
+assert(not W.showRoute(c,1417,nil) and not W.showRoute(c,1417,{}) and not W.showRoute(c,1416,markers))
+markers[2].number=3;assert(not W.showRoute(c,1417,markers))
+markers[2].number=2;markers[2].x=0/0;assert(not W.showRoute(c,1417,markers))
+assert(calls==before and z.routePoints[2].x==45)
+cmd("map");assert(not z.routePoints)
 assert(#ns.issues==0)
 print("PASS - World Map previews, quest transitions, opt-in pins, unavailable APIs, existing waypoints")
 """)

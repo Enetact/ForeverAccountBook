@@ -70,7 +70,11 @@ local function open(c,map,d,id)
         return refuse("Could not confirm the requested zone. Check the World Map or use the Activity map.")
     end
     watch=nil
-    if d and d.p then
+    if d and d.points then
+        local marked,reason=M.previewRoute(c,d.points)
+        message(marked and (N.zone(map).."  •  "..#d.points.." stops. Start at gold 1.") or
+            (reason or "Route markers unavailable.").."  •  See Route map for stops.")
+    elseif d and d.p then
         local marked,reason=M.previewQuest(c,d.p)
         if marked and id then
             watch={id=id,actual=d.actual,logged=d.logged,point=M.previewing(c)}
@@ -86,6 +90,22 @@ local function open(c,map,d,id)
 end
 function W.show(c,map)
     return open(c,map)
+end
+function W.showRoute(c,map,points)
+    if not integer(map,100000) or (issecretvalue and issecretvalue(points)) or
+        type(points)~="table" or #points<3 or #points>6 then
+        return refuse("Choose a gathering route with three to six stops.")
+    end
+    local stops={}
+    for i=1,#points do
+        local raw=points[i]
+        local p=not (issecretvalue and issecretvalue(raw)) and point(raw)
+        if not p or p.map~=map or (raw.number~=nil and (not integer(raw.number,6) or raw.number~=i)) then
+            return refuse("Check the route coordinates and order at stop "..i..".")
+        end
+        stops[i]=p
+    end
+    return open(c,map,{points=stops})
 end
 function W.showPoint(c,raw,label)
     local p=point(raw)

@@ -233,6 +233,10 @@ local function cycle(n)
         if a.key==chosen then goChar(list[(i+n-1)%#list+1].key,true); return end
     end
 end
+local function rowTip(self)
+    local r=self.record
+    if r then tip(self,r.name,(r.kind or "").."\n"..(r.note or "").."\n"..fmt(r.value)..(r.extra and ("\n"..r.extra) or ""),r.link) end
+end
 local function makeRow(parent,i)
     local b=button(parent,222,230+(i-1)*49,784,46,"",function(self,mouse)
         local r=self.record
@@ -284,10 +288,7 @@ local function makeRow(parent,i)
     b.progress=bar(b,628,31,140,4)
     b.swatches={}
     for j=1,4 do b.swatches[j]=box(b,374+26*(j-1),7,23,12,line);b.swatches[j]:Hide() end
-    b:SetScript("OnEnter",function(self)
-        local r=self.record
-        if r then tip(self,r.name,(r.kind or "").."\n"..(r.note or "").."\n"..fmt(r.value)..(r.extra and ("\n"..r.extra) or ""),r.link) end
-    end)
+    b:SetScript("OnEnter",rowTip)
     b:SetScript("OnLeave",hideTip)
     return b
 end
@@ -1145,6 +1146,8 @@ render=function()
     if clock then f.timer:update(c) end
     f:updateKit(c,tab,P.mode,rows,offset,empty)
     f:updateTrack(c,tab,P.mode,rows,offset,empty,context)
+    -- Scrolling can reuse the hovered button without firing another OnEnter.
+    local owner=not ns.checking and GameTooltip:IsShown() and G.read(GameTooltip.GetOwner,GameTooltip)
     for i,b in ipairs(f.rows) do
         local pos=chart and i-3 or i
         local r=tab~=48 and not custom and not grid and pos>0 and rows[offset+pos]
@@ -1190,6 +1193,9 @@ render=function()
                 end
             end
         else b:Hide() end
+        if owner==b then
+            if r then rowTip(b) else hideTip() end
+        end
     end
     for i,b in ipairs(f.tiles) do
         local r=grid and rows[offset+i]

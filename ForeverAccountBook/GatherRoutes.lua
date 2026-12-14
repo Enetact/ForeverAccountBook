@@ -32,6 +32,13 @@ local function point(r,i)
     return {map=r.map,x=p[1],y=p[2],label=p[3],number=i,profession=r.skill,min=r.rank,routeID=r.key}
 end
 for _,r in ipairs(D.routes) do F.registerGather(r,D.names) end
+function R.points(key)
+    local r=type(key)=="string" and F.route(key)
+    if not r or not r.gather then return nil end
+    local points={}
+    for i=1,#r.points do points[i]=point(r,i) end
+    return points
+end
 -- Session planner takes a small sample of relevant local patrols only.
 function R.nearby(c,map)
     local a={}
@@ -114,7 +121,7 @@ function R.snapshot(c)
     local s={c=c,name=name,rank=rank,cap=cap,leveling={},gold={},metric=c.gatherBasket and "Materials" or "Wallet",at=J.clock()}
     local here=c==J.player() and ns.MapPins.outdoors() and N.here()
     s.here=here
-    local first,band
+    local first,band,earlier
     for order,r in ipairs(D.routes) do
         if r.skill==name and (not r.side or not c.faction or r.side==c.faction) then
             local a=r.last==300 and s.gold or s.leveling
@@ -127,6 +134,8 @@ function R.snapshot(c)
             if r.key==c.gatherRoute then s.chosen=v end
             if not first and k==0 then first=v end
             if rank and rank>=r.rank and rank<=r.last then band=band or v end
+            -- Earlier bands already pass the level, faction and minimum rank checks.
+            if k==2 and (not earlier or r.rank>earlier.r.rank) then earlier=v end
         end
     end
     table.sort(s.gold,function(a,b)
@@ -138,8 +147,15 @@ function R.snapshot(c)
         if a.near~=b.near then return a.near end
         return a.order<b.order
     end)
-    s.chosen=s.chosen or (rank and rank>=300 and s.gold[1]) or band or first or s.leveling[1] or s.gold[1]
+    s.automatic=(rank and rank>=300 and s.gold[1]) or band or first or s.leveling[1] or s.gold[1]
+    s.chosen=s.chosen or s.automatic
     s.tip=training(s)
+    if s.automatic.tier==3 and rank and rank>=s.automatic.r.rank then
+        s.fallback=earlier
+        s.tip=s.automatic.r.title.." • Suggested level "..s.automatic.r.lo.."+. "..
+            (rank<300 and cap and cap>0 and rank>=cap and "Train first." or earlier and "Earlier gathering below." or "Preview only.")
+    end
+    s.now=s.automatic.tier==0 and s.automatic or s.fallback
     return s
 end
 R.summary=R.snapshot
@@ -149,8 +165,14 @@ function R.describe(c)
     return name,rank and ("Skill "..rank.." / 300") or "Browse scouting routes",rank and math.min(1,rank/300)
 end
 local function go(m) return function() ns.Navigate(118,m) end end
+local viewed=setmetatable({},{__mode="k"})
+local function recommend(c,m)
+    c.gatherRoute=nil;viewed[c]=nil
+    ns.Navigate(118,m or 1)
+end
 local function open(c,v,m)
     c.gatherSkill=v.r.skill;c.gatherRoute=v.r.key
+    viewed[c]=v.r.key
     ns.Navigate(118,m or 3)
 end
 function R.review(c,key)
@@ -162,49 +184,67 @@ function R.command(c,cmd,arg)
     local name=aliases[arg]
     if arg~="" and not name then P.message="Choose mining, herbalism, skinning or fishing.";print("AccountBook  •  "..P.message);return end
     if name then c.gatherSkill=name end
-    c.gatherRoute=nil
-    ns.Navigate(118,cmd=="maxgold" and 2 or 1)
+    recommend(c,cmd=="maxgold" and 2 or 1)
 end
-local viewed=setmetatable({},{__mode="k"})
 function R.selectView(c,m)
     if not c or ns.checking then return end
-    if m==3 or m==4 then c.gatherRoute=viewed[c] or R.snapshot(c).chosen.r.key
-    elseif m==1 or m==2 then c.gatherRoute=nil end
+    if m==3 or m==4 then
+        local r=F.route(viewed[c] or c.gatherRoute)
+        if not r or r.skill~=nameFor(c) or r.side and r.side~=c.faction then r=R.snapshot(c).automatic.r end
+        c.gatherRoute=r.key
+    elseif m==1 or m==2 then c.gatherRoute=nil;viewed[c]=nil end
 end
 function R.saveTrail(c)
     local r=F.route(viewed[c] or c.gatherRoute)
     if not r or not r.gather then P.message="Choose a route before saving a trail.";return end
-    local points={}
-    for i=1,#r.points do points[i]=point(r,i) end
-    if ns.Trails.importLoop(c,r.title,points) then ns.Navigate(106,1) else ns.Changed() end
+    if ns.Trails.importLoop(c,r.title,R.points(r.key)) then ns.Navigate(106,1) else ns.Changed() end
 end
 function R.toolbar(c,t,m,tile,action,menu,entry)
     local s=R.snapshot(c)
-    if m==2 then s.chosen=s.gold[1] end
+    if m==1 then s.chosen=s.automatic elseif m==2 then s.chosen=s.gold[1] end
     local v=s.chosen
     if not ns.checking then viewed[c]=v.r.key end
     local r=v.r
     local function choose()
-        local options={}
+        local options={entry("Recommended route",function() recommend(c) end,134269)}
+        options[#options+1]=entry("Auto profession",function() c.gatherSkill=nil;recommend(c) end,134332,not c.gatherSkill)
         for _,name in ipairs(skills) do
             local rank=skill(c,name)
             options[#options+1]=entry(name.."  •  "..(rank or "Browse"),function()
-                c.gatherSkill=name;c.gatherRoute=nil;ns.Navigate(118,m==2 and 2 or 1)
+                c.gatherSkill=name;recommend(c,m==2 and 2 or 1)
             end,icons[name],s.name==name)
         end
         menu("Choose a profession",options)
     end
     tile(1,"PROFESSION",s.name,s.rank and ("Skill "..s.rank.." / "..(s.cap or "?")) or "Choose a profession",icons[s.name],choose,"6ee0c6")
-    tile(2,"ROUTE MAP",r.title,r.zone,134269,function() open(c,v,3) end,"91cafe")
-    tile(3,"MAX GOLD",s.metric.." / h","Switch ranking +",133784,function()
-        c.gatherBasket=not c.gatherBasket;ns.Navigate(118,2)
+    local preview=v.tier>=3
+    local goldPreview=not s.rank or s.rank<300
+    local mapNote=r.zone
+    if v.tier==3 and s.rank and s.rank>=r.rank then mapNote="Level "..r.lo.."+ • You "..(c.level or "?")
+    elseif preview then mapNote=(v.tier==4 and "No rank" or v.ready).." • Lv "..r.lo.."+"
+    elseif v.tier==2 then mapNote="Earlier band • Materials"
+    elseif v.tier==1 then mapNote=v.ready end
+    tile(2,preview and "PREVIEW MAP" or "ROUTE MAP",r.title,mapNote,134269,function() open(c,v,3) end,preview and "ffbc86" or "91cafe")
+    tile(3,"MAX GOLD",goldPreview and "Preview • 300" or s.metric.." / h",goldPreview and "Requires skill 300" or "Switch ranking +",133784,function()
+        if not goldPreview then c.gatherBasket=not c.gatherBasket end
+        recommend(c,2)
     end,"f0c989")
-    tile(4,"TRIALS",F.active(c) and "Trial running" or v.x.runs.." recorded",F.active(c) and "Timing and stop" or "Time this route",134376,function()
-        if F.active(c) then ns.Navigate(43,1) else open(c,v,4) end
-    end,"d8b2ff")
+    if F.active(c) then
+        tile(4,"TRIALS","Trial running","Timing and stop",134376,function() ns.Navigate(43,1) end,"d8b2ff")
+    elseif c~=J.player() then
+        tile(4,"SAVED CHARACTER","View only","Review results",134376,function() open(c,v,4) end,"d8b2ff")
+    elseif preview and s.now then
+        tile(4,"GATHER NOW",s.now.r.title,s.fallback and "Skill-ups uncertain" or "View recommended map",
+            icons[s.name],function() open(c,s.now,3) end,"6ee0c6")
+    elseif preview or v.tier==1 then
+        tile(4,"REQUIREMENTS",v.ready,"Review training",134376,function() ns.Navigate(58,1) end,"ffbc86")
+    else
+        tile(4,"TRIALS",v.x.runs.." recorded","Time this route",134376,function() open(c,v,4) end,"d8b2ff")
+    end
     action("Tools",function()
         menu("Gathering tools",{
             entry("Choose profession",choose,icons[s.name]),
+            entry("Recommended route",function() recommend(c) end,134269),
             entry("Save as a trail",function() R.saveTrail(c) end,134269),
             entry("Farm details",function() F.review(c,r.key) end,133784),
             entry("Personal spots",function() ns.Navigate(57,2) end,134269),
@@ -223,22 +263,31 @@ local function names(r)
 end
 local function hourly(n) return n and J.money(n).."/h" or "No rate" end
 local function choices(c,s,gold)
-    local out={}
+    local out,ordered={},s.gold
     if not gold then
         out[1]=row(s.name.."  •  "..(s.rank and ("Skill "..s.rank) or "Preview"),s.tip,"Training","Paths",function() ns.Navigate(58,1) end,icons[s.name])
+        ordered={}
+        if s.fallback then ordered[1]=s.fallback end
+        if s.automatic.r.last<300 then ordered[#ordered+1]=s.automatic end
+        for _,v in ipairs(s.leveling) do
+            if v~=s.fallback and v~=s.automatic then ordered[#ordered+1]=v end
+        end
     end
-    for i,v in ipairs(gold and s.gold or s.leveling) do
+    for i,v in ipairs(ordered) do
         local r,x=v.r,v.x
         local status=v.ready
-        local extra=names(r).."\n"..r.loop.."\n"..r.risk.."\n"..r.sell.."\nClick for the loop. Right-click for trial details."
+        local extra=names(r).."\n"..r.loop.."\n"..r.risk.."\n"..r.sell.."\nClick for the loop. Right-click for details."
         if gold and v.tier==0 then
             if x.reliable and v.rate then status=i==1 and "Personal best" or "Compared"
             else status=x.runs==0 and "Try a lap" or v.rate and "Early result" or x.missing>0 and "Incomplete" or "No targets" end
         end
-        local tag=gold and status or (r.rank.."–"..r.last)
-        local title=(v.near and "Here  •  " or "")..r.title
-        local b=row(title,r.zone.."  •  Lv "..r.lo.."+  •  "..names(r),tag,
-            gold and (v.tier==0 and (v.rate and hourly(v.rate) or "Trial") or v.ready) or status,function(mouse)
+        local tag=gold and (v.tier>=3 and "Preview" or status) or (r.rank.."–"..r.last)
+        local title=(v==s.fallback and "Gather now • " or v.tier>=3 and "Preview • " or v.near and "Here  •  " or "")..r.title
+        local note=r.zone.."  •  Lv "..r.lo.."+  •  "..names(r)
+        if v==s.fallback then note=r.zone.." • Lv "..r.lo.."+ • Skill-ups uncertain" end
+        if v.tier==4 then status="Skill "..r.rank end
+        local b=row(title,note,tag,
+            gold and v.tier==0 and (v.rate and hourly(v.rate) or "Trial") or status,function(mouse)
                 open(c,v,mouse=="RightButton" and 4 or 3)
             end,icons[r.skill],extra)
         b.verdict=v.tier==0 and "Upgrade" or v.tier==3 and "Future" or nil
@@ -249,10 +298,13 @@ local function choices(c,s,gold)
         out[#out+1]=row("How rankings work","Two trials totaling 20 min. Short, excluded and logout trials are ignored.","30 days","Compare",function() ns.Navigate(110,1) end,134376,
             "Wallet includes every coin change. Materials use fresh AH asks for positive target bag changes, before fees. Estimates exclude wallet changes. Unranked routes are suggestions.")
     end
-    return out,gold and (s.metric.." / h   •   Skill 300 routes. Click a loop or right-click for trials.") or "Choose a skill band to scout a loop. Right-click for trial details."
+    if gold and (not s.rank or s.rank<300) then return out,"Preview only. Max gold needs skill 300. Choose Skill-ups for progression." end
+    return out,gold and (s.metric.." / h   •   Skill 300 routes. Click a loop or right-click for details.") or "Choose a skill band to scout a loop. Right-click for details."
 end
 local function route(c,s)
     local r=s.chosen.r
+    local warning=s.chosen.tier>=3 and ("Preview • "..(s.chosen.tier==4 and "Skill "..r.rank or s.chosen.ready)) or s.chosen.tier==2 and "Earlier band • Skill-ups uncertain"
+        or s.chosen.tier==1 and "Train first"
     local out={}
     for i=1,#r.points do
         local p=point(r,i)
@@ -264,17 +316,31 @@ local function route(c,s)
             if not ok then P.message=why end
         end,icons[r.skill],r.loop.."\n"..r.risk.."\nCtrl-click to preview this stop on the World Map.")
         b.origin=s.here;b.loc=p
+        if warning then
+            local brief=s.chosen.tier==2 and "Gains uncertain" or warning
+            b.brief=brief.." • "..string.format("%.1f, %.1f",p.x,p.y)
+            b.extra=warning.." • Suggested level "..r.lo.."+\n"..b.extra
+        end
         out[#out+1]=b
     end
-    return out,"Approximate scouting areas. Click for directions. Ctrl-click for World Map."
+    return out,warning and (warning.." • Suggested level "..r.lo.."+. Ctrl-click for World Map.") or "Approximate scouting areas. Click for directions. Ctrl-click for World Map."
 end
 local function results(c,s)
     local v=s.chosen
     local r,x=v.r,v.x
+    local trial
+    if F.active(c) or c~=J.player() or v.tier==0 or v.tier==2 then trial=F.gatherTrial(c,r.key)
+    elseif s.now then
+        trial=row("Gather now • "..s.now.r.title,s.fallback and "Earlier band. Skill-ups uncertain." or "Check your recommended gathering area.",
+            "Alternative","Route map",function() open(c,s.now,3) end,icons[s.name])
+    else
+        trial=row(v.tier==1 and "Train first" or "Route preview","Check skill "..r.rank.." and suggested level "..r.lo.."+ before timing.",
+            "Requirements","Skill-ups",function() recommend(c) end,icons[s.name])
+    end
     local note=x.runs==0 and "No qualifying trial" or x.missing>0 and "Missing prices or bag changes" or x.units==0 and "No target gains" or "Fresh asks before fees"
     local out={
         row(r.title,r.zone.."  •  "..names(r),v.ready,"Route map",go(3),icons[r.skill],r.loop.."\n"..r.risk),
-        F.gatherTrial(c,r.key),
+        trial,
         row("Wallet change",x.runs.." runs  •  "..J.duration(x.elapsed).."  •  Best run "..hourly(x.best),"Net / h",hourly(x.cash),function() ns.Navigate(110,1) end,133784),
         row("Target materials",x.units.." retained  •  "..note,"Estimate",hourly(x.estimate),function() ns.Navigate(53,1) end,134566,
             "Estimates use positive target bag deltas at current observed prices. These are unsold items. Excluded from wallet earnings."),

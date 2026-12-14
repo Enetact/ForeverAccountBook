@@ -12,11 +12,19 @@ Open **Hub → Gather routes**. Click **Profession** and choose Mining, Herbalis
 | `/fabook hour` | Enable optional gathering detours in a quest session |
 | `/fabook farmlog` | Manage the trial clock and review saved runs |
 
+## Choose a route for today
+
+**Skill-ups** keeps the route for your recorded profession rank visible even if the area is above your level. **Preview map** shows the level recommendation and your character level. When a lower band fits, **Gather now** opens the highest earlier route that matches your level, faction and minimum rank. You can collect materials there, though skill increases are uncertain.
+
+**Max gold** previews rank 300 routes while you are still training. Check the rank and level warnings before traveling. Preview routes can be inspected on the map. The trial controls offer a suitable alternative or show the requirements until the selected character and route qualify.
+
+After browsing, choose **Tools → Recommended route** to return to the current profession’s suggested band. Choose **Profession → Auto profession** to clear the manual profession selection and use the first recorded gathering skill. Neither action changes your saved trails.
+
 ## Run a circuit
 
-1. Select **Skill-ups** for progression or **Max gold** for rank 300 ideas. Left-click a route to see its map. Right-click for the trial page. A level warning means the area is intended for a stronger character.
+1. Select **Skill-ups** for progression or **Max gold** for rank 300 ideas. Left-click a route to see its map. Right-click for details and trial availability.
 2. Read the route notes and risks. Each number marks a scouting area. Follow terrain and choose your own path. The dotted lines show order only. Expect variation in skill requirements, spawns, competition, weather and seasonal catches.
-3. Click a numbered stop for compass directions. Ctrl-click previews that stop on the World Map without setting your compass. On a saved alt you can browse the circuit and plan a future run.
+3. Choose **World map** to preview the whole numbered loop, even when a search hides some stops in AccountBook. Start at the gold **1**. Close the World Map to clear the markers. Click a numbered stop in AccountBook for compass directions. Ctrl-click previews that stop on the World Map without setting your compass. On a saved alt you can browse the circuit and plan a future run.
 4. Choose **Save trail** for an editable loop. It creates a new entry with all stops. An existing trail with that name is protected. Use **Trail tools → Undo** to undo the last edit. You can keep eight trails.
 5. Under **My results**, select **Start timed trial** on location. In **Farm log**, click **Timing** to cycle Gather, Travel and Idle. Right-click to return to Gather. All three count toward the hourly rate. Finish outside combat with a fresh bag and wallet scan.
 6. Check the second page of **My results** for target items. Click to view an observed price or right-click to toggle a watch. Look up a representative quantity at the auction house. The addon never searches or posts auctions automatically.

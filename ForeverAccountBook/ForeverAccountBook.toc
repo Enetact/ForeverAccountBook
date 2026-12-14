@@ -2,7 +2,7 @@
 ## Title: Forever AccountBook
 ## Notes: Compare upgrades, map quests, plan supplies and track dungeon visits, gold and inventory across your characters.
 ## Author: Forever AccountBook contributors
-## Version: 3.1.0-beta.2
+## Version: 3.1.0-beta.5
 ## IconTexture: Interface\AddOns\ForeverAccountBook\Mark
 ## SavedVariables: ForeverAccountBookDB
 ## DefaultState: enabled

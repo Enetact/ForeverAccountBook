@@ -113,6 +113,19 @@ cmd("")
 f=ForeverAccountBookWindow
 assert(f:IsShown() and #f.nav==12 and f.head.txt=="Journal")
 assert(f.cards[4].value.txt=="24 / 80" and #b.access==17)
+-- With the pointer still, the shared row button represents a new item after scrolling.
+local savedOwner=GameTooltip.SetOwner
+function GameTooltip:SetOwner(o) self.owner=o end
+function GameTooltip:GetOwner() return self.owner end
+f.rows[1]:run("OnEnter")
+local oldTip=GameTooltip.txt
+f:run("OnMouseWheel",-1)
+assert(f.pages>1 and GameTooltip.txt~=oldTip and GameTooltip.txt==f.rows[1].record.name)
+GameTooltip.owner=UIParent
+f:run("OnMouseWheel",1)
+assert(GameTooltip.txt~=oldTip)
+f.rows[1]:run("OnLeave")
+GameTooltip.SetOwner=savedOwner;GameTooltip.GetOwner=nil;GameTooltip.owner=nil
 function click(o,button)
     assert(o:visible())
     o:run("OnEnter");o:run("OnLeave");o:run("OnClick",button or "LeftButton")

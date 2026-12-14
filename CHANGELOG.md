@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 3.1.0-beta.5
+
+- See one stop for a shared prerequisite on **Zone map → Nearby**. Hover to see the follow-ups, search by a later quest’s name or ID, or click through to the current step. Gear quests and My route keep individual goals.
+
+## 3.1.0-beta.4
+
+- Keep the floating tracker in place when switching between List and Zones. It steps aside while the World Map or AccountBook window is open.
+- Refresh quest details under the pointer when scrolling between pages.
+- Find the same gold starting point and green numbered stops on the route preview, legend and World Map.
+
+## 3.1.0-beta.3
+
+- Open **World map** from a Gathering route to see all numbered stops. The gold 1 marks the start. Close the map to clear the preview.
+- Find a **Gather now** alternative when the next skill band leads into a higher-level zone. Check level and faction warnings before starting a timed run.
+- Spot the selected quest on crowded maps and distinguish ready turn-ins from unfinished objectives in the floating tracker.
+
 ## 3.1.0-beta.2
 
 - Plan up to twelve stops with `/fabook hour`. Choose a time budget, review quest rewards and prerequisites, reorder stops and undo exclusions.

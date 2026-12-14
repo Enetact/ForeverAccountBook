@@ -6,13 +6,19 @@ Markers pass clicks through to the game by default. Use **Points** for direction
 
 ## See quests on the World Map
 
-For a single destination, preview a quest on the World Map. A gold **!** marks the selected step even if both permanent overlays are off. Zoom out if the position is outside your current view. The highlight is temporary and leaves your compass, layer settings and minimap alone. Closing the map, choosing another zone, changing character, loading, entering an instance or starting combat clears it.
+For a single destination, preview a quest on the World Map. A gold **!** with a pale outline and amber halo marks the selected step even if both permanent overlays are off. This temporary marker appears above the game’s map pins and passes clicks through to them, including when **Inspect quest pins** is enabled. Zoom out if the position is outside your current view. The highlight leaves your compass, layer settings and minimap alone. Closing the map, choosing another zone, changing character, loading, entering an instance or starting combat clears it.
 
 For the logged-in character's quest log, open `/fabook pins` outdoors after combat and choose **Display → Show quest log pins**. Open the World Map on the zone you want to inspect. This shortcut enables the World Map switch, so other layers already configured for that map can appear too. To see only the quest markers, set the other layers to **Off**. **Hide quest log pins** turns off just the Quest log layer on both surfaces.
 
 To include nearby steps on the minimap, enable **Display → Minimap** and choose **Layers → Quest log → Both**. **Mini** limits the layer to the minimap. The shortcut preserves an existing minimap selection.
 
 Each logged quest contributes at most one known next step. The guide prefers a waypoint from the client, then a recorded turn-in for a completed quest or a remaining objective for an unfinished quest. Missing or unusable coordinates leave the quest unmarked. The **Points** list shows the stage and flags older Classic hints. Click the row to follow that quest with the compass, or right-click to inspect the guide. If the step changed, select its updated row. The [Activity map](ActivityMap.md) has independent filters for quest leads and reward suggestions.
+
+## Preview a gathering route
+
+Choose **Gather routes → Route map → World map** outdoors after combat. The selected loop appears on the native World Map even when both saved overlays are off. Gold marks stop **1**. Mint markers show the remaining stops in order. When nearby stops share a label such as **2/3**, zoom in to separate them. Panning keeps the original numbering. Zoom out if no stops are in view.
+
+This preview temporarily shows only the selected loop’s AccountBook markers on the World Map. All route markers pass clicks through. The minimap, compass, Blizzard waypoint and saved layer choices stay unchanged. Closing the map, leaving the zone view, switching previews, entering combat or an instance, loading or logging out clears the preview. These stops are approximate scouting locations. Travel between them manually.
 
 ## Inspect nearby quests
 
@@ -49,6 +55,7 @@ The addon draws a point for the next known step. It leaves the game’s objectiv
 | Letter or number | Layer | Initial selection | Source |
 |---|---|---|---|
 | ! | Selected quest | Temporary | World Map preview of one step |
+| 1 to 6 | Gather route | Temporary | Numbered scouting stops on the selected loop |
 | + | Compass | Both | Current AccountBook compass destination |
 | T1 to T36 | Trail stops | Off | Stops on the selected [custom trail](Trails.md) |
 | 1 to 24 | Quest circuit | Both | [Quest circuit](Circuits.md) stops, in planned order |
@@ -76,11 +83,12 @@ The overlay checks active surfaces at most five times per second during regular 
 
 ## Client references and checks
 
+- The [Forever pin frame level manager](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_MapCanvas/MapCanvas_PinFrameLevelsManager.lua) and [native map pin implementation](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua) define the drawing order. Temporary markers read the highest pin level and draw above it. A custom map that omits this service uses a fallback level. The addon leaves Blizzard’s levels unchanged.
 - The [Forever MapCanvas source](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvas.lua) documents the canvas, displayed map ID and zoom scale. Each marker anchors to the native canvas using local percentages. Its symbol scales inversely with zoom. When the client provides [viewport bounds](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_MapCanvas/MapCanvas_ScrollContainerMixin.lua), off-screen points do not consume the drawing limit.
 - [C_Minimap.GetUiMapID](https://warcraft.wiki.gg/wiki/API%3AC_Minimap.GetUiMapID) and [C_Minimap.GetViewRadius](https://warcraft.wiki.gg/wiki/API%3AC_Minimap.GetViewRadius) identify the current minimap and its radius in yards. The existing compass projection measures map dimensions. The minimap layer pauses when the map differs, scale is unknown, or the client withholds the player’s position.
 - For rotating minimaps, the addon reads [rotateMinimap](https://warcraft.wiki.gg/wiki/Cvars), checks whether rotation is ignored and uses [GetPlayerFacing](https://warcraft.wiki.gg/wiki/API%3AGetPlayerFacing) to orient the offsets. When facing is required but hidden, the overlay waits. It never changes a console variable.
 - [InCombatLockdown](https://warcraft.wiki.gg/wiki/API%3AInCombatLockdown) and [IsInInstance](https://warcraft.wiki.gg/wiki/API_IsInInstance) govern suspension. The overlay makes no attempt to reconstruct restricted values.
 
-Run `python tests/test_mappins.py` with Lupa’s Lua 5.1 bindings. The tests use the quest guide, bundled atlas and farm data with simulated frames and API returns. They exercise a six-quest overlap, reward choices, page changes, combat, stale clicks and all five filters.
+Run `python tests/test_mappins.py` with Lupa’s Lua 5.1 bindings. The tests use the quest guide, bundled atlas and farm data with simulated frames and API returns. They exercise every bundled gathering loop at a small map size, merged stop numbers, zoom, panning, a six-quest overlap, reward choices, page changes, combat, stale clicks and all five filters.
 
-In a live Forever client, compare a known quest before and after its final objective. Verify the correct zone, marker clipping, custom skins, zoom, minimap rotation and normal clicks with inspection off. Enable inspection, preview a quest in a cluster, check the guide and enter combat with the picker open. Confirm it hides and that only persistent layers return after closing and reopening the map.
+In a live Forever client, compare a known quest before and after its final objective. Verify the correct zone, marker clipping, custom skins, zoom, minimap rotation and normal clicks with inspection off. Preview a quest directly over a native turn-in icon and check that the gold **!** is visible while the native icon still accepts clicks. Enable inspection, preview a quest in a cluster, check the guide and enter combat with the picker open. Confirm it hides and that only persistent layers return after closing and reopening the map.

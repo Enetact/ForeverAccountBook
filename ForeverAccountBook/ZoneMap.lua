@@ -75,19 +75,35 @@ function M.rows(c,mode)
     local function add(p,title,sub,id,watch,score)
         if not p or not p.map or p.map~=map then return end
         local k=p.map.."/"..p.x.."/"..p.y.."/"..(id or (p.kind and p.kind.."/"..(title or "").."/"..(p.owner or "")) or "")
-        if seen[k] then return end
-        seen[k]=true
-        list[#list+1]={name=title,note=sub,loc=p,questKey=id,watch=watch,score=score,
+        if seen[k] then return seen[k] end
+        local row={name=title,note=sub,loc=p,questKey=id,watch=watch,score=score,
             keywords=(id or "").." "..coord(p),extra=Q.location(p)}
+        seen[k]=row;list[#list+1]=row
+        return row
     end
     local function quest(id,rank)
         local q=Q.quest(ctx,id)
         local p,stage,actual=Q.destination(ctx,q,batch)
         if not p or not p.map then return end
-        local best=ctx.best[id]
+        -- Nearby describes what the player can do here. Gear and saved routes
+        -- still describe the individual goals beyond that step.
+        local target=actual or q
+        local key=mode==1 and target.id or id
+        local best=ctx.best[key]
+        if mode==1 and stage=="Earlier quest" then stage="Pick up" end
         local note=(p.legacy and "Classic hint" or stage).."  •  "..coord(p)
         local gain=best and best.gain and best.gain>0 and string.format("+%.1f   ",best.gain) or ""
-        add(p,gain..(actual and actual.name or q.name),note,id,true,rank)
+        local row=add(p,gain..target.name,note,key,true,rank)
+        if row and target.id~=id then
+            local goal=(q.name or "Quest").." (#"..id..")"
+            row.keywords=row.keywords.." "..goal
+            if mode==1 then
+                if not row.followups then row.followups={} end
+                row.followups[#row.followups+1]=goal
+            else
+                row.extra=row.extra.."\nGoal  •  "..goal
+            end
+        end
     end
     if mode==4 then
         if c.fabPoint then add(c.fabPoint,c.fabPoint.label,"Destination  •  "..coord(c.fabPoint)) end
@@ -102,6 +118,14 @@ function M.rows(c,mode)
     elseif map then
         local ranked=Q.picks(ctx,mode==2 and 3 or 1)
         for i,r in ipairs(ranked) do quest(r.questKey,i) end
+    end
+    for _,r in ipairs(list) do
+        local goals=r.followups
+        if goals then
+            r.extra=r.extra.."\nLeads to\n"..table.concat(goals,"\n",1,math.min(6,#goals))
+            if #goals>6 then r.extra=r.extra.."\n+"..(#goals-6).." more in the quest guide" end
+            r.brief=r.note.."  •  +"..#goals
+        end
     end
     return list,"Click a number for details. Right-click a pin or the map to navigate.",
         map and "No mapped stops here. Try another filter." or "Position unavailable. Select a destination first."
@@ -192,10 +216,16 @@ function M.make(parent,ui)
             P.message="Choose Current outdoors after combat to open the World map."
             ns.Changed();return
         end
+        if f.circuit=="gather" then
+            ns.QuestMap.showRoute(f.c,f.map,f.routePoints)
+            return
+        end
         ns.QuestMap.show(f.c,f.map)
     end)
     f.world:SetScript("OnEnter",function(self)
-        ui.tip(self,"World map","Open this zone in WoW. Enable quest pins from Map layers or /fabook questpins on.")
+        ui.tip(self,"World map",f.circuit=="gather" and
+            "Preview the complete numbered loop on WoW's map. Start at gold 1. Closing the map clears the preview." or
+            "Open this zone in WoW. Enable quest pins from Map layers or /fabook questpins on.")
     end)
     f.world:SetScript("OnLeave",ui.hideTip)
     f.localMap=button(f,504,360,131,25,"My map",function()
@@ -233,7 +263,7 @@ function M.make(parent,ui)
     end
     f.path=path
     function f:update(c,list,offset,empty,circuit)
-        self.c=c;self.circuit=circuit
+        self.c=c;self.circuit=circuit;self.routePoints=nil
         local m,hp=M.map,M.here
         self.localMap.cap:SetText(ns.T(circuit=="gather" and "Save trail" or circuit=="activity" and "My map" or circuit=="trail" and "Add stops" or circuit and "Nearby" or "My map"))
         self.destination.cap:SetText(ns.T(circuit=="gather" and "My results" or circuit=="activity" and "Zones" or circuit=="trail" and "Edit list" or circuit and "Options" or "Destination"))
@@ -244,10 +274,14 @@ function M.make(parent,ui)
             local first=list[offset+1]
             m=first and first.loc.map or nil
             hp=first and first.origin or nil
+            -- Search filters rows. A World Map preview needs the entire loop in order.
+            if circuit=="gather" and first then self.routePoints=ns.GatherRoutes.points(first.loc.routeID) end
             for i=offset+1,math.min(#list,offset+6) do
                 local b=list[i].loc
                 local prev=list[i-1] and list[i-1].loc
-                if b.number==1 then dots=connect(circuit=="gather" and list[#list].loc or hp,b,dots)
+                if b.number==1 then
+                    if circuit~="gather" then dots=connect(hp,b,dots)
+                    elseif self.routePoints and #list==#self.routePoints then dots=connect(self.routePoints[#list],b,dots) end
                 elseif prev and prev.number+1==b.number then dots=connect(prev,b,dots) end
             end
         end
@@ -278,10 +312,10 @@ function M.make(parent,ui)
                     if math.abs(a.x-x)<22 and math.abs(a.y-y)<22 then clash=a;break end
                 end
                 local order=circuit=="activity" and i or circuit and r.loc.number or i
-                local tint=circuit=="activity" and r.tint or gold
+                local tint=circuit=="activity" and r.tint or (circuit=="gather" and order~=1 and mint or gold)
                 ui.paint(b.pin.cap,tint)
                 ui.color(b.pin.topRail,tint);ui.color(b.pin.baseRail,tint)
-                ui.paint(b.n,circuit=="activity" and tint or "6ee0c6")
+                ui.paint(b.n,(circuit=="activity" or circuit=="gather") and tint or mint)
                 ui.color(b.bg,circuit=="activity" and (i%2==0 and "132c3d" or "102433") or "122a39")
                 b.pin.cap:SetText(tostring(order))
                 if clash then

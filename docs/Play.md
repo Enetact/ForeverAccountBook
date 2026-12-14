@@ -1,4 +1,4 @@
-# Play in Forever AccountBook 3.1.0-beta.2
+# Play in Forever AccountBook 3.1.0-beta.5
 
 Type `/fabook play` or click **Play** in the sidebar. Use **Priorities**, **Gear**, **Adventure** and **Account** to change the six cards. Click a card for the current recommendation. Right-click to save its page to this character's agenda. For example, a click on an upgrade trip takes you to today's selected trip. The saved shortcut opens the trip list so it stays useful after your gear changes.
 
