@@ -12,6 +12,10 @@ WoW Forever 1.60.1.71346 on Windows ARM64. The live checks used a stationary cha
 
 These checks cover rendering and the interactions described above. They do not measure gathering yields, skill gains or gold per hour. Combat, timed farming runs, quest completion and switching characters still need live testing.
 
+### Stable package comparison
+
+Compared all 93 files in the 3.1.0 ZIP with the installed beta 5 archive. The only changes inside the addon are the TOC and runtime version strings and the gathering credits. The extracted stable ZIP passed simulated first-login, Hub and interface tests. Live observations above are from the beta builds.
+
 ## 1.1.1 on December 13, 2026
 
 WoW Forever on Windows ARM64, level 30 Priest in Gnomeregan. No character identifiers or SavedVariables are part of this record.

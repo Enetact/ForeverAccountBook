@@ -2,6 +2,12 @@
 
 Reviewed December 13, 2026 against version 3.0.0 for WoW Forever build 1.60.1.71346. The [MIT license](../LICENSE) covers original code. The [credits](../THIRD_PARTY_NOTICES.md) identify third-party material. **Several data sources still need a maintainer decision before redistribution.** A citation alone cannot establish whether a database was copied or independently checked.
 
+## 3.1.0 package review on December 14, 2026
+
+The 93-file release archive adds `GatherData.lua`, `GatherRoutes.lua`, `QuestMap.lua`, `SessionPlan.lua`, `LICENSE` and `THIRD_PARTY_NOTICES.md` to the 87 filenames in the 3.0.0 backup. The [gathering guide](GatherRoutes.md) lists the region and training references for the 42 original scouting loops. The package credits identify the additional gathering sources.
+
+The uncompressed bytes of LootData, QuestData, MapData, BisData, Catalog, Enchants, Renown and Upgrades match the 3.0.0 backup. That comparison establishes continuity only. It does not establish how those files were originally assembled.
+
 ## Questions for the maintainer
 
 1. **How was the dungeon atlas assembled?** [Atlas](Atlas.md) cites Forever Quest Log for rosters, quest IDs, level ranges and many item associations in `LootData.lua`. [Forever Quest Log's terms](https://foreverquestlog.com/data-sources/) require credits and GPL-3.0 for versions of reused database files, including `instances.json` and `items.json`. The site also describes permission from Exehn for ForeverDungeonJournal. Confirm whether anyone imported or adapted those files or tables. If so, check the scope of permission and provide the applicable license, credits and corresponding source, obtain separate permission or replace affected records. The evidence here does not establish a license for the whole addon from this reference.

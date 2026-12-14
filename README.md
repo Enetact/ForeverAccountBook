@@ -10,7 +10,7 @@ A free **World of Warcraft Forever** addon for planning your next upgrade, findi
 
 ## Get started
 
-The initial [CurseForge submission](https://www.curseforge.com/wow/addons/forever-accountbook) is pending review. The listing may be unavailable until approval. For published builds, look for a versioned `ForeverAccountBook-*.zip` under [GitHub Releases](https://github.com/Enetact/ForeverAccountBook/releases).
+Look for **Forever AccountBook** on [CurseForge](https://www.curseforge.com/wow/addons/forever-accountbook) or choose the versioned `ForeverAccountBook-*.zip` under [GitHub Releases](https://github.com/Enetact/ForeverAccountBook/releases). New files may take time to appear during moderation.
 
 1. With WoW closed, extract the addon ZIP into `_forever_/Interface/AddOns/`. If you downloaded the source, copy only the inner [ForeverAccountBook](ForeverAccountBook/) folder. Check that `AddOns/ForeverAccountBook/ForeverAccountBook.toc` exists.
 2. Enable **Forever AccountBook** on the character screen. Enter the world and type `/fabook start` for the walkthrough.
@@ -18,7 +18,7 @@ The initial [CurseForge submission](https://www.curseforge.com/wow/addons/foreve
 
 WoW stores the last observed records locally in `ForeverAccountBookDB`. An unvisited bank is unknown. When updating, leave the `WTF` folder intact.
 
-## Try the 3.1 beta
+## What’s new in 3.1
 
 Open **Hub** and choose [Quest session](docs/SessionPlan.md) or [Gather routes](docs/GatherRoutes.md). Shortcuts include `/fabook hour`, `/fabook gatherroute mining` and `/fabook maxgold herbalism`. The gathering planner includes 42 outdoor scouting loops. A timed comparison keeps wallet changes and unsold material estimates separate.
 

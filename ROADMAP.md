@@ -4,18 +4,18 @@ These priorities may change as players report what they see in WoW Forever. They
 
 ## 3.1 — Questing on WoW’s World Map
 
-The [3.1 beta](docs/QuestMap.md) focuses on the decision players make after opening the quest log. Where can I go next, and what will I do there?
+The [3.1 quest guide](docs/QuestMap.md) focuses on the decision players make after opening the quest log. Where can I go next, and what will I do there?
 
 | Stage | Player outcome | State |
 | --- | --- | --- |
-| Resolve the next step | Prefer a live waypoint, respect prerequisite chains and unfinished objectives, and distinguish a known zone from a known point. | Implemented in beta |
-| Preview on the real map | Use Ctrl-click, a visible quest detail action or a slash command. Keep existing directions. Open the zone shown on any of four embedded maps. | Implemented in beta |
-| Plan a session | See the mapped count, approximate yards where measurable, nearby turn-ins and a suggested step. Opt into quest log markers separately for World Map and minimap. | Implemented in beta |
-| Handle unavailable data | Use validated map art or a labeled grid. Pause map actions in combat and instances. Batch map queries and retire stale previews. | Implemented in beta |
-| Verify on Forever | Run the [client checklist](docs/Release.md) on an upgraded profile and a new character. Check scale, overlays, blocked actions, map changes and responsiveness in a busy zone. | Awaiting in-game observations |
-| Prepare stable 3.1 | Fix confirmed issues, review translations and capture real client screenshots. Re-run CI and review the exact archive before tagging. | After client testing |
+| Resolve the next step | Prefer a live waypoint, respect prerequisite chains and unfinished objectives, and distinguish a known zone from a known point. | Implemented in 3.1 |
+| Preview on the real map | Use Ctrl-click, a visible quest detail action or a slash command. Keep existing directions. Open the zone shown on any of four embedded maps. | Implemented in 3.1 |
+| Plan a session | See the mapped count, approximate yards where measurable, nearby turn-ins and a suggested step. Opt into quest log markers separately for World Map and minimap. | Implemented in 3.1 |
+| Handle unavailable data | Use validated map art or a labeled grid. Pause map actions in combat and instances. Batch map queries and retire stale previews. | Implemented in 3.1 |
+| Verify on Forever | Run the [client checklist](docs/Release.md) on an upgraded profile and a new character. Check scale, overlays, blocked actions, map changes and responsiveness in a busy zone. | [Live checks](docs/LiveCheck.md) on an existing character. Fresh character and combat checks remain. |
+| Expand the player guide | Review translations and capture in-game screenshots with personal details hidden. | Planned |
 
-### Implemented in 3.1.0-beta.2
+### Other features in 3.1
 
 - [Interactive quest pins](docs/MapPins.md) with hover details, a paged overlap picker and quest filters. Blizzard still controls native objective shading.
 - [Quest sessions](docs/SessionPlan.md) with eight priorities, manual edits, gathering detours and time allowances.

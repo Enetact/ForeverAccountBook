@@ -31,7 +31,7 @@ After browsing, choose **Tools → Recommended route** to return to the current 
 
 ## Skill-up progression
 
-The beta includes 31 scouting circuits for skill-ups and 11 for capped professions. These original circuits use approximate outdoor positions. The bands are suggested times to switch, subject to your actual tooltip. Region and training references are the WoW Forever guides for [Mining](https://www.wow-professions.com/forever/mining-leveling-guide), [Herbalism](https://www.wow-professions.com/forever/herbalism-leveling-guide), [Skinning](https://www.wow-professions.com/forever/skinning-leveling-guide) and [Fishing](https://www.wow-professions.com/forever/fishing-leveling-guide).
+The planner includes 31 scouting circuits for skill-ups and 11 for capped professions. These original circuits use approximate outdoor positions. The bands are suggested times to switch, subject to your actual tooltip. Region and training references are the WoW Forever guides for [Mining](https://www.wow-professions.com/forever/mining-leveling-guide), [Herbalism](https://www.wow-professions.com/forever/herbalism-leveling-guide), [Skinning](https://www.wow-professions.com/forever/skinning-leveling-guide) and [Fishing](https://www.wow-professions.com/forever/fishing-leveling-guide).
 
 | Profession | Suggested progression by skill |
 | --- | --- |
@@ -47,7 +47,7 @@ The beta includes 31 scouting circuits for skill-ups and 11 for capped professio
 | Mining | Un’Goro and Winterspring thorium, Tanaris mithril and solid stone | Competition and rare crystals. Repeat a lucky run before relying on it. |
 | Herbalism | Eastern Plaguelands flask herbs, Winterspring Icecap, mixed Felwood herbs | Consumable demand, spawn competition and rare herbs |
 | Skinning | Winterspring yetis and an Un’Goro [Devilsaur patrol](https://www.almostgaming.com/forever/devilsaur-leather-skinning-guide/) | Elite fights, waiting time, group sharing and access to corpses |
-| Fishing | [Tanaris eel coast](https://foreverfishing.co/fish/stonescale-eel/?at=azshara), Azshara bay and inland Feralas | Effective skill, lures, time of day, season and catch mix |
+| Fishing | Tanaris eel coast, [Azshara bay](https://foreverfishing.co/fish/stonescale-eel/?at=azshara) and inland Feralas | Effective skill, lures, time of day, season and catch mix |
 
 ### How rankings work
 

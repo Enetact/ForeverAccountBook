@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 3.1.0
+
+### Questing on the World Map
+
+- Ctrl-click a quest to preview the next known objective or turn-in on WoW’s World Map. Close the map to clear the preview and keep your own waypoint.
+- Use `/fabook hour` to plan up to 12 stops around a time budget. Nearby groups shared pickups together. Hover to see each follow-up quest.
+- Toggle the floating tracker with `/fabook hud`. Group quests by zone, see what is ready to turn in and keep the player frame clear. The tracker steps aside while the map or AccountBook is open.
+
+### Gathering and gold
+
+- Open **Hub → Gather routes** for 42 scouting loops across Herbalism, Mining, Skinning and Fishing. Select **World map** to see numbered stops, starting at the gold 1. Routes show suggested areas. Actual spawns vary.
+- **Gather now** offers an earlier circuit when the next zone is above your level. Check the skill-up warning before heading out.
+- Use `/fabook maxgold` at skill 300 to compare your own timed runs. Wallet changes and estimates for unsold materials are shown separately.
+
+### Updating
+
+Install the new ForeverAccountBook folder for WoW Forever 1.60.1. Keep your WTF folder to retain saved characters and settings. Quest map layers remain optional. Use `/fabook check` outside combat for a local interface check.
+
 ## 3.1.0-beta.5
 
 - See one stop for a shared prerequisite on **Zone map → Nearby**. Hover to see the follow-ups, search by a later quest’s name or ID, or click through to the current step. Gear quests and My route keep individual goals.
