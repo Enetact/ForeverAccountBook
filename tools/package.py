@@ -3,12 +3,16 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from hashlib import sha256
 import re
+from release import current_version, notice_files
+
+if not __debug__:
+    raise RuntimeError("Run packaging with assertions enabled")
 root=Path(__file__).resolve().parent.parent
 name="ForeverAccountBook"
 src=root/name
 toc=name+".toc"
 manifest=(src/toc).read_text(encoding="utf8")
-version=re.search(r"^## Version: ([A-Za-z0-9._-]+)$",manifest,re.M)[1]
+version=current_version(root)
 assert "## SavedVariables: ForeverAccountBookDB" in manifest
 assert "## Interface: 16001" in manifest
 modules=[s.strip() for s in manifest.splitlines() if s.strip() and not s.startswith("#")]
@@ -30,6 +34,10 @@ for f in files:
         code=b.decode("utf-8")
         assert not re.search(r"(?:RunScript|loadstring|SendAddonMessage|SendChatMessage|io\.open|os\.execute)\s*\(",code)
     data[name+'/'+f]=b
+for f in notice_files(version):
+    path=root/f
+    assert path.is_file() and not path.is_symlink() and path.stat().st_size>0
+    data[name+'/'+f]=path.read_bytes()
 dist=root/'dist'
 dist.mkdir(exist_ok=True)
 output=dist/(name+"-"+version+".zip")
@@ -44,7 +52,10 @@ with ZipFile(buf) as zip:
     assert zip.testzip() is None
     assert zip.namelist()==list(data)
     for k,v in data.items(): assert v==zip.read(k)
+if output.exists() and output.read_bytes()!=buf.read_bytes():
+    buf.unlink()
+    raise SystemExit("Existing ZIP has different bytes. Choose a new version or use a clean checkout.")
 buf.replace(output)
 digest=sha256(output.read_bytes()).hexdigest()
-output.with_suffix(".zip.sha256").write_text(digest+"  "+output.name+"\n",encoding="ascii")
+output.with_suffix(".zip.sha256").write_text(digest+"  "+output.name+"\n",encoding="ascii",newline="\n")
 print(output.name,output.stat().st_size,"bytes",digest)

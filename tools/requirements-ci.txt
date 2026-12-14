@@ -1,0 +1,4 @@
+# CPython 3.12 wheels for Ubuntu x64 Actions and Windows x64 development.
+lupa==2.8 \
+    --hash=sha256:8cf4f064a0e5531afce2d7d750120c10c10f9529139af6ca6150d13151034398 \
+    --hash=sha256:281bedc5deb92d31e649a3552edd662449365a635904fa4d5cb4509c7245e34e

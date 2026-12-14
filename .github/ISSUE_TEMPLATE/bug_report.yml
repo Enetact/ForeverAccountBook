@@ -1,0 +1,65 @@
+name: Report a bug
+description: Report an error, a broken control or unexpected addon behavior.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Omit names, GUIDs, account files, SavedVariables, chat and personal notes.
+        For possible data leaks or package tampering, follow the [security policy](https://github.com/Enetact/ForeverAccountBook/security/policy).
+  - type: input
+    id: addon-version
+    attributes:
+      label: AccountBook version
+      placeholder: "3.0.0"
+    validations:
+      required: true
+  - type: input
+    id: game-version
+    attributes:
+      label: WoW Forever version or build
+      description: Include the build number if visible.
+      placeholder: "1.60.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Installation source
+      options:
+        - CurseForge app
+        - CurseForge ZIP
+        - GitHub release
+        - Source checkout
+        - Other or unsure
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Which page, filters and clicks trigger the problem? Mention combat or a recent change of talents when relevant.
+      placeholder: |
+        1. Open /fabook why.
+        2. Choose Head, then Owned.
+        3. Select an item and open Breakdown.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What actually happened?
+      description: For layout issues, include UI scale, language and large text settings.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Diagnostic summary
+      description: |
+        Outside combat, try `/fabook check` and `/faberrors`. Include only the check count and relevant redacted error lines.
+      render: text

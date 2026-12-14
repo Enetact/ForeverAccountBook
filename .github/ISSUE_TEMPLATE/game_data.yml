@@ -1,0 +1,59 @@
+name: Correct game data
+description: Flag a missing drop, quest prerequisite, incorrect map pin or other reference error.
+title: "[Data] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Omit names, GUIDs, account files, SavedVariables, chat and personal notes.
+        For possible data leaks or package tampering, follow the [security policy](https://github.com/Enetact/ForeverAccountBook/security/policy).
+  - type: input
+    id: addon-version
+    attributes:
+      label: AccountBook version
+      placeholder: "3.0.0"
+    validations:
+      required: true
+  - type: input
+    id: game-version
+    attributes:
+      label: WoW Forever version or build
+      description: Include the build number if visible.
+      placeholder: "1.60.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected information
+      options:
+        - Quest, prerequisite or reward
+        - Map marker or dungeon floor
+        - Boss, loot table or access requirement
+        - Gear, enchant or item source
+        - Profession, recipe or material
+        - Faction, reputation or currency
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: record
+    attributes:
+      label: Affected record
+      description: Give the item, quest, NPC, spell or zone name and its numeric ID if known.
+    validations:
+      required: true
+  - type: textarea
+    id: discrepancy
+    attributes:
+      label: What does AccountBook show and what did you observe instead?
+      description: Include the page and filter. For pins, add the zone, map ID and coordinates. For loot, add the wing and boss.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How can we confirm this?
+      description: Describe your in-game observation or link to a public source. Mention faction, level, phase or prerequisite steps if relevant.
+    validations:
+      required: true

@@ -1,0 +1,29 @@
+name: Suggest a feature
+description: Describe a player task that AccountBook could make easier.
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Omit names, GUIDs, account files, SavedVariables, chat and personal notes.
+        For possible data leaks or package tampering, follow the [security policy](https://github.com/Enetact/ForeverAccountBook/security/policy).
+  - type: textarea
+    id: task
+    attributes:
+      label: What do you want to do?
+      description: Where in the game or dashboard would this help?
+      placeholder: "Before a dungeon I want to see which supplies are ready in my bags."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a useful result look like?
+      description: Describe the information or choices you would like to see and how you would use them.
+    validations:
+      required: true
+  - type: textarea
+    id: current-workflow
+    attributes:
+      label: How do you handle this today?
+      description: Include any AccountBook page or shortcut you already use and where it falls short.

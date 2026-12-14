@@ -1,0 +1,157 @@
+name: AccountBook CI
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lua 5.1 and release tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=':all:' --require-hashes -r tools/requirements-ci.txt
+      - run: python -m unittest discover -s tools/tests -v
+      - run: python tools/check.py
+
+  levels:
+    name: Levels, profiles and factions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=':all:' --require-hashes -r tools/requirements-ci.txt
+      - run: python tools/check_levels.py
+
+  build:
+    name: Build, verify and test a clean install
+    needs: [test, levels]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+      sha256: ${{ steps.build.outputs.sha256 }}
+      artifact: ${{ steps.bundle.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=':all:' --require-hashes -r tools/requirements-ci.txt
+      - name: Validate the release and test extracted files
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            git merge-base --is-ancestor HEAD origin/main
+            args+=(--tag "$GITHUB_REF_NAME")
+          fi
+          python tools/release.py build --install-test "${args[@]}"
+          version="$(python tools/release.py version)"
+          archive="dist/ForeverAccountBook-$version.zip"
+          digest="$(sha256sum "$archive" | cut -d ' ' -f1)"
+          python tools/curseforge.py --zip "$archive" --version "$version" --notes dist/release-notes.md
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Forever AccountBook $version"
+            echo "Verified $archive against commit $GITHUB_SHA"
+            echo
+            echo "SHA-256 $digest"
+            echo
+            echo 'Publication requires a reviewed version tag, in-game checks and a distribution rights review.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the tested ZIP, checksum and release notes
+        id: bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ForeverAccountBook-${{ steps.build.outputs.version }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+          path: |
+            dist/ForeverAccountBook-*.zip
+            dist/ForeverAccountBook-*.zip.sha256
+            dist/release-notes.md
+
+  publish:
+    name: Approve GitHub and CurseForge release
+    if: github.event_name == 'push' && github.repository == 'Enetact/ForeverAccountBook' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: curseforge
+    concurrency:
+      group: publish-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      DIGEST: ${{ needs.build.outputs.sha256 }}
+      ARCHIVE: dist/ForeverAccountBook-${{ needs.build.outputs.version }}.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          path: dist
+          merge-multiple: true
+      - name: Check approval policy, tag, tested bytes and changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/publish.py guard --tag "$GITHUB_REF_NAME" --sha256 "$DIGEST"
+      - name: Resolve the Forever patch without uploading
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+        run: python tools/curseforge.py --version "$VERSION" --zip "$ARCHIVE" --notes dist/release-notes.md --resolve
+      - name: Verify approval policy and reserve the tag with a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/publish.py reserve --tag "$GITHUB_REF_NAME" --sha256 "$DIGEST"
+      - name: Submit the exact ZIP once to CurseForge project 1873703
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+        run: python tools/curseforge.py --version "$VERSION" --zip "$ARCHIVE" --notes dist/release-notes.md --upload --receipt dist/curseforge-receipt.json
+      - name: Publish the GitHub release after CurseForge accepts the file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/publish.py finish --tag "$GITHUB_REF_NAME" --sha256 "$DIGEST"
+      - name: Keep the receipt even if the response was lost
+        if: always() && hashFiles('dist/curseforge-receipt.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: curseforge-receipt-${{ github.run_attempt }}
+          path: dist/curseforge-receipt.json
+          if-no-files-found: error
+          retention-days: 90

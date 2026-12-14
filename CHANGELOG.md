@@ -1,0 +1,66 @@
+# Forever AccountBook changelog
+
+## Unreleased
+
+- Include license and third-party attribution files in new addon downloads.
+- Test each release ZIP in a clean simulated AddOns folder before publication.
+
+## 3.0.0
+
+- Find quest steps, gear rewards and saved locations on the Activity map with `/fabook hub`.
+- Compare stat contributions for an upgrade with `/fabook why`.
+- Combine shopping requirements, track personal dungeon visits and review notifications.
+- Switch among four independent Home layouts and try the wide card style.
+
+## 2.9.0
+
+- Choose activities with Next up and plan dungeon visits or the next few levels.
+- Compare farm sessions and inspect individual containers in Bag atlas.
+
+## 2.8.0
+
+- Track quest paths, personal trails, run splits, enhancements and gold changes.
+
+## 2.7.0
+
+- Added quick navigation, a gear slot board, timers and bag space planning.
+
+## 2.6.0
+
+- Added the field bar, map overlays, loadouts, skill routes and account wealth views.
+
+## 2.5.0
+
+- Added timed sessions, equipment comparisons, quest circuits and farm analysis.
+
+## 2.4.0
+
+- Added a customizable Home page, character comparisons and equipment timelines.
+
+## 2.3.0
+
+- Added Game plan, the agenda, packing lists and personal progress tracking.
+
+## 2.2.0
+
+- Added search, an introductory walkthrough and visual settings.
+
+## 2.1.0
+
+- Added quest navigation and the in-game guide.
+
+## 2.0.0
+
+- Added a slot finder with source filters and ranked equipment recommendations.
+
+## 1.1.1
+
+- Improved talent detection for active groups and saved profiles.
+
+## 1.1.0
+
+- Added level and role comparisons for prospective equipment.
+
+## 1.0.0
+
+- Combined the account journal and equipment planner.
