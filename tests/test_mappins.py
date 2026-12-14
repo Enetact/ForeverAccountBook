@@ -6,7 +6,7 @@ from lupa.lua51 import LuaRuntime
 src = Path(__file__).resolve().parents[1] / "ForeverAccountBook"
 lua = LuaRuntime(unpack_returned_tuples=True)
 lua.execute("""
-ns={key="me",Planner={},Navigate=function(t,m) tab=t;mode=m end}
+ns={key="me",Planner={},Insights={},Navigate=function(t,m) tab=t;mode=m end}
 function CreateFrame() return {SetScript=function() end,RegisterEvent=function() end} end
 function GetServerTime() return 1000 end
 """)
@@ -34,6 +34,7 @@ function methods:GetCanvasScale() return self.scale end
 function methods:GetCanvas() return self.canvas end
 function methods:GetMapID() return self.map end
 methods.RegisterEvent=noop;methods.SetFont=noop;methods.SetTextColor=noop;methods.SetColorTexture=noop;methods.SetAllPoints=noop
+methods.RegisterForClicks=noop;methods.SetJustifyH=noop;methods.SetWordWrap=noop;methods.SetHighlightTexture=noop
 local function widget() return setmetatable({visible=true},{__index=methods}) end
 methods.CreateTexture=widget;methods.CreateFontString=widget
 frames={}
@@ -79,6 +80,7 @@ end}
 ns.Nav.refresh=function() end
 """)
 lua.execute((src / "MapPins.lua").read_text(encoding="utf8"), "ForeverAccountBook", lua.globals().ns)
+lua.execute((src / "QuestMap.lua").read_text(encoding="utf8"), "ForeverAccountBook", lua.globals().ns)
 lua.execute("""
 local M=ns.MapPins
 local function tick(dt) timeNow=timeNow+(dt or .25);driver:OnUpdate(dt or .25) end
@@ -95,7 +97,7 @@ end
 driver:OnEvent("PLAYER_LOGIN")
 assert(#frames==0 and driver.OnUpdate==nil and not c.mapLayers and builds==0)
 assert(not M.summary(c).world and not M.summary(c).mini)
-assert(#M.rows(c,1)==8 and #M.rows(c,2)==8 and #M.rows(c,4)>=4)
+assert(#M.rows(c,1)==10 and #M.rows(c,2)==8 and #M.rows(c,4)>=4)
 assert(M.rows(c,2)[8].value=="Off")
 click(1,1);click(1,2)
 local s=M.summary(c)
@@ -279,5 +281,95 @@ click(1,8);assert(c.mapLayers.quests=="Off" and c.mapLayers.mini and c.mapLayers
 click(1,7)
 assert(not driver.OnUpdate)
 for _,f in ipairs(frames) do assert(f.mouse==false and not f.OnClick) end
+
+-- Overlapping live quest destinations, optional interaction and gear filters.
+GameTooltip={lines={},SetOwner=function(self,owner) self.owner=owner;self.lines={} end,
+    IsOwned=function(self,owner) return self.owner==owner end,
+    SetText=function(self,s) self.title=s end,AddLine=function(self,s) self.lines[#self.lines+1]=s end,
+    Show=function(self) self.shown=true end,Hide=function(self) self.shown=false end}
+function OpenWorldMap(map) opened=map;WorldMapFrame.map=map;WorldMapFrame:Show() end
+local rankings=0
+local offers={{questID=602,id=201,name="Keeper's Gloves",slot=10,gain=12.25,verdict="Upgrade"},
+    {questID=602,id=202,name="Future reward",slot=10,gain=25,verdict="Future"},
+    {questID=605,id=203,name="Unknown",slot=10,gain=14,verdict="Check stats"},
+    {questID=606,id=204,name="Sidegrade",slot=10,gain=0,verdict="Upgrade"}}
+function ns.Insights.candidates(ch,slot,source)
+    assert(ch==c and not slot and source=="Quest");rankings=rankings+1;return offers
+end
+local compass=c.fabPoint
+c.active={};c.gear={}
+for i=1,6 do
+    local id=600+i
+    local place=point(54+i*.1,50)
+    ns.QuestIndex[id]={id=id,name="Step "..id,objectives={place},finish=place}
+    c.active[i]={id=id,title="Step "..id,done=i==3}
+end
+c.active[7]={id=503,done=true}
+c.mapLayers={world=true,mini=true,compass="Off",circuit="Off",entrance="Off",quests="Both"}
+M.refresh()
+local function groupPin()
+    for _,f in ipairs(frames) do
+        if f.host==canvas and f.visible and f.glyph.group then return f.glyph end
+    end
+end
+local function picker()
+    for _,f in ipairs(frames) do if f.host==WorldMapFrame and f.rows then return f end end
+end
+assert(not groupPin() and not picker() and rankings==0)
+assert(pin(canvas,"6Q") and not pin(canvas,"6Q").glyph.mouse)
+assert(not M.setInspect(alt,true) and not c.mapLayers.inspectQuests)
+click(1,9)
+local g=assert(groupPin())
+assert(g.mouse and #g.group.items==6 and M.summary(c).inspectQuests)
+assert(rankings==0 and pin(Minimap,"Q") and not pin(Minimap,"Q").glyph.mouse)
+g:OnEnter()
+local tips=table.concat(GameTooltip.lines," ")
+assert(GameTooltip.shown and tips:find("Keeper's Gloves",1,true) and tips:find("Hands",1,true))
+assert(not tips:find("Future reward") and tips:find("+2 more",1,true))
+GameTooltip.owner=WorldMapFrame;g:OnLeave();assert(GameTooltip.shown)
+g:OnEnter();g:OnLeave();assert(not GameTooltip.shown)
+g:OnClick("LeftButton")
+local list=assert(picker())
+assert(list.visible and list.rows[1].nameLine.value:find("Step 601"))
+assert(list.rows[2].detail.value:find("Keeper's Gloves",1,true) and list.next.visible)
+list.next:OnClick("LeftButton");assert(list.rows[2].index==6 and not list.rows[3].visible)
+local created,ranked=#frames,rankings
+tick(4.2);assert(list.visible and #frames==created and ranked==rankings)
+list.rows[2]:OnClick("LeftButton")
+assert(not list.visible and opened==1429 and M.previewing(c).label:find("606") and c.fabPoint==compass)
+assert(pin(canvas,"!").glyph.mouse)
+pin(canvas,"!").glyph:OnClick("LeftButton")
+list.rows[2]:OnClick("RightButton");assert(ns.Guide.selected[c]==602 and not list.visible)
+M.previewQuest(c,nil)
+g=groupPin();g:OnClick("LeftButton")
+combat=true;list.rows[1]:OnClick("LeftButton")
+assert(not M.previewing(c) and not list.visible)
+driver:OnEvent("PLAYER_REGEN_DISABLED");assert(not driver.OnUpdate and not g.mouse and not g.OnClick)
+combat=false;driver:OnEvent("PLAYER_REGEN_ENABLED")
+g=groupPin();g:OnClick("LeftButton")
+WorldMapFrame.map=1436;tick();assert(not list.visible and not g.mouse)
+WorldMapFrame.map=1429;tick()
+click(1,10);assert(M.summary(c).questFilter=="In progress" and M.summary(c).points==5)
+click(1,10);assert(M.summary(c).questFilter=="Turn-in" and M.summary(c).points==2)
+click(1,10);assert(M.summary(c).questFilter=="Live" and M.summary(c).points==1 and pin(canvas,"W"))
+click(1,10);assert(M.summary(c).questFilter=="Upgrades" and M.summary(c).points==1)
+assert(groupPin().group.items[1].link==602)
+groupPin():OnClick("LeftButton");assert(M.previewing(c).label:find("602"))
+M.previewQuest(c,nil)
+c.gear=nil;M.refresh();assert(M.summary(c).points==0)
+click(1,10);assert(M.summary(c).questFilter=="All" and M.summary(c).points==7)
+g=groupPin();g:OnClick("LeftButton")
+c.active={};list.rows[1]:OnClick("LeftButton");assert(not M.previewing(c) and not list.visible)
+click(1,9);assert(not c.mapLayers.inspectQuests and not groupPin())
+-- A compass overlap is still a compass marker in normal click-through mode.
+c.active={{id=810,title="Overlap"}}
+c.fabPoint=point(28,32);ns.QuestIndex[810]={id=810,name="Overlap",objectives={point(28,32)}}
+c.mapLayers.compass="Both";M.refresh()
+assert(pin(canvas,"+") and not pin(canvas,"+").glyph.mouse)
+click(1,9);assert(pin(canvas,"Q+") and groupPin().group.items[1].link==810)
+g=groupPin();g:OnEnter();assert(GameTooltip.shown)
+click(1,9);assert(not g.mouse and not g.OnClick and not GameTooltip.shown and pin(canvas,"+"))
+c.fabPoint=compass
+click(1,7);assert(not driver.OnUpdate and c.fabPoint==compass)
 """)
-print("Map layers passed for quest stages, transient previews, opt-in, privacy, zoom, scale, hidden APIs and reuse.")
+print("Map layers passed for quest filters, clusters, tooltips, rewards, opt-in, privacy, zoom, scale and reuse.")

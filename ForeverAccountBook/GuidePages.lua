@@ -404,7 +404,8 @@ local function toolbar(c,t,m,tile,action)
         local running=ns.Farming.active(c)
         card(1,"GOLD FARMS",#ns.Farming.routes.." routes","Level and professions",133784,42)
         card(2,"TRIAL",running and "In progress" or "Start a trial",running and "Review wallet and bags" or "Choose a route first",134939,43)
-        card(3,"WALLET",J.money(c.money),"Balance and history",133785,22,4)
+        if t==42 then card(3,"GATHER ROUTES","Level or farm","Skill bands and max gold",134566,118,1)
+        else card(3,"WALLET",J.money(c.money),"Balance and history",133785,22,4) end
         card(4,"YOUR RESULTS",#(c.farmLog or {}).." trials","Compare gold per hour",132272,43,4)
         action(t==42 and "Log" or "Farms",go(t==42 and 43 or 42))
         return

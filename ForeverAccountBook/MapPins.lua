@@ -1,11 +1,12 @@
--- Character-local, opt-in overlays. These frames never handle input on Blizzard maps.
+-- Native markers pass clicks through unless the player opts into World Map quest inspection.
 local _,ns=...
 local J,N,P=ns.Journey,ns.Nav,ns.Planner
 local read=ns.Gear.read
 local M={};ns.MapPins=M
 local modes={"Both","World","Mini","Off"}
-local kinds={"All","Herb","Ore","Fishing","Skinning","Treasure","Landmark"}
+local kinds=ns.Field and ns.Field.kinds or {"All","Herb","Ore","Fishing","Skinning","Treasure","Landmark","Vendor","Repair","Rare","Flight"}
 local sizes={14,18,22}
+local questFilters={"All","In progress","Turn-in","Live","Upgrades"}
 local layers={
     {key="compass",title="Compass",mark="+",hint="Current AccountBook destination",rgb={1,.82,.32},icon=134269},
     {key="circuit",title="Quest circuit",mark="#",hint="Numbered stops on the planned circuit",rgb={.44,1,.83},icon=134400},
@@ -32,6 +33,7 @@ end
 local function settings(c)
     local a=list(c and c.mapLayers)
     local o={world=a.world==true,mini=a.mini==true,allLevels=a.allLevels==true,
+        inspectQuests=a.inspectQuests==true,questFilter=option(questFilters,a.questFilter,"All"),
         kind=option(kinds,a.kind,"All"),size=option(sizes,a.size,18)}
     for i,l in ipairs(layers) do o[l.key]=option(modes,a[l.key],i<=3 and "Both" or "Off") end
     return o
@@ -54,7 +56,29 @@ local function eligible(c,o,v)
     return c.level>=(v.min or v.lo or 1) and c.level<=(v.max or v.hi or 60)
 end
 
--- Resolve only logged quests. No reward ranking or scan through the quest library.
+-- Use the guide's cached item comparisons only on request. A future or unverified
+-- reward is not an upgrade. Include an eligible choice even if another scores higher.
+local function upgrade(ctx,id)
+    local best
+    for _,r in pairs(ctx and ctx.byQuest and ctx.byQuest[id] or {}) do
+        if r.verdict=="Upgrade" and size(r.gain) and (not best or r.gain>best.gain) then best=r end
+    end
+    return best
+end
+local function reward(ctx,id)
+    local r=upgrade(ctx,id)
+    if not r then return end
+    local slot=ns.Gear.labels[r.slot]
+    return (r.name or "Quest reward")..string.format("  +%.1f pts",r.gain)..(slot and "  •  "..slot or "")
+end
+local function matches(filter,ctx,a,token)
+    if filter=="In progress" then return not a.done end
+    if filter=="Turn-in" then return a.done==true end
+    if filter=="Live" then return token=="W" end
+    if filter=="Upgrades" then return upgrade(ctx,a.id)~=nil end
+    return true
+end
+-- One destination per logged quest. Share the client's map query results.
 local function questPoint(ctx,id,batch)
     local Q=ns.Guide
     local a=ctx and ctx.live[id]
@@ -66,9 +90,10 @@ local function questPoint(ctx,id,batch)
     local label=(p.legacy and "Classic hint  •  " or "")..step.."  •  "..(a.title or q.name)
     return p,label,token
 end
-local function questPins(c,add)
+local function questPins(c,add,filter)
     if c~=J.player() or not ns.Guide or not c.active or #c.active==0 then return end
-    local ctx=read(ns.Guide.context,c)
+    if filter=="Upgrades" and not c.gear then return end
+    local ctx=read(ns.Guide.context,c,filter=="Upgrades")
     if not ctx then return end
     local seen,batch={},{}
     for _,a in ipairs(c.active) do
@@ -76,7 +101,7 @@ local function questPins(c,add)
         if size(id) and not seen[id] then
             seen[id]=true
             local p,label,token=questPoint(ctx,id,batch)
-            if p then add(8,p,label,token,id) end
+            if p and matches(filter,ctx,a,token) then add(8,p,label,token,id) end
         end
     end
 end
@@ -110,7 +135,7 @@ local function snapshot(c,o,isolated)
         end
     end
     -- Activity map builds its own quest and reward entries. Do not duplicate them.
-    if not isolated and o.quests~="Off" then questPins(c,add) end
+    if not isolated and o.quests~="Off" then questPins(c,add,o.questFilter) end
     if o.entrance~="Off" and ns.MapData then
         for _,d in ipairs(ns.LootData or {}) do
             local ref=ns.MapData.instances[d.name]
@@ -133,9 +158,9 @@ local function snapshot(c,o,isolated)
     end
     if o.farm~="Off" and ns.Farming then
         for _,r in ipairs(ns.Farming.routes or {}) do
-            if mapID(r.map) and eligible(c,o,r) then
+            if mapID(r.map) and eligible(c,o,r) and (not r.gather or o.allLevels or ns.GatherRoutes.inBand(c,r)) then
                 for _,p in ipairs(r.points or {}) do
-                    add(6,{map=r.map,x=p[1],y=p[2]},(p[3] or r.zone).."  •  "..r.title,nil,r.key)
+                    add(6,{map=r.map,x=p[1],y=p[2]},(r.gather and (r.skill.."  •  ") or "")..(p[3] or r.zone).."  •  "..r.title,nil,r.key)
                 end
             end
         end
@@ -157,18 +182,154 @@ local mini={pool={},n=0,status="Off",cap=12}
 -- Keep it outside the snapshot so it cannot reach the minimap or Points.
 local selection
 local highlight={rgb={1,.77,.08}}
+local visibleMap
+local panel
+local function dismiss()
+    if panel then panel.group=nil;panel:Hide() end
+end
+local function hideTip(pin)
+    local tip=GameTooltip
+    if tip and read(tip.IsOwned,tip,pin) then read(tip.Hide,tip) end
+end
+local function current(g)
+    local c=g and g.c
+    return c and c==J.player() and not paused() and visibleMap()==g.map and c.mapLayers==g.opts
+        and g.opts.inspectQuests==true and g.opts.world==true
+end
+local function describe(g,tooltip)
+    local ctx=read(ns.Guide.context,g.c,g.c.gear~=nil) or read(ns.Guide.context,g.c)
+    local rows={}
+    for i,p in ipairs(g.items) do
+        if not ctx or not ctx.live[p.link] then return end
+        local bonus=g.c.gear and reward(ctx,p.link)
+        rows[i]={label=N.copy(p).label,note=string.format("%.1f, %.1f",p.x,p.y)..(bonus and "   •   "..bonus or "")}
+        if tooltip and i>=4 then break end
+    end
+    return rows
+end
+local function hover(pin)
+    local g,tip=pin.group,GameTooltip
+    if not tip or not current(g) then return end
+    local rows=describe(g,true)
+    if not rows then return end
+    tip:SetOwner(pin,"ANCHOR_RIGHT")
+    tip:SetText(#g.items==1 and "Quest log" or #g.items.." quests nearby",1,.84,.51)
+    for _,r in ipairs(rows) do
+        tip:AddLine(r.label,.91,.96,1,true)
+        tip:AddLine(r.note,.53,.88,.78,true)
+    end
+    if #rows<#g.items then tip:AddLine("+"..(#g.items-#rows).." more",.93,.84,.54) end
+    tip:AddLine(#g.items>1 and "Click to choose a quest" or "Click to preview   •   Right-click for guide",.69,.8,.92,true)
+    tip:Show()
+end
+local function choose(g,index,mouse)
+    dismiss()
+    local p=g.items[index]
+    if not p or not current(g) then return end
+    local ctx=read(ns.Guide.context,g.c)
+    if not ctx or not ctx.live[p.link] then M.refresh();return end
+    if mouse=="RightButton" then ns.Guide.open(g.c,p.link)
+    elseif ns.QuestMap then ns.QuestMap.showQuest(g.c,p.link) end
+end
+-- A bounded, reusable picker belongs to the World Map and takes no keyboard focus.
+local pageSize=4
+local showPage
+local function makePanel()
+    local f=CreateFrame("Frame",nil,WorldMapFrame)
+    f:Hide();f:SetPoint("TOPLEFT",WorldMapFrame,"TOPLEFT",20,-56)
+    f:SetSize(324,250);f:EnableMouse(true)
+    f:SetFrameLevel(WorldMapFrame:GetFrameLevel()+120)
+    local function paint(parent,r,g,b)
+        local bg=parent:CreateTexture(nil,"BACKGROUND")
+        bg:SetAllPoints(parent);bg:SetColorTexture(r,g,b,.98)
+    end
+    local function text(parent,x,y,w,r,g,b)
+        local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+        t:SetPoint("TOPLEFT",parent,"TOPLEFT",x,y)
+        t:SetSize(w,16);t:SetJustifyH("LEFT");t:SetWordWrap(false);t:SetTextColor(r,g,b)
+        return t
+    end
+    local function button(x,y,w,h,caption,action)
+        local b=CreateFrame("Button",nil,f)
+        b:SetPoint("TOPLEFT",f,"TOPLEFT",x,y);b:SetSize(w,h)
+        paint(b,.075,.18,.24)
+        b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight","ADD")
+        b:RegisterForClicks("LeftButtonUp","RightButtonUp")
+        b:SetScript("OnClick",action)
+        if caption then text(b,6,-3,w-7,.95,.84,.6):SetText(caption) end
+        return b
+    end
+    paint(f,.024,.066,.095)
+    f.heading=text(f,12,-10,228,1,.84,.51)
+    button(260,-7,54,22,"Close",dismiss)
+    f.rows={}
+    for i=1,pageSize do
+        local b=button(10,-34-(i-1)*44,304,41,nil,function(self,mouse)
+            if f.group then choose(f.group,self.index,mouse) end
+        end)
+        b.nameLine=text(b,8,-4,288,.96,.97,1)
+        b.detail=text(b,8,-21,288,.55,.87,.81)
+        f.rows[i]=b
+    end
+    text(f,12,-218,219,.74,.84,.92):SetText("Preview   •   Right-click for guide")
+    f.prev=button(235,-215,35,23,"<",function() showPage(f.group,f.first-pageSize) end)
+    f.next=button(279,-215,35,23,">",function() showPage(f.group,f.first+pageSize) end)
+    return f
+end
+showPage=function(g,first)
+    if not current(g) or first<1 or first>#g.items then dismiss();return end
+    local rows=describe(g)
+    if not rows then dismiss();M.refresh();return end
+    panel=panel or makePanel()
+    local endAt=math.min(#rows,first+pageSize-1)
+    panel.group=g;panel.first=first
+    panel.heading:SetText(string.format("Quest pins   •   %d–%d of %d",first,endAt,#rows))
+    for i,b in ipairs(panel.rows) do
+        b.index=first+i-1
+        local r=rows[b.index]
+        if r then
+            b.nameLine:SetText(r.label);b.detail:SetText(r.note);b:Show()
+        else b:Hide() end
+    end
+    if first>1 then panel.prev:Show() else panel.prev:Hide() end
+    if endAt<#rows then panel.next:Show() else panel.next:Hide() end
+    panel:Show()
+end
+local function clickPin(pin,mouse)
+    hideTip(pin)
+    local g=pin.group
+    if not current(g) then return end
+    if #g.items>1 then showPage(g,1) else choose(g,1,mouse) end
+end
+local function bind(pin,g)
+    if not g and not pin.group then return end
+    if pin.group and pin.group~=g then hideTip(pin) end
+    if (pin.group==nil)~=(g==nil) then
+        pin:SetScript("OnEnter",g and hover or nil)
+        pin:SetScript("OnLeave",g and hideTip or nil)
+        pin:SetScript("OnClick",g and clickPin or nil)
+        if g then pin:RegisterForClicks("LeftButtonUp","RightButtonUp") end
+        pin:EnableMouse(g~=nil)
+    end
+    pin.group=g
+end
+local function retire(f)
+    bind(f.glyph,nil)
+    f:Hide()
+end
 local function clear(v,reason)
-    for i=1,math.max(v.n,v.used or 0) do v.pool[i]:Hide() end
+    if v==world then dismiss() end
+    for i=1,math.max(v.n,v.used or 0) do retire(v.pool[i]) end
     v.used=0
     v.status=reason;v.n=0;v.key=nil;v.map=nil;v.data=nil;v.selected=nil
 end
-local function frame(parent)
+local function frame(parent,worldPin)
     local f=CreateFrame("Frame",nil,parent)
     f:Hide();f:SetSize(1,1);f:EnableMouse(false)
     local level=read(parent.GetFrameLevel,parent)
     if number(level) and f.SetFrameLevel then f:SetFrameLevel(level+5) end
     -- Counter-scale the glyph, keeping the anchor in the parent canvas coordinate system.
-    local pin=CreateFrame("Frame",nil,f)
+    local pin=CreateFrame(worldPin and "Button" or "Frame",nil,f)
     f.glyph=pin
     pin:SetPoint("CENTER",f,"CENTER",0,0);pin:EnableMouse(false)
     local rim=pin:CreateTexture(nil,"BACKGROUND")
@@ -185,12 +346,13 @@ end
 local function put(v,parent,p,x,y,n,scale,anchor)
     for i=1,v.used do
         local a=v.pool[i]
-        if math.abs(a.px-x)*scale<n+1 and math.abs(a.py-y)*scale<n+1 then return end
+        if math.abs(a.px-x)*scale<n+1 and math.abs(a.py-y)*scale<n+1 then return a end
     end
     local i=v.used+1
     local f=v.pool[i]
-    if not f then f=frame(parent);v.pool[i]=f end
+    if not f then f=frame(parent,v==world);v.pool[i]=f end
     v.used=i
+    f.items=nil
     if f.parent~=parent then
         if f.parent then f:SetParent(parent) end
         f.parent=parent;f.px=nil
@@ -212,13 +374,14 @@ local function put(v,parent,p,x,y,n,scale,anchor)
     end
     if f.token~=p.token then f.text:SetText(p.token);f.token=p.token end
     f:Show()
+    return f
 end
 local function finish(v,map,key,points)
-    for i=v.used+1,v.n do v.pool[i]:Hide() end
+    for i=v.used+1,v.n do retire(v.pool[i]) end
     v.n=v.used;v.map=map;v.key=key;v.data=points
     v.status=v.n>0 and (v.n.." drawn") or "No visible points"
 end
-local function visibleMap()
+visibleMap=function()
     local f=WorldMapFrame
     if f and read(f.IsVisible,f) then
         local m=read(f.GetMapID,f)
@@ -235,6 +398,34 @@ local function viewport(map)
         end
     end
     return 0,100,0,100
+end
+local function sameGroup(g,items,c,map)
+    if not g or not items or g.c~=c or g.opts~=c.mapLayers or g.map~=map or #g.items~=#items then return false end
+    if g.gear~=c.gear or g.talents~=c.talents or g.profile~=c.bookProfile then return false end
+    for i,p in ipairs(items) do
+        local old=g.items[i]
+        if old.link~=p.link or old.label~=p.label or old.x~=p.x or old.y~=p.y then return false end
+    end
+    return true
+end
+local function bindGroups(c,map,enabled)
+    local keep
+    for i=1,world.used do
+        local f=world.pool[i]
+        local items=f.items
+        local g=f.glyph.group
+        if not enabled or not sameGroup(g,items,c,map) then
+            g=enabled and items and {c=c,opts=c.mapLayers,map=map,items=items,
+                gear=c.gear,talents=c.talents,profile=c.bookProfile} or nil
+            bind(f.glyph,g)
+        end
+        if g and panel and panel.group==g then keep=true end
+        if items and f.token~="!" and (f.layer==layers[8] and #items>1 or g and f.layer~=layers[8]) then
+            f.token=#items==1 and "Q+" or #items>=10 and "9+" or tostring(#items).."Q"
+            f.text:SetText(f.token)
+        end
+    end
+    if not keep and panel and panel.group then dismiss() end
 end
 local function drawWorld(c,o)
     local m=visibleMap()
@@ -259,10 +450,15 @@ local function drawWorld(c,o)
     world.selected=world.used==1 and selection or nil
     for _,p in ipairs(points and points.maps[m] or {}) do
         if p.target~="Mini" and p.x>=left and p.x<=right and p.y>=top and p.y<=bottom then
-            put(world,canvas,p,w*p.x/100,-h*p.y/100,o.size,zoom,"TOPLEFT")
+            local marker=put(world,canvas,p,w*p.x/100,-h*p.y/100,o.size,zoom,"TOPLEFT")
+            if p.layer==layers[8] then
+                marker.items=marker.items or {}
+                marker.items[#marker.items+1]=p
+            end
             if world.used>=world.cap then break end
         end
     end
+    bindGroups(c,m,o.inspectQuests)
     finish(world,m,key,points)
 end
 local function facing()
@@ -417,6 +613,15 @@ function M.disableQuests(c)
     M.refresh()
     return true
 end
+function M.setInspect(c,on)
+    if not c or c~=J.player() then return false,"Choose Current to change quest inspection." end
+    if on and paused() then return false,"Enable quest inspection outdoors after combat." end
+    local o=settings(c)
+    o.inspectQuests=on==true
+    c.mapLayers=o
+    M.refresh()
+    return true
+end
 if driver then
     for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","PLAYER_LEAVING_WORLD",
         "ZONE_CHANGED_NEW_AREA","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_LOGOUT","QUEST_POI_UPDATE"}) do
@@ -452,6 +657,7 @@ function M.summary(c)
     local o=settings(c)
     local a,map=preview(c,o)
     return {world=o.world,mini=o.mini,quests=o.quests,points=#a,zone=map and N.zone(map) or nil,
+        inspectQuests=o.inspectQuests,questFilter=o.questFilter,
         worldDrawn=c==J.player() and world.n or 0,miniDrawn=c==J.player() and mini.n or 0}
 end
 local function row(name,note,kind,value,action,icon)
@@ -477,7 +683,7 @@ local function toggle(v) return v and "On" or "Off" end
 local function display(c,o)
     local showing=o.world and (o.quests=="World" or o.quests=="Both")
     return {
-        row("World map","Click-through markers on the open zone map.","Character",toggle(o.world),change(c,"world")),
+        row("World map","Show this character’s markers on the open zone map.","Character",toggle(o.world),change(c,"world")),
         row("Minimap","Nearby points only. Requires position, orientation and measured scale.","Character",toggle(o.mini),change(c,"mini")),
         row("Marker size","Cycle small, medium and large markers. Right-click to reverse.","Both maps",o.size,change(c,"size",sizes)),
         row("Level filter","Limit approaches and farm landmarks to your planning range.","Levels",o.allLevels and "All" or "Level fit",change(c,"allLevels"),133739),
@@ -496,7 +702,16 @@ local function display(c,o)
             local toggleQuests=showing and M.disableQuests or M.enableQuests
             local ok,why=toggleQuests(c)
             P.message=ok and (showing and "Quest log pins hidden." or "Quest pins on. Open the world map or review Points.") or why
-        end,134332)
+        end,134332),
+        row("Inspect quest pins","Hover for rewards. Click a World Map pin to preview or choose a quest.",
+            "World map",toggle(o.inspectQuests),function()
+            local ok,why=M.setInspect(c,not o.inspectQuests)
+            if not ok then P.message=why
+            elseif not o.inspectQuests and not showing then P.message="Enable quest log pins to inspect the World Map." end
+        end,134332),
+        row("Quest filter",o.questFilter=="Upgrades" and not c.gear and "No equipment recorded. Choose All to see other steps." or
+            "Cycle all, in progress, ready to turn in, live waypoints or gear upgrades.",
+            "Quest log",o.questFilter,change(c,"questFilter",questFilters),132620)
     },"Each character opts in separately. Overlays pause during combat and instances."
 end
 local function filters(c,o)

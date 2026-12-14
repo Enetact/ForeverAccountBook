@@ -181,6 +181,7 @@ end
 local function hourly(x) return x and J.money(x).."/h" or "Under 5 min" end
 local function skill(c,r)
     if not r.skill then return true,"No training" end
+    if r.gather and ns.GatherRoutes then return ns.GatherRoutes.trained(c,r) end
     for _,v in ipairs(c.skills or {}) do
         if v.name==r.skill and v.rank then
             return v.rank>=r.rank,r.skill.."  "..v.rank.."/"..r.rank
@@ -219,7 +220,7 @@ local function recommendations(c,all)
         local same=r.map and (here==r.map or c.zone==r.zone)
         local party=not r.side or c.faction==r.side
         local ready=party and level>=r.lo and trained
-        local fit=level<=r.hi or same
+        local fit=(level<=r.hi or same) and (not r.gather or ns.GatherRoutes.inBand(c,r))
         local hist=by[r.key]
         if all or (ready and fit) then
             local why=not party and (r.side.." route") or level<r.lo and ("Later at "..r.lo)
@@ -292,10 +293,17 @@ local function changes(a,b)
     for id,n in pairs(a) do if not b[id] then diff[id]=-n end end
     return diff
 end
+local function split(run,at)
+    local since=math.max(0,at-(run.phaseAt or run.at))
+    return (run.travel or 0)+(run.phase=="Travel" and since or 0),
+        (run.idle or 0)+(run.phase=="Idle" and since or 0)
+end
 local function snapshot(run,finish)
+    local travel,idle=split(run,finish.at)
     local elapsed=math.max(0,finish.at-run.at)
     local net=finish.money-run.money
     return {key=run.key,start=run.at,finish=finish.at,elapsed=elapsed,net=net,rate=totalRate(net,elapsed),
+        travel=travel,idle=idle,phase=run.phase or "Gather",
         zone=run.zone,level=run.level,xp=xpChange(run.experience,finish.experience),delta=changes(run.counts,finish.counts)}
 end
 local function start(c,r)
@@ -426,6 +434,17 @@ local function session(c)
         out[3]=row("Current pace","Based on elapsed time. Includes downtime and travel.","Net per hour",hourly(t.rate))
         out[4]=row("Bag changes","Review item increases and decreases since the start.","Loot","Inspect",inspect(c,nil))
         out[5]=row("Active route",t.zone or "Unknown starting zone","Started",date("%H:%M",t.start),open(c,index[t.key]))
+        if index[t.key].gather then
+            local run=running[c]
+            out[#out+1]=row("Timing  •  "..t.phase,"Click to cycle Gather, Travel and Idle. Right-click to resume gathering.",
+                "Travel / Idle",J.duration(t.travel).." / "..J.duration(t.idle),function(mouse)
+                    if running[c]~=run or not current(c) then return end
+                    local now=J.clock()
+                    if now<(run.phaseAt or run.at) then return end
+                    run.travel,run.idle=split(run,now);run.phaseAt=now
+                    run.phase=mouse=="RightButton" and "Gather" or t.phase=="Gather" and "Travel" or t.phase=="Travel" and "Idle" or "Gather"
+                end,"Manual time split. Rates always include all elapsed time.")
+        end
     else
         local r=selected(c)
         out[1]=trialRow(c,r)
@@ -485,9 +504,22 @@ local function rankings(c)
     return out,"Personal wallet per hour. Longer runs count proportionally. Click a route to try it again.",
         "Finish a trial lasting at least five minutes to record your first rate."
 end
+-- A gathering circuit uses the same timed wallet, bag and XP endpoints.
+function F.registerGather(r,names)
+    assert(not index[r.key] and r.skill and r.map and r.points[1])
+    for _,id in ipairs(r.targets) do items[id]=items[id] or assert(names[id]) end
+    index[r.key]=r
+    F.routes[#F.routes+1]=r
+end
+function F.gatherTrial(c,key)
+    local r=index[key]
+    if r and r.gather then return trialRow(c,r) end
+end
 -- Share the same level, skill, faction, exclusion and freshness rules with Focus.
 function F.recommend(c) return recommendations(c,false)[1] end
-function F.review(c,key) if index[key] then open(c,index[key])() end end
+function F.review(c,key,mode)
+    if index[key] then selection[c]=key;ns.Navigate(42,mode==4 and 4 or 3) end
+end
 function F.trial(c,t) inspect(c,t)() end
 function F.rates(c) return rankHistory(c) end
 function F.route(key) return index[key] end

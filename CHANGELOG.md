@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 3.1.0-beta.2
+
+- Plan up to twelve stops with `/fabook hour`. Choose a time budget, review quest rewards and prerequisites, reorder stops and undo exclusions.
+- Explore 42 scouting loops across Mining, Herbalism, Skinning and Fishing with `/fabook gatherroute`. Preview a route on the in-game zone map or save a copy in Trails.
+- Compare skill 300 farms using `/fabook maxgold`. Record travel and idle time in the Farm log. Rank wallet changes and estimated materials separately.
+- Inspect overlapping quest pins on the World Map with an optional picker and quest filters. Preview dungeon entrances and open linked boss floors.
+- Group the floating quest tracker by zone, change text and opacity, and preview steps and rewards. Mark personal vendor, repair, flight and rare locations.
+
 ## 3.1.0-beta.1
 
 - Ctrl-click a logged quest, guide entry or tracker row to preview its next known step on WoW’s World Map. The temporary gold ! leaves your compass and Blizzard waypoint alone.

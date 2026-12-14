@@ -55,7 +55,7 @@ local function clean()
 end
 
 
-assert(ns.PageCount()==116)
+assert(ns.PageCount()==118)
 c.class="PRIEST";c.faction="Alliance";c.raceToken="Human";c.level=30;c.zone="Wetlands"
 c.talents={tree=3,points={0,0,21},group=1,at=now}
 c.gear={hat(930100,12)};c.gearAt=now;c.completed={};c.active={}
@@ -148,6 +148,6 @@ cmd("go bag atlas bank");assert(ForeverAccountBookJump.list[1].page==111 and For
 ForeverAccountBookJump.edit:run("OnEnterPressed");clean()
 assert(ns.Planner.mode==2 and b:visible())
 local n=#c.atlasStars;local before=c.nextPrefs.goal
-cmd("check");clean();assert(ns.check.passed==433 and n==#c.atlasStars and before==c.nextPrefs.goal)
+cmd("check");clean();assert(ns.check.passed==441 and n==#c.atlasStars and before==c.nextPrefs.goal)
 print("PASS - Next up ranking, time and snooze, dungeon shortlist, level range, item positions, owners, deep links and keyboard search")
 """)

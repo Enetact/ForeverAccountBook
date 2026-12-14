@@ -27,7 +27,7 @@ For a mouse-only route, click the quest normally and choose **Show next step on 
 | **Q** | A recorded objective for an unfinished logged quest. |
 | **?** | A recorded turn-in for a ready quest. |
 
-The quest log layer starts off. Each logged quest contributes at most one marker. Symbols let clicks pass through to the map. A selected preview has priority over overlapping markers. A live waypoint can be an intermediate travel stop. Recorded **Classic hint** positions are approximate and may differ on Forever.
+The quest log layer starts off. Each logged quest contributes at most one marker. Symbols let clicks pass through to the map by default. With **Inspect quest pins** enabled in [Map layers](MapPins.md), hover to review rewards and click a cluster to pick one of its quests. A selected preview has priority over overlapping markers. A live waypoint can be an intermediate travel stop. Recorded **Classic hint** positions are approximate and may differ on Forever.
 
 ## When a marker is missing
 

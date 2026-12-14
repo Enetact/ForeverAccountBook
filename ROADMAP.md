@@ -15,10 +15,17 @@ The [3.1 beta](docs/QuestMap.md) focuses on the decision players make after open
 | Verify on Forever | Run the [client checklist](docs/Release.md) on an upgraded profile and a new character. Check scale, overlays, blocked actions, map changes and responsiveness in a busy zone. | Awaiting in-game observations |
 | Prepare stable 3.1 | Fix confirmed issues, review translations and capture real client screenshots. Re-run CI and review the exact archive before tagging. | After client testing |
 
+### Implemented in 3.1.0-beta.2
+
+- [Interactive quest pins](docs/MapPins.md) with hover details, a paged overlap picker and quest filters. Blizzard still controls native objective shading.
+- [Quest sessions](docs/SessionPlan.md) with eight priorities, manual edits, gathering detours and time allowances.
+- [Gathering circuits](docs/GatherRoutes.md) for skill-up and max-skill scouting, editable trail copies, and personal wallet and material comparisons.
+- [Floating tracker](docs/Tracker.md) readability and zone controls, [dungeon floor links](docs/DungeonMaps.md) and [personal service and rare bookmarks](docs/Sightings.md).
+
 ### Candidates for the next iteration
 
-1. Group overlapping objectives into a selectable list with distance and reward indicators. Check that default map interactions and other addons still work at each zoom level.
-2. Add a local multi-stop plan for available objectives and turn-ins, with exclusions for unverified doors, transport and instance transitions. Keep manual ordering and offer undo.
+1. Verify overlapping markers with real game-scale changes. Check that default map interactions and other addons still work at each zoom level.
+2. Compare estimated times with completed sessions across varied terrain. Verify travel allowances and player-confirmed shortcuts before recommending any route through a door, transport or instance.
 3. Audit missing coordinates by zone against Forever observations. Track provenance for each corrected position and label uncertain legacy hints. Test at least one chain from each faction before expanding coverage.
 
 ## Verify the 3.0 experience

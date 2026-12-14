@@ -165,7 +165,7 @@ function M.make(parent,ui)
         b:RegisterForClicks("LeftButtonUp","RightButtonUp")
         b:SetScript("OnEnter",function(self)
             local r=f.buttons[i].record
-            if r then ui.tip(self,r.name,r.note.."\n"..r.extra..(f.circuit=="activity" and "" or f.circuit=="trail" and "\nFollow this stop. Right-click to edit." or f.circuit and "\nFollow this stop. Shift-click to start here. Right-click for details." or "\nRight-click for directions. Ctrl-click for World Map.")) end
+            if r then ui.tip(self,r.name,r.note.."\n"..r.extra..((f.circuit=="activity" or f.circuit=="gather") and "" or f.circuit=="trail" and "\nFollow this stop. Right-click to edit." or f.circuit and "\nFollow this stop. Shift-click to start here. Right-click for details." or "\nRight-click for directions. Ctrl-click for World Map.")) end
         end)
         b:SetScript("OnLeave",ui.hideTip)
     end
@@ -199,12 +199,14 @@ function M.make(parent,ui)
     end)
     f.world:SetScript("OnLeave",ui.hideTip)
     f.localMap=button(f,504,360,131,25,"My map",function()
+        if f.circuit=="gather" then ns.GatherRoutes.saveTrail(f.c);return end
         if f.circuit=="activity" then ns.ActivityMap.here(f.c);return end
         if f.circuit=="trail" then ns.Navigate(106,2);return end
         if f.circuit then ns.Navigate(87,1);return end
         M.focus[f.c]=nil;ns.Changed()
     end)
     f.destination=button(f,641,360,135,25,"Destination",function()
+        if f.circuit=="gather" then ns.Navigate(118,4);return end
         if f.circuit=="activity" then ns.Navigate(112,3);return end
         if f.circuit=="trail" then ns.Navigate(106,3);return end
         if f.circuit then ns.Navigate(87,4);return end
@@ -233,8 +235,8 @@ function M.make(parent,ui)
     function f:update(c,list,offset,empty,circuit)
         self.c=c;self.circuit=circuit
         local m,hp=M.map,M.here
-        self.localMap.cap:SetText(ns.T(circuit=="activity" and "My map" or circuit=="trail" and "Add stops" or circuit and "Nearby" or "My map"))
-        self.destination.cap:SetText(ns.T(circuit=="activity" and "Zones" or circuit=="trail" and "Edit list" or circuit and "Options" or "Destination"))
+        self.localMap.cap:SetText(ns.T(circuit=="gather" and "Save trail" or circuit=="activity" and "My map" or circuit=="trail" and "Add stops" or circuit and "Nearby" or "My map"))
+        self.destination.cap:SetText(ns.T(circuit=="gather" and "My results" or circuit=="activity" and "Zones" or circuit=="trail" and "Edit list" or circuit and "Options" or "Destination"))
         local dots=1
         if circuit=="activity" then
             m=list.mapID;hp=list.here
@@ -245,7 +247,7 @@ function M.make(parent,ui)
             for i=offset+1,math.min(#list,offset+6) do
                 local b=list[i].loc
                 local prev=list[i-1] and list[i-1].loc
-                if b.number==1 then dots=connect(hp,b,dots)
+                if b.number==1 then dots=connect(circuit=="gather" and list[#list].loc or hp,b,dots)
                 elseif prev and prev.number+1==b.number then dots=connect(prev,b,dots) end
             end
         end
@@ -254,7 +256,7 @@ function M.make(parent,ui)
         local drawn=art(self,m)
         ui.visible(self.world,m and c==J.player() and ns.QuestMap and ns.QuestMap.show)
         self.title:SetText((m and N.zone(m) or "Zone map")..(m and ("   /   "..m) or ""))
-        self.side:SetText(#list..(circuit=="activity" and " locations" or circuit=="trail" and " stops   /   Trail" or circuit and (hp and " stops   /   Circuit" or " stops   /   Preview") or " mapped stops"))
+        self.side:SetText(#list..(circuit=="gather" and " stops   /   Gathering" or circuit=="activity" and " locations" or circuit=="trail" and " stops   /   Trail" or circuit and (hp and " stops   /   Circuit" or " stops   /   Preview") or " mapped stops"))
         local p=c.fabPoint
         ui.visible(self.star,p and p.map==m)
         if p and p.map==m then move(self.star,s,p.x*w/100,p.y*h/100) end

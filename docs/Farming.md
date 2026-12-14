@@ -1,6 +1,8 @@
 # Gold farms and Farm log
 
-**Gold farms → For you** suggests level-appropriate activities for the character you are viewing. **All farms** includes 32 options across levels 1–60, including a quest circuit you can time in your own area. Pick one to open **Route**, read the full instructions by hovering a step and click a landmark to set a direction on the logged-in character. Follow the terrain yourself. A marker can be an area center or a turn point. It does not guarantee a spawn, an accessible path or a safe pull.
+**Gold farms → For you** suggests level-appropriate activities for the character you are viewing. **All farms** includes 74 options across levels 1–60, including a quest circuit you can time in your own area. Pick one to open **Route**, read the full instructions by hovering a step and click a landmark to set a direction on the logged-in character. Follow the terrain yourself. A marker can be an area center or a turn point. It does not guarantee a spawn, an accessible path or a safe pull.
+
+For profession leveling or skill 300 comparisons, open **[Gather routes](GatherRoutes.md)**. The 42 new loops have zone maps, trail copies, manual travel and idle timing, and separate cash and material rankings.
 
 ## A first trial at level 29 or 30
 

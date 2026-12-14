@@ -18,7 +18,11 @@ The initial [CurseForge submission](https://www.curseforge.com/wow/addons/foreve
 
 WoW stores the last observed records locally in `ForeverAccountBookDB`. An unvisited bank is unknown. When updating, leave the `WTF` folder intact.
 
-## Preview a quest in the 3.1 beta
+## Try the 3.1 beta
+
+Open **Hub** and choose [Quest session](docs/SessionPlan.md) or [Gather routes](docs/GatherRoutes.md). Shortcuts include `/fabook hour`, `/fabook gatherroute mining` and `/fabook maxgold herbalism`. The gathering planner includes 42 outdoor scouting loops. A timed comparison keeps wallet changes and unsold material estimates separate.
+
+### Preview a quest on the World Map
 
 Open `/fabook quests` outdoors on **Current**. **Ctrl-click** an active quest to open WoW’s World Map at its next known step. A gold **!** marks that spot while you inspect it. Closing the map leaves your usual directions in place. Try `/fabook questpins on` for your whole log or [read the map guide](docs/QuestMap.md) for minimap settings, zone-only hints and limitations.
 

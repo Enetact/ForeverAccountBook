@@ -23,7 +23,9 @@ local aliases={
     [111]="bagatlas inventory slots storage owners locations bank",
     [112]="hub activitymap points markers layers coordinates quest rewards", [113]="why points weights compare stats gain upgrades",
     [114]="shop basket buy cost supplies materials bills prices reagents", [115]="companion bosses loot objectives dungeon run hud",
-    [116]="notices alerts history messages quiet snooze mute"
+    [116]="notices alerts history messages quiet snooze mute",
+    [117]="quest session plan my next hour route leveling rewards reputation attunement",
+    [118]="gather routes mining herbalism skinning fishing farm max skill gold hourly materials"
 }
 local function group(n)
     return n>=112 and "Hub" or n>=102 and "Track" or n>=91 and "Kit" or n>=84 and "Focus" or n>=74 and "Explore" or n>=62 and "Play" or n>=50 and "Tools"

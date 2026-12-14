@@ -296,9 +296,9 @@ local function professions(c, now)
     for i=1,6 do
         local id = number(ids[i])
         if id then
-            local name, _, skill, max = get(GetProfessionInfo, id)
+            local name, _, skill, max, _, _, line = get(GetProfessionInfo, id)
             if text(name) and number(skill) and number(max) then
-                rows[#rows+1] = {name=name, rank=skill, max=max}
+                rows[#rows+1] = {name=name, rank=skill, max=max, line=number(line)}
             end
         end
     end

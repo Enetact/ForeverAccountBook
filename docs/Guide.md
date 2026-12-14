@@ -44,7 +44,7 @@ The implementation uses the [Forever map API](https://wowaddons.gg/forever-api/C
 
 ## Live smoke test
 
-1. Confirm the installed release version under Settings and run `/fabook check` out of combat. Expect 433 page and filter checks. Use `/faberrors` for caught exceptions.
+1. Confirm the installed release version under Settings and run `/fabook check` out of combat. Expect 441 page and filter checks. Use `/faberrors` for caught exceptions.
 2. Confirm a character's recorded level and active talent tree. Inspect a known quest reward, a class restriction, a turn-in and the next attunement step.
 3. Stand outdoors. Compare your map ID and coordinates to the game map. Save a position, move away, turn, verify arrow direction and return. Check the arrow hides in combat and recovers afterward. Verify a missing marker clears stale directions.
 4. Review nearby pins, click two stops in the same cluster and check a turn-in. Confirm the chosen stop after closing and reopening the window.

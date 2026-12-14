@@ -57,7 +57,7 @@ end
 
 
 local S,Q,I=ns.SlotBoard,ns.QuickJump,ns.Insights
-assert(ns.PageCount()==116)
+assert(ns.PageCount()==118)
 cmd("board");clean()
 local f=ForeverAccountBookWindow
 assert(f.fieldPages[101]:visible() and #f.fieldPages[101].cards==17)

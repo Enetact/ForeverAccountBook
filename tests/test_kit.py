@@ -54,7 +54,7 @@ end
 
 
 local R,B=ns.Progress,ns.FieldBar
-assert(ns.PageCount()==116 and not c.fieldOn and not ForeverAccountBookFieldBar)
+assert(ns.PageCount()==118 and not c.fieldOn and not ForeverAccountBookFieldBar)
 cmd("kit")
 local f=ForeverAccountBookWindow
 assert(f.kitLinks:visible() and f.head.txt=="Field bar" and f.kitPreview:visible())

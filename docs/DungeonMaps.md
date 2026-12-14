@@ -1,6 +1,15 @@
 # Dungeon maps
 
-Open **Dungeon maps → Instances** and select a dungeon wing or raid. The pane uses textures from the installed client. It runs offline and does not change the Blizzard world map. Right-click an instance to open preparation.
+Open **Dungeon maps → Instances** and select a dungeon wing or raid. The pane uses textures from the installed client. Browsing floors stays inside AccountBook. Right-click an instance to open preparation.
+
+## From the entrance to a quest objective
+
+1. Select the exact wing. Click **Entrance** for the outdoor approach or Ctrl-click **Entrance** or **E** for a temporary World Map preview. **[Dungeon board](DungeonPrep.md) → Checklist → Entrance** also supports Ctrl-click. This preview requires the logged-in character outdoors and out of combat. It leaves your compass and existing Blizzard waypoint alone.
+2. Click **Quests** at the top of the map for the selected wing’s quest list. Click a quest for its steps or right-click for its chain. Ctrl-click asks the quest guide for its next World Map destination, which may be a pickup or turn-in elsewhere.
+3. Look for a boss and floor beside **Alt-click**. Alt-click that quest in the map’s list or **Dungeon board → Quests** to focus its matching boss on the interior map. Return via **Quests** and repeat to cycle through additional matching bosses. The tooltip lists the available targets. A completed objective line or quest stops offering that target.
+4. Click **Entrance** to return to the outdoor approach. Use the floor arrows to inspect other rooms. The addon never chooses a route through a dungeon or switches floors when you cross a portal.
+
+For example, **In the Name of the Light** spans multiple Scarlet Monastery wings. Library shows Houndmaster Loksey, Armory shows Herod and Cathedral can show two targets. The link requires an exact monster objective ID, a quest associated with that wing, a matching atlas NPC and a floor position. Your personal pin for that NPC takes priority. Missing or ambiguous references leave the normal quest controls available. Item objectives do not establish which boss drops an item.
 
 ## Using a map
 
@@ -72,4 +81,4 @@ The references have historical provenance. They have **not** been verified in a 
 - **Legacy spawn** covers 73 older locations. We matched historical NPC and instance IDs to individual location facts from [AzerothCore’s creature table](https://github.com/azerothcore/azerothcore-wotlk/blob/master/data/sql/base/db_world/creature.sql), interpreted using its [coordinate schema](https://www.azerothcore.org/wiki/creature). Only transformed, rounded percentages are included. No server code or database dump is bundled. For a matching floor’s full UI region, horizontal percentage is `100 × (Region_4 − worldY) / (Region_4 − Region_1)` and vertical percentage is `100 × (Region_3 − worldX) / (Region_3 − Region_0)`. Reject results outside the floor. Some rooms overlap vertically. Floor checks included [Scholomance](https://wowcalc.net/en/classic/wiki/dungeons/scholomance), [Shadowfang Keep](https://wowcalc.net/en/classic/wiki/dungeons/shadowfang-keep), [The Deadmines](https://wowcalc.net/en/classic/wiki/dungeons/deadmines), [Gnomeregan](https://wowcalc.net/en/classic/wiki/dungeons/gnomeregan) and [Blackfathom Deeps](https://wowcalc.net/en/classic/wiki/dungeons/blackfathom-deeps).
 - The native map path uses [GetInstanceInfo](https://warcraft.wiki.gg/wiki/API%3AGetInstanceInfo), [C_Map.GetBestMapForUnit](https://warcraft.wiki.gg/wiki/API%3AC_Map.GetBestMapForUnit), [C_Map.GetMapInfo](https://warcraft.wiki.gg/wiki/API%3AC_Map.GetMapInfo) and [C_Map.GetMapArtLayerTextures](https://warcraft.wiki.gg/wiki/API%3AC_Map.GetMapArtLayerTextures). Instance IDs and UI map IDs are distinct. The UI falls back to a labeled grid when a layer is missing, malformed, oversized or rejected by the texture API.
 
-Run `python tests/test_dungeonmaps.py` with Lupa’s Lua 5.1 bindings. It checks reference joins and synthetic UI interactions. Verify visible art, crop edges, click positions, entrance placement and boss locations in the client before claiming live accuracy.
+Run `python tests/test_dungeonmaps.py`, `python tests/test_dungeonprep.py` and `python tests/test_transition31.py` with Lupa’s Lua 5.1 bindings. These check reference joins, synthetic UI interactions, all 37 outdoor approaches, multi-wing objectives, completed lines and personal pins. Verify visible art, crop edges, click positions, entrance placement and boss locations in the client before claiming live accuracy.
