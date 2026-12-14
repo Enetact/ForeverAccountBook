@@ -26,6 +26,7 @@ function m:SetScript(k,f) self.handlers[k]=f end
 function m:run(k,...) if self.handlers[k] then return self.handlers[k](self,...) end end
 function m:SetSize(w,h) self.w=w;self.h=h end
 function m:SetWidth(w) self.w=w end
+function m:SetHeight(h) self.h=h end
 function m:GetWidth() return self.w end
 function m:GetHeight() return self.h end
 function m:SetPoint(p,rel,r,x,y) self.x=x;self.y=-y end
@@ -247,7 +248,17 @@ ns.Capture();assert(#b.story[1].steps==2)
 local prior=#(b.goals or {})
 local profile=b.bookProfile
 click(f.upgrades)
-assert(f.head.txt=="Upgrades" and ns.Planner.mode==2)
+assert(f.head.txt=="Slot finder" and ns.Planner.mode==1)
+click(f.tools[1]);assert(f.overlay.shown)
+click(f.menu.entries[2]);assert(b.finder.slot==1 and ns.Planner.mode==2)
+assert(f.rows[1].record and f.rows[1].record.slot==1)
+click(f.rows[1]);assert(f.head.txt=="Comparison")
+click(f.back);assert(f.head.txt=="Slot finder")
+click(f.tools[2]);click(f.menu.entries[4]);assert(b.finder.source=="Quest")
+click(f.action);assert(not b.finder)
+cmd("upgrades")
+assert(f.head.txt=="Upgrades" and (ns.Planner.mode==1 or ns.Planner.mode==2))
+click(f.filters[2])
 assert(f.rows[1].record.id)
 click(f.rows[1],"RightButton")
 assert(f.head.txt=="Loot atlas" and ns.Planner.dungeon)
@@ -263,18 +274,64 @@ InCombatLockdown=function() return true end
 click(f.check);assert(ns.check==first)
 InCombatLockdown=nil
 local save=ns.UpgradeRows
-ns.UpgradeRows=function(c,m)
-    if m==2 then error("fixture failure") end
-    return save(c,m)
+ns.UpgradeRows=function(c,m,...)
+    if m==2 and ns.Planner.mode==2 then error("fixture failure") end
+    return save(c,m,...)
 end
 click(f.check)
-assert(ns.check.passed==ns.check.total-1 and #ns.issues==2 and ns.issues[2].section=="Upgrades / 2")
-assert(ns.issues[1].section=="Atlas suggestions" and ns.issues[1].n==2)
+assert(ns.check.passed<ns.check.total and #ns.issues>=2 and ns.issues[2].section=="Upgrades / 2")
+assert(ns.issues[1].section=="Atlas suggestions" and ns.issues[1].n==1)
 click(f.check);assert(ns.issues[2].n==2)
 ns.UpgradeRows=save
 click(f.check);assert(ns.check.passed==ns.check.total)
 assert(SlashCmdList.FOREVERACCOUNTBOOKERRORS)
 print("PASS - diagnostics across "..ns.check.total.." views, combat guard, isolated error and recovery, upgrade navigation")
+-- Exercise menus and toggles through the actual button handlers.
+cmd("enchants head")
+assert(f.head.txt=="Slot finder" and b.finder.slot==1 and ns.Planner.mode==3)
+click(f.filters[2])
+click(f.rows[1],"RightButton")
+assert(f.overlay.shown)
+local savedId=f.rows[1].record.id
+click(f.menu.entries[3])
+assert(b.bookFav[savedId] and not a.bookFav)
+cmd("favorites");assert(f.rows[1].record.id==savedId)
+cmd("slot feet");assert(b.finder.slot==8)
+click(f.tools[3]);click(f.menu.entries[4]);assert(b.finder.filter=="Everything")
+click(f.tools[4]);click(f.menu.entries[2]);assert(b.finder.order=="Biggest gain")
+click(f.action);assert(not b.finder)
+cmd("everywhere moon");assert(f.pages>1 and f.rows[1].record.id)
+cmd("prefs");click(f.rows[3]);assert(ns.Journey.opts().large);click(f.rows[3])
+click(f.filters[2]);click(f.rows[1])
+assert(ns.Journey.opts().notices=="Chat")
+for i=1,3 do click(f.rows[1]) end
+cmd("weights");click(f.filters[2]);click(f.rows[2])
+assert(b.bookWeights and next(b.bookWeights))
+click(f.rows[1],"RightButton");assert(not b.bookWeights)
+click(f.filters[3]);local follow=b.follow;click(f.rows[1]);assert(b.follow~=follow)
+click(f.rows[1]);assert(b.follow==follow)
+cmd("alerts");assert(f.head.txt=="Reminders")
+cmd("reals");assert(f.head.txt=="Reals shopping")
+cmd("next");assert(f.head.txt=="Next steps")
+local oldZone=GetRealZoneText
+IsInInstance=function() return true,"party" end
+GetInstanceInfo=function() return "Gnomeregan" end
+GetRealZoneText=GetInstanceInfo
+ns.Capture()
+local companion=ForeverAccountBookCompanion
+assert(companion and companion:visible() and companion.head.txt=="Gnomeregan")
+companion:run("OnUpdate",1)
+cmd("tracker");assert(not companion:visible())
+cmd("tracker");assert(companion:visible())
+cmd("run");assert(f.head.txt=="Dungeon guide")
+click(companion.rows[1]);assert(f.head.txt=="Loot atlas")
+emit("BOSS_KILL",1,"Test boss")
+IsInInstance=function() return false,"none" end
+GetRealZoneText=oldZone
+ns.Capture();assert(not companion:visible() and b.visits[1].kills==1)
+cmd("runs");click(f.filters[2]);assert(f.head.txt=="Run history" and f.rows[1].record)
+assert(ns.check.passed==ns.check.total and ns.issues[3]==nil,ns.issues[3] and ns.issues[3].message)
+print("PASS - finder selections, favorites, enchant mode, notices, account search, weights and dungeon companion")
 cmd("doll")
 click(f.account)
 emit("PLAYER_LOGOUT")

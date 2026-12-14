@@ -1,7 +1,7 @@
 -- Saved sets and goal comparisons. This module never equips or destroys anything.
 local _,ns=...
 -- A bounded per-session diagnostic log. Do not hook Blizzard's global handler.
-ns.build="1.1.1"
+ns.build="3.0.0"
 ns.issues={}
 function ns.Trap(section,fn,...)
     local ok,value=pcall(fn,...)
@@ -53,6 +53,7 @@ function ns.Health(c)
     scan("Professions",c.skillAt,c.skills)
     scan("Saved instances",c.lockoutAt,c.lockouts)
     line("Upgrade engine",ns.UpgradeRows and "Loaded" or "Restart the game to load the new files.","Module",ns.UpgradeRows and "Available" or "Missing")
+    line("Quest guide","Reference entries, including quests outside this character’s level range.","Quests",ns.QuestIDs and #ns.QuestIDs or "Missing")
     line("3D model",ns.modelStatus or "Open Equipment while outside combat.","Client","PlayerModel")
     return rows,"This session only. Check the game error window for issues outside these tests."
 end
@@ -237,12 +238,14 @@ function G.talentDetails(c)
 end
 function G.select(c,v)
     if v then c.bookProfile=v.name.."|"..v.phase end
+    c.follow=false
     c.bookSet=nil
 end
 function G.plan(c)
     local set=c.bookSet and c.bookSets and c.bookSets[c.bookSet]
     if set then return set end
-    local p=G.profile(c)
+    local p
+    if c.follow then p=G.upgradeProfile(c) else p=G.profile(c) end
     return p or {name="No profile",phase="Custom",items={}}
 end
 local function copyItem(v)
@@ -272,7 +275,7 @@ function G.save(c,name,worn)
         end
     end
     c.bookSets[name]=set
-    c.bookSet=name
+    c.bookSet=name;c.follow=false
     return true
 end
 function G.edit(c,s)
@@ -373,4 +376,3 @@ function G.source(v)
     local a=G.sources()[v.id]
     return a and (a.dungeon.name.."  /  "..a.boss.name) or v.source or "Check item source"
 end
-

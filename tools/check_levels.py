@@ -44,9 +44,8 @@ for class,profiles in pairs(ns.BisData) do
         rendered=rendered+ns.check.total
     end
 end
-assert(tested==8640 and rendered==4968)
+assert(tested==8640 and rendered==31176)
 print("Level, faction, plan combinations",tested,"with current candidates",available,"dungeon/soon rows",dungeon,soon,"views rendered",rendered)
 for class,v in pairs(first) do print(class,v) end
 ''')
 print("Runtime seconds",round(perf_counter()-start,2))
-

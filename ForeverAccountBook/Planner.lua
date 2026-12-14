@@ -78,6 +78,13 @@ local function planRows(c,mode)
                     P.mode=2;return true
                 end}
         end
+        if class==c.class then
+            list[#list+1]={name="Follow active spec",note="Use the committed tree for equipment, routes and prep. Manual plans stay saved.",kind=G.talentDetails(c),value=c.follow and "Following" or "Enable",action=function()
+                c.follow=not c.follow
+                if c.follow then c.bookSet=nil end
+                return true
+            end}
+        end
         list[#list+1]={name="Browse all classes",note="Inspect plans without changing your character.",kind="9 classes",value="Open",action=function() P.browse="*";return true end}
         return list,(class or "Character").."   •   Select a profile or browse other classes at the end of this list."
     end
@@ -301,7 +308,7 @@ local function sets(c,mode)
                     else P.confirm=s;P.message="Right-click the same row again to remove "..s.name end
                     return
                 end
-                c.bookSet=s.name;P.confirm=nil;P.mode=4;return true
+                c.bookSet=s.name;c.follow=false;P.confirm=nil;P.mode=4;return true
             end}
     end
     table.sort(list,function(a,b) return a.name<b.name end)
@@ -318,7 +325,8 @@ local function chains(c,mode)
         local state=done[id] and "Turned in" or v and (v.done and "Turn in" or "Active") or pinned[id] and "Pinned" or (c.completed and "Pending" or "Unknown")
         local title=v and v.title or G.read(C_QuestLog and C_QuestLog.GetTitleForQuestID,id) or name
         rows[#rows+1]={name=(depth or "")..title,note=detail.."    •    #"..id,kind=kind,value=state,progress=done[id] and 1 or nil,
-            action=function()
+            action=function(mouse)
+                if mouse=="RightButton" and ns.Guide then ns.Guide.open(c,id,2);return end
                 local ok,err=ns.AddGoal(c,"quest:"..id)
                 P.message=ok and "Tracking quest #"..id or err
             end}
@@ -346,7 +354,7 @@ local function chains(c,mode)
             end
         end
     end
-    return rows,"Recorded quest order   •   Select a chain to expand it. Click a step to track.","No quest steps for the selection."
+    return rows,"Click a step to track. Right-click for the quest guide.","No quest steps for the selection."
 end
 
 local rankNames={"Hated","Hostile","Unfriendly","Neutral","Friendly","Honored","Revered","Exalted"}
@@ -402,6 +410,7 @@ local function readiness(c,mode)
     local list={}
     local plan,m=snapshot(c)
     local p=G.profile(c)
+    if c.follow then p=G.upgradeProfile(c) end
     local role=p and p.role or "Any"
     local inv=G.inventory(c)
     local function add(name,note,kind,value,progress)
@@ -436,7 +445,7 @@ local function readiness(c,mode)
                     P.message=ok and "Goal saved" or err
                 end
             end)
-            r.progress=n and math.min(1,n/goal);r.score=relevant and 1 or 0
+            r.qty=goal;r.progress=n and math.min(1,n/goal);r.score=relevant and 1 or 0
             list[#list+1]=r
         end
         table.sort(list,function(a,b) if a.score==b.score then return a.name<b.name end return a.score>b.score end)
@@ -465,6 +474,7 @@ local function readiness(c,mode)
     return list,"Preparation checklist   •   Current quest evidence, selected plan and unexpired saves."
 end
 
+function P.consumables(c) return readiness(c,2) end
 local function settings(mode)
     local list={}
     if mode==1 then
@@ -495,7 +505,7 @@ end
 function P.list(c,tab,query)
     local mode=P.mode
     local a,b,d
-    if tab==14 then return {},"Select a slot to compare. Right-click to track its target.",""
+    if tab==14 then return {},"Select a slot. Shift-click for replacements. Right-click to track.",""
     elseif tab==15 then a,b,d=planRows(c,mode)
     elseif tab==16 then return atlas(c,mode,query)
     elseif tab==17 then a,b,d=routes(c,mode)
@@ -514,4 +524,3 @@ function P.list(c,tab,query)
     end
     return a or {},b or "",d or "No observations yet."
 end
-

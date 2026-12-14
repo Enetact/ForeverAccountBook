@@ -70,6 +70,7 @@ function ns.NewDoll(parent,ui)
         local w=wide and 236 or 96
         local b=button(f,x,y,w,wide and 43 or 65,"",function(self,mouse)
             P.slot=self.slot
+            if IsShiftKeyDown and IsShiftKeyDown() then return ns.Insights.find(f.char,self.slot) end
             if mouse=="RightButton" and self.r.target then P.pin(f.char,self.r.target) end
             ui.redraw()
         end)
@@ -85,8 +86,11 @@ function ns.NewDoll(parent,ui)
             local r=self.r
             if not r then return end
             local v=self.view
+            local pick=self.best
             local body="Equipped    "..G.title(r.worn).."\nTarget    "..G.title(r.target)
             if r.target then body=body.."\n"..G.source(r.target).."\n"..G.delta(r.worn,r.target) end
+            if pick then body=body.."\nSuggested  •  "..pick.name.."  ("..string.format("%+.1f",pick.gain)..")" end
+            body=body.."\nShift-click for all sources in this slot."
             ui.tip(self,G.labels[self.slot],body,v and (v.link or "item:"..v.id))
         end)
         b:SetScript("OnLeave",ui.hideTip)
@@ -100,6 +104,7 @@ function ns.NewDoll(parent,ui)
         self.char=c
         local p=G.plan(c)
         local m=G.compare(c,p)
+        local best=ns.Insights and ns.Insights.best(c) or {}
         setModel(live,c)
         self.plan:SetText(p.name.."    /    "..p.phase)
         self.status:SetText(m.equipped.." equipped    •    "..m.owned.." of "..m.total.." owned")
@@ -108,13 +113,15 @@ function ns.NewDoll(parent,ui)
             local r=m.slots[slot]
             local v=r.worn
             if P.mode==2 then v=r.target end
-            b.r=r;b.view=v
+            b.r=r;b.view=v;b.best=best[slot]
             ui.color(b.bg,slot==P.slot and "205061" or "122a39")
-            ui.color(b.edge,stateColor(r))
+            ui.color(b.edge,b.best and "6ee0c6" or stateColor(r))
             b.art:SetTexture(v and (v.icon or G.icon(v.id)) or "Interface\\Buttons\\UI-EmptySlot")
             b.name:SetText(v and G.title(v) or (P.mode==2 and "No target" or (c.gear and "Empty" or "Unseen")))
             ui.paint(b.name,v and (ui.quality[v.quality] or ink) or ash)
-            if slot<16 then b.where:SetText(G.labels[slot]..(r.state and ("    •    "..r.state) or "")) end
+            local suffix=b.best and string.format("   +%.1f",b.best.gain) or (slot<16 and r.state and ("   •   "..r.state) or "")
+            b.where:SetText(G.labels[slot]..suffix)
+            ui.paint(b.where,b.best and "6ee0c6" or ash)
             if P.mode==3 and slot<16 and r.target and r.state~="Equipped" then
                 b.name:SetText(">  "..G.title(r.target));ui.paint(b.name,gold)
             end

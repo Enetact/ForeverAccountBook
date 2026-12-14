@@ -4,6 +4,7 @@ local trap=ns.Trap or function(_,fn,...) return pcall(fn,...) end
 local events = CreateFrame("Frame")
 local inBank, loggedIn, scheduled = false, false, false
 local dirty = {}
+local recent={} -- This scan only, separate from saved observations.
 local CC, CI, Q, R, CU = C_Container or {}, C_Item or {}, C_QuestLog or {}, C_Reputation or {}, C_CurrencyInfo or {}
 local B = C_Bank or {}
 local bagEnum = Enum and Enum.BagIndex or {}
@@ -50,14 +51,19 @@ local function identity()
     local c = db.characters[guid] or {}
     if type(c) ~= "table" then return end
     c.name, c.realm = name, text(get(GetRealmName)) or text(get(GetNormalizedRealmName)) or c.realm
+    if c.follow==nil then c.follow=not (c.bookProfile or c.bookSet) end
     c.class, c.race = text(class) or c.class, text(get(UnitRace,"player")) or c.race
+    local _,raceToken=get(UnitRace,"player")
+    c.raceToken=text(raceToken) or c.raceToken
     c.faction = text(get(UnitFactionGroup,"player")) or c.faction
     local level = number(get(UnitLevel,"player"))
     if level and level > 0 then c.level = level end
     c.xp = number(get(UnitXP, "player")) or c.xp
     c.xpMax = number(get(UnitXPMax, "player")) or c.xpMax
+    c.rested = number(get(GetXPExhaustion))
     c.zone = text(get(GetRealZoneText)) or text(get(GetZoneText)) or c.zone
-    c.money = number(get(GetMoney)) or c.money
+    recent.money=number(get(GetMoney))
+    c.money = recent.money or c.money
     db.characters[guid], ns.key = c, guid
     return c
 end
@@ -73,17 +79,25 @@ end
 
 local function equipment(c, now)
     if not GetInventoryItemID then return end
-    local rows = {}
+    local rows,durability = {},nil
     for slot=1,19 do
         local id = GetInventoryItemID("player", slot)
         if issecretvalue and issecretvalue(id) then return end
         if id and id > 0 then
+            local current,maximum=get(GetInventoryItemDurability,slot)
+            if number(current) and number(maximum) and maximum>0 then
+                durability=math.min(durability or 1,current/maximum)
+            end
             local qty = number(get(GetInventoryItemCount, "player", slot)) or 1
             rows[#rows+1] = itemRow(0, slot, id, get(GetInventoryItemLink, "player", slot),
                 math.max(1,qty), get(GetInventoryItemQuality, "player", slot), get(GetInventoryItemTexture,"player",slot))
         end
     end
-    c.gear, c.gearAt = rows, now
+    c.gear,c.gearAt,c.durability=rows,now,durability
+    if get(CanMerchantRepair) then
+        c.repair=number(get(GetRepairAllCost))
+        c.repairAt=now
+    end
 end
 
 local function containerIDs(bank)
@@ -110,6 +124,7 @@ local function bags(c, now, bank)
     local ids, purchased = containerIDs(bank)
     if not ids then return end
     local rows, seen, total, special, specialUsed = {}, {}, 0, 0, 0
+    local metadata,layout={},{}
     for _, bag in ipairs(ids) do
         if not number(bag) or seen[bag] then return end
         seen[bag] = true
@@ -123,6 +138,16 @@ local function bags(c, now, bank)
                 if v then
                     local row = itemRow(bag, slot, v.itemID, v.hyperlink, v.stackCount, v.quality, v.iconFileID, v.itemName)
                     if not row then return end
+                    local meta=metadata[row.id]
+                    if not meta then
+                        local _,_,_,loc,_,kind=get(CI.GetItemInfoInstant or GetItemInfoInstant,row.id)
+                        meta={class=number(kind),loc=text(loc)}
+                        metadata[row.id]=meta
+                    end
+                    row.itemClass,row.equipLoc=meta.class,meta.loc
+                    local bound=public(v.isBound)
+                    if type(bound)=="boolean" then row.isBound=bound end
+                    if not bank and ns.BagReview then trap("Bag review",ns.BagReview.observe,row,v) end
                     rows[#rows+1], used = row, used+1
                 end
             end
@@ -131,13 +156,16 @@ local function bags(c, now, bank)
             if not bank and bag==bagEnum.Keyring then
                 special,specialUsed=slots,used
             end
+            layout[#layout+1]={id=bag,size=slots,used=used,keyring=not bank and bag==bagEnum.Keyring or nil}
             total = total + slots
         end
     end
     if total <= 0 then return end
     if bank then
+        c.bankLayout=layout
         c.bank, c.bankFree, c.bankTotal, c.bankAt = rows, total-#rows, total, now
     else
+        c.bagLayout=layout
         c.bags, c.bagFree, c.bagTotal, c.bagAt = rows, total-#rows, total, now
         c.keySlots,c.keysUsed=special,specialUsed
     end
@@ -177,6 +205,7 @@ local function wallet(c, now)
     end
     if size or next(rows) then c.currencies = rows end
     c.reals, c.realSource = count, source
+    recent.wallet=true;recent.reals=count
 end
 
 local function quests(c, now)
@@ -189,18 +218,22 @@ local function quests(c, now)
         local id = number(info.questID)
         if id and id > 0 and not public(info.isHeader) and not public(info.isHidden) then
             local done = get(Q.IsComplete,id)
-            local objectives = {}
+            local objectives, counts = {}, {}
             local steps = get(Q.GetQuestObjectives,id)
             if type(steps)=="table" then
                 for _,step in ipairs(steps) do
                     local label=text(step.text)
                     if label and #objectives<12 then
                         objectives[#objectives+1]=(public(step.finished) and "[+] " or "[-] ")..label
+                        local have,need=number(step.numFulfilled),number(step.numRequired)
+                        if have and need and have>=0 and need>0 and need<10000000 then
+                            counts[#objectives]={have=have,need=need}
+                        end
                     end
                 end
             end
             rows[#rows+1] = {id=id, title=text(info.title) or ("Quest #" .. id), level=number(info.level),
-                            done=done, objectives=objectives}
+                            frequency=number(info.frequency), done=done, objectives=objectives, counts=next(counts) and counts or nil}
         end
     end
     c.active, c.questAt = rows, now
@@ -248,10 +281,13 @@ local function reputations(c, now)
             local start, finish, progress = number(v.currentReactionThreshold),number(v.nextReactionThreshold),number(v.currentStanding)
             local reaction = number(v.reaction)
             rows[#rows+1] = {name=v.name, id=number(v.factionID), reaction=reaction, standing=reaction and text(_G["FACTION_STANDING_LABEL"..reaction]),
-                value=start and progress and progress-start, max=start and finish and finish-start}
+                value=start and progress and progress-start, max=start and finish and finish-start,absolute=progress}
         end
     end
-    if #rows > 0 or not c.reps then c.reps, c.repAt = rows, now end
+    if #rows > 0 or not c.reps then
+        c.reps, c.repAt = rows, now
+        if ns.Renown and #rows>0 then trap("Faction history",ns.Renown.capture,c,now) end
+    end
 end
 
 local function professions(c, now)
@@ -394,6 +430,7 @@ end
 local function capture(flags)
     if get(InCombatLockdown) then return end
     local started=ns.StartTimer and ns.StartTimer()
+    recent.money,recent.wallet,recent.reals=nil,nil,nil
     local valid,c=trap("Character",identity)
     if not valid then return end
     local now = number(get(GetServerTime)) or number(get(time))
@@ -415,7 +452,16 @@ local function capture(flags)
         if ok and type(access) == "table" then c.access = access end
     end
     c.updated = now
+    if ns.Journey then trap("Progress",ns.Journey.observe,c,now,flags,recent) end
+    if ns.Cashflow then trap("Gold ledger",ns.Cashflow.capture,c,now,flags,recent) end
+    if ns.Activity then trap("Leveling",ns.Activity.capture,c,now) end
+    if ns.Play then trap("Session baseline",ns.Play.capture,c,now,flags) end
+    if ns.Guide and c.guideWatch and (all or flags.quests or flags.completed or flags.player) then trap("Quest directions",ns.Guide.update,c) end
+    if ns.QuestTracker and ns.QuestTracker.refresh then trap("Quest tracker",ns.QuestTracker.refresh) end
     if ns.Record then trap("Record",ns.Record,c,now) end
+    if ns.Progress then trap("Personal progress",ns.Progress.capture,c,now,flags,recent) end
+    if ns.Deadlines and ns.Deadlines.sync then trap("Calendar timers",ns.Deadlines.sync,c) end
+    if ns.FieldBar and ns.FieldBar.refresh then trap("Field bar",ns.FieldBar.refresh) end
     if started then ns.EndTimer("collect",started) end
     if ns.Changed then trap("Screen refresh",ns.Changed) end
     return c
@@ -443,6 +489,7 @@ end
 local sections = {
     ADDON_LOADED="all", PLAYER_LOGIN="all", PLAYER_ENTERING_WORLD="all",
     PLAYER_REGEN_ENABLED="all", PLAYER_LOGOUT="all", PLAYER_LEVEL_UP="all",
+    UPDATE_INVENTORY_DURABILITY="gear", MERCHANT_SHOW="gear", PLAYER_DIFFICULTY_CHANGED="player",
     PLAYER_MONEY="player", PLAYER_XP_UPDATE="stats", UPDATE_EXHAUSTION="stats",
     ZONE_CHANGED_NEW_AREA="player", PLAYER_EQUIPMENT_CHANGED="gear",
     UNIT_STATS="stats", UNIT_RESISTANCES="stats", PLAYER_TALENT_UPDATE="talents",
@@ -478,6 +525,7 @@ events:SetScript("OnEvent", function(_, event, arg)
         return
     elseif event=="QUEST_TURNED_IN" then
         dirty.quests = true
+        if ns.Activity and number(arg) then trap("Turn-in",ns.Activity.turnin,ns.Journey.player(),arg,ns.Journey.clock()) end
     elseif (event=="UNIT_STATS" or event=="UNIT_RESISTANCES") and public(arg)~="player" then
         return
     end

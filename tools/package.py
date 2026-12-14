@@ -12,8 +12,14 @@ version=re.search(r"^## Version: ([A-Za-z0-9._-]+)$",manifest,re.M)[1]
 assert "## SavedVariables: ForeverAccountBookDB" in manifest
 assert "## Interface: 16001" in manifest
 modules=[s.strip() for s in manifest.splitlines() if s.strip() and not s.startswith("#")]
-assert modules==["Locale.lua","LootData.lua","BisData.lua","Rewards.lua","Access.lua","Goals.lua","History.lua","Gear.lua","Collector.lua","Trade.lua","Upgrades.lua","Planner.lua","PaperDoll.lua","Dashboard.lua"]
-files=[toc,*modules,"Mark.tga"]
+assert modules==["Locale.lua","LootData.lua","BisData.lua","Rewards.lua","Access.lua","Goals.lua","History.lua","Gear.lua","Collector.lua","Trade.lua","Catalog.lua","Enchants.lua","Sources.lua","Upgrades.lua","Planner.lua","Journey.lua","Insights.lua","QuestData.lua","Navigation.lua","Farming.lua","Social.lua","Guide.lua","GuidePages.lua","Activity.lua","QuestTracker.lua","Market.lua","Expeditions.lua","Fieldwork.lua","Itinerary.lua","Supplies.lua","Renown.lua","Pack.lua","Encounters.lua","Training.lua","MapData.lua","DungeonMaps.lua","Explore.lua","ExploreViews.lua","Play.lua","PlayViews.lua","Toolkit.lua","ZoneMap.lua","Workbench.lua","PaperDoll.lua","Hunts.lua","Transfers.lua","Circuits.lua","GearCompare.lua","Focus.lua","FocusViews.lua","MapPins.lua","Loadouts.lua","SkillRoute.lua","Progress.lua","FieldBar.lua","Kit.lua","KitViews.lua","RewardChoices.lua","Deadlines.lua","BagReview.lua","SlotBoard.lua","QuickJump.lua","FieldViews.lua","Splits.lua","Enhancements.lua","Cashflow.lua","QuestPaths.lua","Trails.lua","DungeonPrep.lua","LevelRoad.lua","FarmReview.lua","BagAtlas.lua","NextUp.lua","Inbox.lua","ActivityMap.lua","GearReasons.lua","Shopping.lua","RunCompanion.lua","Hub.lua","Track.lua","PlanViews.lua","HubViews.lua","TrackViews.lua","Dashboard.lua"]
+files=[toc,*modules,"Mark.tga","Bindings.xml"]
+from xml.etree import ElementTree as ET
+bindings=ET.parse(src/"Bindings.xml").getroot()
+assert bindings.tag=="Bindings" and len(bindings)==3
+for b,target in zip(bindings,["JUMP","BOARD","BOOK"]):
+    assert b.tag=="Binding" and b.attrib=={"name":"FABOOK_"+target,"header":"FOREVERACCOUNTBOOK"}
+    assert b.text.strip()=='ForeverAccountBookBinding("'+target+'")'
 assert set(files)=={f.name for f in src.iterdir()}, "Only game files belong in the add-on folder"
 data={}
 for f in files:
@@ -42,4 +48,3 @@ buf.replace(output)
 digest=sha256(output.read_bytes()).hexdigest()
 output.with_suffix(".zip.sha256").write_text(digest+"  "+output.name+"\n",encoding="ascii")
 print(output.name,output.stat().st_size,"bytes",digest)
-

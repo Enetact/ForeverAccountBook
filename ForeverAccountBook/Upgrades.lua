@@ -3,7 +3,7 @@ local _,ns=...
 local G=ns.Gear
 local C=C_Item or {}
 -- Static, partial Forever leveling stats for uncached drops. See docs/Upgrades.md.
--- Fallback hints are never substituted for missing live stats on a random suffix.
+-- An unknown random suffix cannot produce a definitive score from fixed stats.
 local hints={
  [872]={str=7},
  [888]={armor=61,str=4,sta=4,heal=15,sd=5},
@@ -898,212 +898,583 @@ local function classification(v)
     local a,b=txt:match("^(%a+) (%a+)$")
     if a and (armorType[a] or armorType[b]) then return labels[a] or labels[b],4,armorType[a] or armorType[b] end
     if txt:find("^Relic ") then return 18,4,({Libram=7,Idol=8,Totem=9})[b] end
-    local key=txt:gsub("^Two%-Handed? ",""):gsub("^One%-Handed? ",""):gsub("^Two%-Hand ",""):gsub("^One%-Hand ",""):gsub("^Main Hand ",""):gsub("^Ranged ","")
+    local key=txt:gsub("^Two%-Handed ",""):gsub("^One%-Handed ",""):gsub("^Two%-Hand ",""):gsub("^One%-Hand ",""):gsub("^Main Hand ",""):gsub("^Ranged ","")
     if key=="Thrown Thrown" then key="Thrown" end
     local sub=weapons[key]
     if not sub then return end
-    if txt:find("^Two") and (sub==0 or sub==4 or sub==7) then sub=sub+1 end
+    if (txt:find("^Two") or txt:find("Two%-Hand")) and (sub==0 or sub==4 or sub==7) then sub=sub+1 end
     local ranged=sub==2 or sub==3 or sub==16 or sub==18 or sub==19
     return ranged and 18 or 16,2,sub,sub==1 or sub==5 or sub==6 or sub==8 or sub==10
 end
-local function itemSlot(v)
-    local loc,cl,sub=instant(v)
-    if loc and loc~="" then
-        return slotMap[loc:gsub("^INVTYPE_","")],cl,sub,loc=="INVTYPE_2HWEAPON",loc
-    end
-    return classification(v)
+local function number(x)
+    if type(x)=="number" and not (issecretvalue and issecretvalue(x)) and x==x and math.abs(x)<1e15 then return x end
+end
+local function permitsDual(cls,level)
+    return (cls=="ROGUE" and level>=10) or ((cls=="WARRIOR" or cls=="HUNTER") and level>=20)
 end
 local function allowed(cls,level,slot,cl,sub,loc)
-    if not slot or not armor[cls] then return false end
-    if slot==17 and (cl==2 or loc=="INVTYPE_WEAPONOFFHAND") then
-        if not ((cls=="ROGUE" and level>=10) or ((cls=="WARRIOR" or cls=="HUNTER") and level>=20)) then return false end
-    end
+    if not slot or not G.labels[slot] or not armor[cls] then return false end
+    if slot==17 and (cl==2 or loc=="INVTYPE_WEAPONOFFHAND") and not permitsDual(cls,level) then return false end
     if cl==2 then
         if sub==6 and level<20 then return false end
-        return sub and (" "..masks[cls].." "):find(" "..sub.." ",1,true)~=nil
+        if sub==nil then return false end
+        return (" "..masks[cls].." "):find(" "..sub.." ",1,true)~=nil
     elseif cl==4 then
-        if sub==6 then return cls=="WARRIOR" or cls=="PALADIN" or cls=="SHAMAN" end
+        if sub==6 or loc=="INVTYPE_SHIELD" then return cls=="WARRIOR" or cls=="PALADIN" or cls=="SHAMAN" end
         if slot==18 then return ({[7]="PALADIN",[8]="DRUID",[9]="SHAMAN"})[sub]==cls end
-        if slot==15 or slot==2 or slot==11 or slot==13 or slot==17 then return true end
+        if slot==15 or slot==2 or (slot>=11 and slot<=14) or slot==17 then return true end
         local limit=armor[cls]
         if level<40 and limit>=3 then limit=limit-1 end
         return sub and sub>=1 and sub<=limit
     end
-    return slot==2 or slot==11 or slot==13 or slot==15
+    if loc=="INVTYPE_SHIELD" then return cls=="WARRIOR" or cls=="PALADIN" or cls=="SHAMAN" end
+    return cl==nil -- Slot-only records are approximate and get an explicit restriction notice.
 end
-
-local statTag={STRENGTH="str",AGILITY="agi",STAMINA="sta",INTELLECT="int",SPIRIT="spi",
- SPELL_POWER="sp",SPELL_DAMAGE_DONE="sd",SPELL_HEALING_DONE="heal",MANA_REGENERATION="mp5",MANA_REGEN="mp5",
- ATTACK_POWER="ap",RANGED_ATTACK_POWER="rap",DPS="dps",CRIT_RATING="crit",HIT_RATING="hit",
- ARMOR="armor",EXTRA_ARMOR="armor",DEFENSE_SKILL_RATING="defense",DODGE_RATING="dodge",PARRY_RATING="parry",BLOCK_VALUE="block",
- FIRE_SPELL_DAMAGE="fire",NATURE_SPELL_DAMAGE="nature",FROST_SPELL_DAMAGE="frost",SHADOW_SPELL_DAMAGE="shadow",ARCANE_SPELL_DAMAGE="arcane"}
-local weights={
-    Healer={int=1,spi=.7,sp=1,heal=.76,mp5=3,sta=.15,crit=.5,critPct=5},
-    Caster={int=.6,spi=.25,sp=1,sd=1,mp5=1,sta=.15,crit=.65,hit=.9,critPct=6,hitPct=9},
-    Ranged={agi=1,int=.2,ap=.48,rap=.48,crit=.8,hit=1,critPct=8,hitPct=10,sta=.15},
-    Melee={str=1,agi=.8,ap=.5,crit=.8,hit=1,critPct=8,hitPct=10,sta=.2},
-    Tank={str=.4,agi=.7,sta=1,armor=.04,defense=1,dodge=1,parry=1,block=.6,hit=.3}
-}
-local function profileWeights(c,p)
-    local w={}
-    for k,v in pairs(weights[p.role] or {}) do w[k]=v end
-    local n=p.name
-    if n=="Shadow" or c.class=="WARLOCK" then w.shadow=.95 end
-    if n=="Fire" or n=="Frostfire" or n=="Arcane Fire" or n=="Destruction" then w.fire=.95 end
-    if n=="Frost" or n=="Frostfire" then w.frost=.95 end
-    if n=="Balance" or n=="Elemental" then w.nature=.9 end
-    if n=="Balance" or n=="Arcane" or n=="Arcane Fire" then w.arcane=.9 end
-    if p.role=="Melee" and (c.class=="HUNTER" or c.class=="ROGUE") then w.str=.5;w.agi=1 end
-    return w
+local function catalog(id)
+    if ns.CatalogByID then return ns.CatalogByID(id) end
 end
-local function score(ctx,v,slot)
-    if not v then return 0 end
-    local token=v.link or "item:"..v.id
-    local cache=ctx.scores[token]
-    if cache then return cache[1],cache[2],cache[3] end
-    local native={}
-    local live=C.GetItemStats or GetItemStats
-    if live and (v.link or not C.IsItemDataCachedByID or G.read(C.IsItemDataCachedByID,v.id)) then
-        local t=G.read(live,token)
-        if type(t)=="table" then
-            for k,n in pairs(t) do
-                if type(k)=="string" and type(n)=="number" and not (issecretvalue and issecretvalue(n)) then
-                    local stat=statTag[k:gsub("^ITEM_MOD_",""):gsub("_SHORT$","")]
-                    if stat then native[stat]=n end
-                end
-            end
+local function paired(slot)
+    return slot==12 and 11 or slot==14 and 13 or slot
+end
+local function classify(v,inventory,meta)
+    local loc,cl,sub
+    if inventory then loc,cl,sub=instant(v) end
+    loc=loc or v.invType or meta and meta.invType
+    cl=cl or v.classID or meta and meta.classID
+    sub=sub or v.subClassID or meta and meta.subClassID
+    local two=v.twoHand or meta and meta.twoHand or false
+    local slot
+    if type(loc)=="string" and loc~="" then
+        slot=slotMap[loc:gsub("^INVTYPE_","")]
+        two=two or loc=="INVTYPE_2HWEAPON"
+        if loc=="INVTYPE_NON_EQUIP_IGNORE" then return end
+    end
+    if not slot and not inventory and type(v.slot)=="number" then slot=paired(v.slot) end
+    if not slot and meta and type(meta.slot)=="number" then slot=paired(meta.slot) end
+    local ref=not inventory and type(v.slot)=="string" and v or meta
+    if (not slot or not cl or sub==nil) and ref and type(ref.slot)=="string" then
+        local s,a,b,t=classification(ref)
+        slot=slot or s;cl=cl or a;sub=sub or b;two=two or t
+    end
+    if not slot or cl==nil then
+        local more=G.sources()[v.id]
+        if more then
+            local s,a,b,t=classification(more.item)
+            slot=slot or s;cl=cl or a;sub=sub or b;two=two or t
         end
     end
-    local fallback=false
-    for k,n in pairs(hints[v.id] or {}) do
-        if native[k]==nil and not (k=="critPct" and native.crit or k=="hitPct" and native.hit or k=="sp" and (native.heal or native.sd)) then
-            native[k]=n;fallback=true
+    if cl==2 and (sub==1 or sub==5 or sub==6 or sub==8 or sub==10) then two=true end
+    if not loc and type(v.slot)=="string" and (v.slot:find("^One%-Hand") or v.slot:match("^[A-Za-z]+s$") and cl==2 and slot==16 and not two) then
+        loc="INVTYPE_WEAPON"
+    end
+    return slot,cl,sub,two,loc
+end
+local function requirements(ctx,v)
+    if not v then return true end
+    local class=v.class
+    if type(class)=="string" and masks[class] and class~=ctx.c.class then return false end
+    if type(v.classes)=="table" and next(v.classes) then
+        local hit=v.classes[ctx.c.class]
+        for _,token in ipairs(v.classes) do if token==ctx.c.class then hit=true end end
+        if not hit then return false end
+    end
+    local side=v.side or v.faction
+    if (side=="Horde" or side=="Alliance") and ctx.c.faction and side~=ctx.c.faction then return false end
+    if v.requiresProfession and ctx.c.skills then
+        local ok=false
+        for _,p in ipairs(ctx.c.skills) do
+            if p.name==v.requiresProfession and (p.rank or 0)>=(v.skillRank or 0) then ok=true end
         end
+        if not ok then return false end
     end
-    local sum,max,summary=0,0,nil
-    local weapon=(slot==16 and ctx.c.class~="DRUID" and (ctx.role=="Melee" or ctx.role=="Tank")) or
-        (slot==18 and (ctx.role=="Ranged" or ctx.c.class=="PRIEST" or ctx.c.class=="MAGE" or ctx.c.class=="WARLOCK"))
-    for k,n in pairs(native) do
-        local factor=ctx.w[k] or 0
-        if k=="dps" and weapon then factor=ctx.role=="Ranged" and 4 or 2 end
-        sum=sum+factor*n
-        local offschool=(native.str or native.agi or native.ap) and k=="spi" and not (native.int or native.sp or native.heal or native.sd)
-        if not offschool and factor*n>max and (ctx.role=="Tank" or k~="sta") then
-            max=factor*n
-            summary=tostring(n).." "..(k=="critPct" and "% crit" or k=="hitPct" and "% hit" or k:upper())
-        end
-    end
-    if not next(native) then sum=nil end
-    ctx.scores[token]={sum,summary,fallback or (weapon and not native.dps)}
-    return sum,summary,fallback or (weapon and not native.dps)
-end
-local function compare(ctx,v,slot,two)
-    local worn=ctx.inv.worn
-    local value,detail,partial=score(ctx,v,slot)
-    if slot==11 or slot==13 then
-        local a=score(ctx,worn[slot],slot)
-        local b=score(ctx,worn[slot+1],slot+1)
-        if not worn[slot+1] or (a and b and b<a) then slot=slot+1 end
-    end
-    local old=worn[slot]
-    local prior,_,estimated=score(ctx,old,slot)
-    local replace=old and G.title(old) or (ctx.c.gear and "Empty slot" or "Gear unknown")
-    if slot==17 and ctx.two then
-        replace=G.title(worn[16]).." (two-handed)"
-        prior=nil;partial=true
-    elseif two and worn[17] then
-        local second=score(ctx,worn[17],17)
-        prior=prior and second and prior+second
-        replace=replace.." + "..G.title(worn[17])
-        partial=true
-    end
-    local delta=value and prior and ctx.c.gear and (value-prior)
-    return slot,delta,detail,replace,partial or estimated,old
-end
-local function append(ctx,v,slot,source,tag,scoreValue,details,d)
-    local r={name=v.name or G.title(v),id=v.id,quality=v.quality,link=v.link or "item:"..v.id,
-        kind=G.labels[slot],note=source,value=tag,extra=details,keywords=table.concat({v.name or "",d and d.name or "",v.id}," "),priority=scoreValue}
-    r.action=function(mouse)
-        if mouse=="RightButton" and d and ns.Navigate then return ns.Navigate(16,3,d) end
-        local ok,err=G.pin(ctx.c,v.id)
-        if ns.Planner then ns.Planner.message=ok and ("Tracking  •  "..r.name) or err end
-    end
-    ctx.rows[#ctx.rows+1]=r
-end
-
-local function information(v)
-    local _,_,quality,_,level=G.read(C.GetItemInfo or GetItemInfo,v.id)
-    local a=G.sources()[v.id]
-    return level or (a and a.item.level),quality,a
+    return v.usable~=false
 end
 local function blocked(ctx,v)
-    -- Tooltip restrictions describe the logged-in character only.
+    -- Native equippability and red tooltip lines describe only the logged-in character.
     if not ctx.active then return false end
     if G.read(C.IsEquippableItem or IsEquippableItem,v.id)==false then return true end
-    local t=G.read(C_TooltipInfo and C_TooltipInfo.GetHyperlink,v.link or ("item:"..v.id))
+    local t=G.read(C_TooltipInfo and C_TooltipInfo.GetHyperlink,v.link or "item:"..v.id)
     if t and t.lines then
         for _,line in ipairs(t.lines) do
             for _,color in ipairs({line.leftColor or {},line.rightColor or {}}) do
-                if type(color.r)=="number" and type(color.g)=="number" and color.r>.85 and color.g<.33 then return true end
+                if number(color.r) and number(color.g) and color.r>.85 and color.g<.33 then return true end
             end
         end
     end
     return false
 end
-local function handState(ctx)
-    local main=ctx.inv.worn[16]
-    if not main then return false end
-    local _,_,_,two=itemSlot(main)
-    if two then return true end
-    local a=G.sources()[main.id]
-    local target=ctx.plan.items[16]
-    if target and target.id==main.id and target.twoHand then return true end
-    if a then local _,_,_,isTwo=classification(a.item);return isTwo end
+
+-- Weight controls store absolute per-character overrides. Zero is an intentional weight.
+ns.WeightKeys={"sp","heal","sd","int","spi","mp5","sta","str","agi","ap","rap","dps","crit","hit","haste","armor","defense","dodge","parry","block","shadow","fire","frost","nature","arcane","holy","health","mana","critPct","hitPct","expertise","penetration","resilience"}
+local order=ns.WeightKeys
+local names={sp="Spell power",heal="Healing",sd="Spell damage",int="Intellect",spi="Spirit",mp5="Mana / 5s",
+    sta="Stamina",str="Strength",agi="Agility",ap="Attack power",rap="Ranged AP",dps="Weapon DPS",
+    crit="Crit rating",hit="Hit rating",haste="Haste rating",armor="Armor",defense="Defense",dodge="Dodge",
+    parry="Parry",block="Block",shadow="Shadow",fire="Fire",frost="Frost",nature="Nature",arcane="Arcane",
+    holy="Holy",health="Health",mana="Mana",critPct="Crit %",hitPct="Hit %",expertise="Expertise",
+    penetration="Penetration",resilience="Resilience"}
+ns.StatLabels=names
+local statTag={STRENGTH="str",AGILITY="agi",STAMINA="sta",INTELLECT="int",SPIRIT="spi",
+ SPELL_POWER="sp",SPELL_DAMAGE_DONE="sd",SPELL_HEALING_DONE="heal",MANA_REGENERATION="mp5",MANA_REGEN="mp5",
+ ATTACK_POWER="ap",RANGED_ATTACK_POWER="rap",DPS="dps",DAMAGE_PER_SECOND="dps",CRIT_RATING="crit",HIT_RATING="hit",
+ ARMOR="armor",EXTRA_ARMOR="armor",DEFENSE_SKILL_RATING="defense",DODGE_RATING="dodge",PARRY_RATING="parry",
+ BLOCK_VALUE="block",BLOCK_RATING="block",HASTE_RATING="haste",HEALTH="health",MANA="mana",EXPERTISE_RATING="expertise",
+ SPELL_PENETRATION="penetration",RESILIENCE_RATING="resilience",CRIT_SPELL_RATING="crit",HIT_SPELL_RATING="hit",
+ FIRE_SPELL_DAMAGE="fire",NATURE_SPELL_DAMAGE="nature",FROST_SPELL_DAMAGE="frost",SHADOW_SPELL_DAMAGE="shadow",
+ ARCANE_SPELL_DAMAGE="arcane",HOLY_SPELL_DAMAGE="holy",SPELL_DAMAGE_DONE_FIRE="fire",SPELL_DAMAGE_DONE_SHADOW="shadow",
+ SPELL_DAMAGE_DONE_FROST="frost",SPELL_DAMAGE_DONE_NATURE="nature",SPELL_DAMAGE_DONE_ARCANE="arcane",SPELL_DAMAGE_DONE_HOLY="holy"}
+local weights={
+    Healer={int=1,spi=.7,sp=1,heal=.76,mp5=3,sta=.15,crit=.5,critPct=5,mana=.06,haste=.65},
+    Caster={int=.6,spi=.25,sp=1,sd=1,mp5=1,sta=.15,crit=.65,hit=.9,critPct=6,hitPct=9,mana=.025,haste=.75,penetration=.12},
+    Ranged={agi=1,int=.2,ap=.48,rap=.48,crit=.8,hit=1,critPct=8,hitPct=10,sta=.15,haste=.7,dps=4},
+    Melee={str=1,agi=.8,ap=.5,crit=.8,hit=1,critPct=8,hitPct=10,sta=.2,haste=.8,expertise=.9,dps=2},
+    Tank={str=.4,agi=.7,sta=1,armor=.04,defense=1,dodge=1,parry=1,block=.6,hit=.3,dps=1.25,health=.09,expertise=.35}
+}
+local function style(c,p,custom)
+    local role,n=p.role,p.name
+    local mode=c.bookStyle or "Auto"
+    if mode=="Healing" then role="Healer"
+    elseif mode=="Tank" then role="Tank"
+    elseif mode=="Damage" then
+        if role=="Healer" then role=c.class=="PALADIN" and "Melee" or "Caster"
+        elseif role=="Tank" then role="Melee" end
+    end
+    local w={}
+    for k,v in pairs(weights[role] or {}) do w[k]=v end
+    if role=="Caster" or (role=="Healer" and mode=="Solo") then
+        if n=="Shadow" or c.class=="WARLOCK" then w.shadow=.95 end
+        if n=="Fire" or n=="Frostfire" or n=="Arcane Fire" or n=="Destruction" then w.fire=.95 end
+        if n=="Frost" or n=="Frostfire" then w.frost=.95 end
+        if n=="Balance" or n=="Elemental" then w.nature=.9 end
+        if n=="Balance" or n=="Arcane" or n=="Arcane Fire" then w.arcane=.9 end
+        if c.class=="PRIEST" or c.class=="PALADIN" then w.holy=.85 end
+    end
+    if role=="Melee" and (c.class=="HUNTER" or c.class=="ROGUE") then w.str=.5;w.agi=1 end
+    if c.class=="DRUID" then w.dps=nil;w.parry=nil;w.block=nil end
+    if c.class=="MAGE" or c.class=="PRIEST" or c.class=="WARLOCK" then
+        -- Auto wand attacks matter for questing, much less for endgame casting.
+        local level=c.level or 1
+        w.dps=mode=="Healing" and 0 or mode=="Solo" and 1.5 or level>=60 and .05 or level>=40 and .25 or .5
+    end
+    if mode=="Solo" then
+        w.sta=.65;w.health=.05;w.spi=math.max(.5,w.spi or 0)
+        if role=="Healer" then w.sd=1;w.heal=.4;w.shadow=.8 end
+        if w.dps then w.dps=w.dps*1.3 end
+    elseif mode=="Mana" then
+        w.int=1.5;w.spi=1.2;w.mp5=4;w.mana=.11
+    elseif mode=="Survival" then
+        w.sta=1.8;w.health=.16;w.armor=.075;w.dodge=1;w.defense=.9
+    elseif mode=="PvP" then
+        w.sta=1.35;w.health=.1;w.resilience=1.7;w.penetration=.6
+        w.hit=.35;w.hitPct=3.5
+    end
+    if custom and type(c.bookWeights)=="table" then
+        for k,v in pairs(c.bookWeights) do
+            if names[k] and number(v) and v>=0 and v<=100 then w[k]=v end
+        end
+    end
+    return w,role
 end
-local function physicalCheck(ctx,v,slot,two)
-    local x,delta,detail,replace,partial,old=compare(ctx,v,slot,two)
-    local extra="Compare with  •  "..replace
-    if detail then extra=extra.."\nRelevant stat  •  "..detail end
-    if slot==17 and ctx.two then extra=extra.."\nRequires switching to a one-handed weapon."
-    elseif slot==16 and ctx.two and not two then extra=extra.."\nConsider the new off-hand as well." end
-    extra=extra.."\n"..(partial and "Partial stats. " or "").."Role weights omit procs and set bonuses. Check the tooltip."
-    return x,delta,detail,extra,old
+function ns.OriginalWeight(c,key)
+    local p=G.upgradeProfile(c)
+    if not p then return 0 end
+    local w=style(c,p,false)
+    return w[key] or 0
+end
+
+local function fmt(n)
+    local s=string.format("%.2f",n):gsub("%.?0+$","")
+    return s=="-0" and "0" or s
+end
+local function sign(n) return (n>0 and "+" or "")..fmt(n) end
+local function money(n)
+    return string.format("%dg %ds %dc",math.floor(n/10000),math.floor(n/100)%100,n%100)
+end
+local function label(k)
+    if k=="dps" then return "DPS" end
+    if k=="sp" or k=="sd" or k=="ap" or k=="mp5" or k=="rap" then return k:upper() end
+    if k=="critPct" then return "% crit" elseif k=="hitPct" then return "% hit" end
+    return names[k] or k
+end
+ns.StatLabel=label
+-- Collapse spell-only and physical-only stats into the corresponding role
+-- channel. General spell power, bonus healing and school damage are separate.
+local casterTags={spellHit="hit",spellCrit="crit",spellCritPct="critPct",spellHitPct="hitPct"}
+local physicalTags={meleeHit="hit",meleeCrit="crit",meleeCritPct="critPct",meleeHitPct="hitPct"}
+local function mergeStats(out,t,caster)
+    if type(t)~="table" then return end
+    for k,n in pairs(t) do
+        if number(n) and type(k)=="string" then
+            local key=k
+            if not names[k] then
+                if k:sub(1,5)=="ITEM_" then key=statTag[k:gsub("^ITEM_MOD_",""):gsub("_SHORT$","")]
+                elseif caster then key=casterTags[k]
+                else key=physicalTags[k] end
+            end
+            if key then out[key]=(out[key] or 0)+n end
+        end
+    end
+    if out.sp and out.sp==out.sd then out.sd=nil end
+    if out.sp and out.sp==out.heal then out.heal=nil end
+    if out.heal and out.heal==out.sd and not out.sp then
+        out.sp=out.sd;out.sd=nil;out.heal=nil
+    end
+end
+local function readStats(ctx,v,meta,physical)
+    local data={}
+    if physical then
+        local fn=C.GetItemStats or GetItemStats
+        if fn then mergeStats(data,G.read(fn,v.link or "item:"..v.id),ctx.caster) end
+    end
+    local native=next(data)~=nil
+    local raw=v.stats
+    if type(raw)~="table" or not next(raw) then raw=meta and meta.stats end
+    local source=raw and "Catalog" or "Atlas"
+    if type(raw)~="table" or not next(raw) then raw=hints[v.id];source="Atlas" end
+    if raw then
+        if native then
+            local fallback={}
+            mergeStats(fallback,raw,ctx.caster)
+            for k,n in pairs(fallback) do
+                local overlap=(k=="critPct" and data.crit) or (k=="hitPct" and data.hit) or
+                    (k=="crit" and data.critPct) or (k=="hit" and data.hitPct) or
+                    (k=="sp" and (data.heal or data.sd)) or ((k=="sd" or k=="heal") and data.sp)
+                if not data[k] and not overlap then data[k]=n end
+            end
+        else mergeStats(data,raw,ctx.caster) end
+    end
+    return data,native and "Game" or (next(data) and source or "Unknown")
+end
+local function weaponScore(ctx,slot)
+    if not ctx.w.dps or ctx.w.dps==0 then return false end
+    if ctx.c.bookWeights and number(ctx.c.bookWeights.dps) then return slot==16 or slot==17 or slot==18 end
+    if slot==18 then
+        return ctx.role=="Ranged" or ctx.c.class=="PRIEST" or ctx.c.class=="MAGE" or ctx.c.class=="WARLOCK"
+    end
+    return (slot==16 or slot==17) and ctx.c.class~="DRUID" and (ctx.role=="Melee" or ctx.role=="Tank")
+end
+local function evaluate(ctx,v,meta,slot,physical)
+    local stats,source=readStats(ctx,v,meta,physical)
+    local weapon=weaponScore(ctx,slot)
+    local value,max,summary=0,0,nil
+    local dpsFactor=weapon and ctx.w.dps*(slot==17 and .5 or 1) or 0
+    local count=0
+    for k,n in pairs(stats) do
+        local factor=k=="dps" and dpsFactor or ctx.w[k] or 0
+        local step=factor*n
+        value=value+step
+        if n~=0 then count=count+1 end
+        local secondary=ctx.role~="Tank" and ctx.c.bookStyle~="Survival" and ctx.c.bookStyle~="PvP" and not (ctx.c.bookWeights and ctx.c.bookWeights[k])
+        local weak=secondary and (k=="sta" or k=="armor" or k=="health" or
+            k=="spi" and (stats.str or stats.ap or stats.agi) and not (stats.int or stats.sp or stats.heal))
+        if not weak and step>0 and (step>max or (step==max and summary and k<summary)) then max=step;summary=k end
+    end
+    local title=summary and (fmt(stats[summary]).." "..label(summary))
+    local partial=weapon and not stats.dps and (slot~=17 or v.classID==2 or (meta and meta.classID==2) or
+        (v.invType=="INVTYPE_WEAPON" or v.invType=="INVTYPE_WEAPONOFFHAND"))
+    local random=v.random or (meta and meta.random)
+    if random and source~="Game" then value=nil;title=nil end
+    if count==0 then value=nil end
+    return {points=value,stats=stats,source=source,summary=title,partial=partial,random=random,item=v,
+        dpsFactor=ctx.explain and dpsFactor or nil}
+end
+local blank={points=0,stats={},source="Empty"}
+local unknown={stats={},source="Unknown"}
+-- Client limits are per item or shared across a category. Keep lookups scoped
+-- to one comparison pass so a later item-data load can fill in missing limits.
+local function limits(ctx,id)
+    ctx.limits=ctx.limits or {}
+    if ctx.limits[id] then return ctx.limits[id] end
+    local unique,_,limit,group=G.read(C.GetItemUniquenessByID,id)
+    local info={unique=unique}
+    if number(group) and group>0 and number(limit) and limit>0 then info.group=group;info.limit=limit end
+    ctx.limits[id]=info
+    return info
+end
+-- Evaluate one slot in isolation. The lab subtracts the entire old outfit only
+-- once, so the two-hand replacement logic in previous() must not run here.
+function ns.LoadoutEvaluator(c)
+    local p=G.upgradeProfile(c)
+    local ctx={c=c,level=c.level or 0,active=ns.Journey.player()==c}
+    ctx.w,ctx.role=style(c,p or {name="",role="Unknown"},true)
+    ctx.caster=ctx.role=="Caster" or ctx.role=="Healer"
+    return function(v,slot,check)
+        local meta=catalog(v.id)
+        local base,cl,sub,two,loc=classify(v,true,meta)
+        slot=slot or base
+        local a=evaluate(ctx,v,meta,slot,true)
+        a.two=two;a.slot=base;a.loc=loc
+        local info=limits(ctx,v.id)
+        a.unique=info.unique or v.unique or (meta and meta.unique) or false
+        a.group=info.group;a.limit=info.limit
+        if not check then return a end
+        if not p then a.error="Choose a supported class."
+        elseif not base or not cl then a.unknown="Slot or equipment type unavailable."
+        elseif paired(slot)~=paired(base) and not (slot==17 and base==16 and loc=="INVTYPE_WEAPON" and not two) then
+            a.error="This belongs in "..(G.labels[base] or "another slot").."."
+        elseif not allowed(c.class,60,slot,cl,sub,loc) or not requirements(ctx,v) or not requirements(ctx,meta) then
+            a.error="Class, faction, profession or equipment restrictions."
+        else
+            local _,_,_,_,req=G.read(C.GetItemInfo or GetItemInfo,v.id)
+            local src=G.sources()[v.id]
+            local need=number(req) or number(v.requiredLevel) or (meta and number(meta.requiredLevel))
+                or (src and number(src.item.level)) or number(v.level)
+            if not need then a.unknown="Required level unavailable." end
+            local min=math.max(need or 0,number(v.level) or 0)
+            for _,boundary in ipairs({0,10,20,40,60}) do
+                if allowed(c.class,boundary,slot,cl,sub,loc) then min=math.max(min,boundary);break end
+            end
+            a.level=min
+            if min>60 then a.error="Above level 60."
+            elseif min>ctx.level then a.future=true
+            elseif v.source=="Owned" and blocked(ctx,v) then a.error="Check the red tooltip requirements."
+            elseif meta and meta.requiresProfession and not c.skills then a.unknown="Profession scan missing." end
+        end
+        return a
+    end,ctx.w,p
+end
+local function equipped(ctx,slot)
+    if ctx.old[slot] then return ctx.old[slot] end
+    local item=ctx.inv.worn[slot]
+    if not item then
+        if ctx.c.gear then return blank end
+        return unknown
+    end
+    local data=evaluate(ctx,item,catalog(item.id),slot,true)
+    data.name=item.name or G.title(item)
+    ctx.old[slot]=data
+    return data
+end
+local function combine(a,b)
+    local sum={stats={},partial=a.partial or b.partial,random=a.random or b.random,
+        source=a.source==b.source and a.source or a.source.." + "..b.source}
+    if a.points and b.points then sum.points=a.points+b.points end
+    for k,n in pairs(a.stats) do sum.stats[k]=n end
+    for k,n in pairs(b.stats) do sum.stats[k]=(sum.stats[k] or 0)+n end
+    sum.name=(a.name or "Empty").." + "..(b.name or "Empty")
+    if a.dpsFactor or b.dpsFactor then sum.hands={a,b} end
+    return sum
+end
+local function selectedSlot(ctx,slot,loc,two)
+    local pick=ctx.slot
+    if pick then
+        if paired(pick)==paired(slot) then return pick end
+        if pick==17 and slot==16 and loc=="INVTYPE_WEAPON" and not two and permitsDual(ctx.c.class,ctx.level) then return 17 end
+        return
+    end
+    if slot==11 or slot==13 then
+        local a,b=equipped(ctx,slot),equipped(ctx,slot+1)
+        if a==blank then return slot end
+        if b==blank or (a.points and b.points and b.points<a.points) then return slot+1 end
+    end
+    return slot
+end
+local function previous(ctx,slot,two)
+    local old=equipped(ctx,slot)
+    if ctx.two and slot==17 then return equipped(ctx,16),"Needs a one-handed main hand before equipping an off-hand." end
+    if ctx.two and slot==16 and not two then return old,"Compare a one-hand and off-hand pair before replacing your two-handed weapon." end
+    if two and ctx.inv.worn[17] then
+        if not ctx.both then ctx.both=combine(old,equipped(ctx,17)) end
+        return ctx.both
+    end
+    return old
+end
+local function details(a,b,reason)
+    if reason then return "Compare both hands as a pair" end
+    if not b.points then return "Item stats unavailable" end
+    if not a.points then return "Equipped stats unavailable" end
+    local parts={}
+    for _,k in ipairs(order) do
+        local diff=(b.stats[k] or 0)-(a.stats[k] or 0)
+        if math.abs(diff)>=.005 then parts[#parts+1]=sign(diff).." "..label(k) end
+    end
+    return #parts>0 and table.concat(parts,"  •  ") or "No change in recorded stats"
+end
+local function verdict(old,fresh,reason,goal,future,unsure)
+    local gain,percent
+    if old.points and fresh.points and not reason then
+        gain=fresh.points-old.points
+        if math.abs(gain)<.005 then gain=0 end
+        if old.points>0 and not (fresh.partial or old.partial or fresh.random or old.random or unsure) then
+            percent=gain*100/old.points
+        end
+    end
+    local name="Compare"
+    if future then name="Future"
+    elseif reason or old.partial or fresh.partial or unsure then name="Compare"
+    elseif gain==nil then name=goal==true and "Target" or "Compare"
+    elseif gain>0 then name="Upgrade"
+    elseif gain<0 then name="Downgrade"
+    else name="Sidegrade" end
+    return name,gain,percent
+end
+local function choose(ctx,item,slot,two,source,where,rank,opts)
+    local own=source=="Owned"
+    if ctx.project then
+        local _,cl,sub,_,loc=classify(item,own,opts.meta)
+        local level=source=="Raid" and 60 or opts.level
+        -- Reuse the class rules for minimum training levels, including dual wield.
+        if not level then return end
+        if not allowed(ctx.c.class,level,slot,cl,sub,loc) then
+            for _,boundary in ipairs({10,20,40}) do
+                if boundary>level and allowed(ctx.c.class,boundary,slot,cl,sub,loc) then level=boundary;break end
+            end
+        end
+        if level<=ctx.c.level or level>ctx.level or not allowed(ctx.c.class,level,slot,cl,sub,loc) then return end
+        opts.level=level
+    end
+    local target=ctx.m.targets[item.id]
+    local old,pair=previous(ctx,slot,two)
+    local fresh=evaluate(ctx,item,opts.meta,slot,own)
+    local result,gain,percent=verdict(old,fresh,pair,target,opts.future,opts.unknown)
+    local allSlot=ctx.slot and ctx.mode==5
+    local relevant=target or fresh.summary
+    if not opts.plan and not allSlot then
+        if not relevant then return end
+        if not target and not pair and gain and gain<=0 then return end
+        if not target and own and (not gain or gain<=0) then return end
+        if not target and pair and own and ctx.mode==1 then return end
+    end
+    if own and not opts.plan and blocked(ctx,item) then return end
+    local diff=details(old,fresh,pair)
+    local replaces=old.name or (ctx.c.gear and "Empty slot" or "Gear unknown")
+    if ctx.two and slot==17 then replaces=replaces.." (two-handed)" end
+    local extra={"Compare with  •  "..replaces}
+    if pair then extra[#extra+1]=pair end
+    if gain then
+        local line=fmt(old.points).." to "..fmt(fresh.points).."  •  "..sign(gain).." weighted points"
+        if percent then line=line.." ("..sign(percent).."%)" end
+        extra[#extra+1]=line
+    end
+    extra[#extra+1]=diff
+    if fresh.summary then extra[#extra+1]="Item highlight  •  "..fresh.summary end
+    if opts.extra and opts.extra~="" then extra[#extra+1]=opts.extra:gsub("^\n","") end
+    if opts.price then extra[#extra+1]="Price  •  "..money(opts.price) end
+    if own and ctx.project then extra[#extra+1]="Check training and restrictions at the projected level."
+    elseif own and not ctx.active then extra[#extra+1]="Offline character. Verify training and restrictions on login." end
+    if opts.unknown then extra[#extra+1]="Check armor type, proficiency and requirements before buying." end
+    if old.partial or fresh.partial then extra[#extra+1]="Weapon DPS unavailable. Compare both weapon tooltips." end
+    if fresh.random or old.random then extra[#extra+1]="Random bonuses vary by item." end
+    extra[#extra+1]=old.source.." to "..fresh.source.."  •  Estimate excludes procs and set bonuses."
+    local d=opts.dungeon
+    if ctx.mode~=5 then extra[#extra+1]=d and "Click to track. Right-click for drops." or "Click to track." end
+    local value=opts.value or fresh.summary or "Review"
+    if ctx.mode==5 then value=gain and (sign(gain).." pts") or result end
+    if opts.future then value="Lv "..opts.level.."  •  "..value end
+    if pair then where=where.."  •  Check both hands" end
+    if own and not opts.plan then
+        where=where.."  •  "..(fresh.summary or "Check tooltip").."  vs  "..replaces
+        if ctx.mode==1 then
+            value=target==true and "Plan target" or target=="alt" and "Alternate" or old==blank and "Empty slot" or "Compare"
+        end
+    end
+    local priority=rank
+    if not opts.plan then
+        priority=priority
+            +(target==true and 1500 or target and 1000 or 0)
+            +(old==blank and 220 or 0)+(pair and -20 or 0)+(gain and gain>0 and 100 or 0)
+            +math.max(-90,math.min(90,gain or 0))
+        if ctx.mode==5 then
+            priority=(result=="Upgrade" and 10000 or result=="Sidegrade" and 1000 or result=="Downgrade" and -1000 or 2000)
+                +math.min(900,math.max(-900,gain or 0))+(target and .05 or 0)+(own and .1 or 0)
+        end
+    end
+    local id,character=item.id,ctx.c
+    local meta=opts.meta
+    local title=item.name or meta and meta.name or "Item #"..id
+    local row={id=id,name=title,quality=item.quality or meta and meta.quality,icon=item.icon or meta and meta.icon,link=item.link or "item:"..id,
+        kind=G.labels[slot],note=where,value=value,priority=priority,extra=table.concat(extra,"\n"),
+        keywords=source.." "..result.." "..id,source=source,slot=slot,verdict=result,delta=diff,replaces=replaces,
+        gain=gain,percent=percent,score=fresh.points,oldScore=old.points,level=opts.level,price=opts.price,
+        twoHand=two and true or false,comparisonStats=ctx.slot and ctx.mode==5 and fresh.points and fresh.stats or nil,
+        isTarget=target,location=where,questID=item.questID,storage=opts.storage}
+    if ctx.explain then
+        row.explanation={old=old,fresh=fresh,pair=pair,unknown=opts.unknown,dungeon=d,projected=ctx.project}
+    end
+    row.action=function(mouse)
+        if mouse=="RightButton" and d and ns.Navigate then return ns.Navigate(16,3,d) end
+        local ok,err=G.pin(character,id)
+        if ns.Planner then ns.Planner.message=ok and ("Tracking  •  "..title) or err end
+    end
+    ctx.rows[#ctx.rows+1]=row
+    return true
+end
+
+local function wanted(ctx,source)
+    return not ctx.filter or ctx.filter==source
+end
+local function pairedCopy(ctx,id,slot,unique)
+    local q=ctx.inv.quantities[id]
+    if not q then return true end
+    if unique or q.gear~=1 or not ctx.slot then return false end
+    if q.bank>0 or q.bags>0 then return false end
+    if not (slot==11 or slot==12 or slot==13 or slot==14) then return false end
+    local occupied=ctx.inv.worn[ctx.slot]
+    return not occupied or occupied.id~=id
+end
+local alternate={[11]=12,[12]=11,[13]=14,[14]=13}
+local function legalSlot(ctx,v,meta,slot,two)
+    if not slot then return end
+    local rule=limits(ctx,v.id)
+    local unique=rule.unique or v.unique or (meta and meta.unique)
+    if not unique and not rule.group then return slot end
+    local function fits(target)
+        local count,max=1,rule.limit
+        for _,n in ipairs(G.slots) do
+            local old=ctx.inv.worn[n]
+            local replaced=n==target or (target==16 and two and n==17) or (target==17 and ctx.two and n==16)
+            if old and not replaced then
+                if unique and old.id==v.id then return false end
+                if rule.group then
+                    local other=limits(ctx,old.id)
+                    if rule.group==other.group then
+                        count=count+1;max=math.min(max,other.limit)
+                        if count>max then return false end
+                    end
+                end
+            end
+        end
+        return true
+    end
+    if fits(slot) then return slot end
+    -- The weaker ring or trinket may be impossible to replace. Recompute the
+    -- gain against the other position only when the user did not force a slot.
+    if not ctx.slot and alternate[slot] and fits(alternate[slot]) then return alternate[slot] end
 end
 local function now(ctx)
+    if not wanted(ctx,"Owned") or not ctx.c.gear then return end
     local checked={}
     for _,pair in ipairs({{"bags","Bags"},{"bank","Bank"}}) do
         for _,v in ipairs(ctx.c[pair[1]] or {}) do
             local key=v.link or v.id
-            local held=ctx.inv.quantities[v.id]
-            if not checked[key] and (not held or held.gear==0) then
+            if not checked[key] then
                 checked[key]=true
-                local target=ctx.m.targets[v.id]
-                local slot,cl,sub,two,loc=itemSlot(v)
-                local a=G.sources()[v.id]
-                if not slot and a then slot,cl,sub,two=classification(a.item) end
-                if slot or target then
-                    local need,_,source=information(v)
-                    local fits=allowed(ctx.c.class,ctx.level,slot,cl,sub,loc)
-                    if not slot and target and not loc then
-                        for _,i in ipairs(G.slots) do
-                            local g=ctx.plan.items[i]
-                            if g and g.id==v.id then slot=i;two=g.twoHand;break end
-                        end
-                        if slot then fits=true;need=need or 60 end
+                local meta=catalog(v.id)
+                local slot,cl,sub,two,loc=classify(v,true,meta)
+                if not slot and not loc and ctx.m.targets[v.id]==true then
+                    for _,s in ipairs(G.slots) do
+                        local target=ctx.plan.items[s]
+                        if target and target.id==v.id then slot=s;two=target.twoHand;break end
                     end
-                    if not need and target and ctx.level==60 then need=60 end
-                    if slot and fits and need and need<=ctx.level and not (ctx.two and slot==17) then
-                        local x,delta,detail,extra,old=physicalCheck(ctx,v,slot,two)
-                        local gain=delta and delta>0
-                        if (target or (detail and (gain or (ctx.c.gear and not old)))) and not blocked(ctx,v) then
-                            if old then extra=extra.."\n"..G.delta(old,v) end
-                            local position=pair[2].."  •  "..tostring(v.bag or "?").."/"..tostring(v.slot or "?")
-                            local action=target==true and "Plan target" or target=="alt" and "Alternate" or
-                                not old and "Empty slot" or "Compare"
-                            local priority=(target==true and 3000 or target and 1000 or 0)+(not old and 500 or 0)+(delta or 0)
-                            if not ctx.active then extra=extra.."\nSaved character. Confirm proficiency and restrictions after login." end
-                            append(ctx,v,x,position.."  •  "..(detail or "Check tooltip").."  vs  "..(old and G.title(old) or "—"),action,
-                                priority,extra.."\nClick to track this item.",source and source.dungeon)
+                end
+                if slot and requirements(ctx,v) and requirements(ctx,meta) then
+                    slot=legalSlot(ctx,v,meta,selectedSlot(ctx,slot,loc,two),two)
+                    local q=ctx.inv.quantities[v.id]
+                    local worn=slot and ctx.inv.worn[slot]
+                    local pairedDuplicate=slot and (slot==11 or slot==12 or slot==13 or slot==14)
+                        and not (v.unique or (meta and meta.unique)) and q.gear==1 and (not worn or worn.id~=v.id)
+                    local changedLink=worn and worn.id==v.id and v.link and worn.link and worn.link~=v.link
+                    if slot and (q.gear==0 or pairedDuplicate or changedLink) and allowed(ctx.c.class,ctx.level,slot,cl,sub,loc)
+                          and not (ctx.mode==1 and slot==17 and ctx.two) then
+                        local _,_,_,_,level=G.read(C.GetItemInfo or GetItemInfo,v.id)
+                        local source=G.sources()[v.id]
+                        local need=number(level) or number(v.level) or (meta and number(meta.requiredLevel or meta.level)) or (source and source.item.level)
+                        if not need and ctx.m.targets[v.id] and ctx.level==60 then need=60 end
+                        if need and need<=ctx.level then
+                            local location=pair[2].."  •  "..tostring(v.bag or "?").."/"..tostring(v.slot or "?")
+                            local note=pair[1]=="bank" and "Last recorded in your personal bank." or nil
+                            choose(ctx,v,slot,two,"Owned",location,0,{meta=meta,extra=note,level=need,storage=pair[1],
+                                dungeon=source and source.dungeon,unknown=not cl})
                         end
                     end
                 end
@@ -1111,20 +1482,35 @@ local function now(ctx)
         end
     end
 end
+
+local function canUse(ctx,v,meta,req)
+    local s,cl,sub,two,loc=classify(v,false,meta)
+    if not s then return end
+    local slot=selectedSlot(ctx,s,loc,two)
+    if not slot or not allowed(ctx.c.class,math.max(ctx.level,req),slot,cl,sub,loc) then return end
+    if not pairedCopy(ctx,v.id,slot,v.unique or (meta and meta.unique)) then return end
+    if not requirements(ctx,v) or not requirements(ctx,meta) then return end
+    if C.GetItemUniquenessByID then
+        slot=legalSlot(ctx,v,meta,slot,two)
+        if not slot then return end
+    end
+    return slot,two,not cl
+end
 local function dungeonCandidates(ctx,soon)
+    if not wanted(ctx,"Dungeon") then return end
     local seen={}
     local level=ctx.level
     local ceiling=soon and math.min(60,level+5) or level
     local zone=(ctx.c.zone or ""):lower()
     local route={}
     for _,d in ipairs(ns.LootData or {}) do
-        if not d.raid and d.min and d.max and d.min<=ceiling and d.max>=level and
+        if not d.raid and d.min and d.max and d.min<=ceiling and (ctx.mode==5 or d.max>=level) and
            not (d.name=="Ragefire Chasm" and ctx.c.faction=="Alliance") and
            not (d.name=="The Stockade" and ctx.c.faction=="Horde") then
             local name=d.name:lower()
-            local localInstance=zone~="" and (zone==name or name:find(zone..":",1,true)==1)
+            local here=zone~="" and (zone==name or name:find(zone..":",1,true)==1)
             local area=zone~="" and zone==(d.zone or ""):lower()
-            route[#route+1]={d=d,rank=localInstance and 6000 or area and 3200 or 0}
+            route[#route+1]={d=d,rank=here and 6000 or area and 3200 or 0}
         end
     end
     table.sort(route,function(a,b)
@@ -1132,63 +1518,132 @@ local function dungeonCandidates(ctx,soon)
         return a.rank>b.rank
     end)
     for _,region in ipairs(route) do
-            local d=region.d
-            for _,b in ipairs(d.bosses) do
-                for _,v in ipairs(b.items) do
-                    local req=v.level and math.max(d.min,v.level)
-                    if req and req<=ceiling and (not soon or req>level) and not seen[v.id] and not ctx.inv.quantities[v.id] then
-                        local slot,cl,sub,two=classification(v)
-                        if not slot then slot,cl,sub,two=itemSlot(v) end
-                        if allowed(ctx.c.class,math.max(level,req),slot,cl,sub) then
-                            local x,delta,detail,replace,partial,old=compare(ctx,v,slot,two)
-                            local ranked=ctx.m.targets[v.id]
-                            local needsPair=(slot==17 and ctx.two) or (slot==16 and ctx.two and not two)
-                            local eligible=ranked or (detail and (not delta or delta>0 or needsPair))
-                            local gain=delta and delta>0 and not needsPair
-                            if eligible then
-                                local priority=region.rank+(ranked==true and 1500 or ranked and 1000 or 0)
-                                    +(not old and ctx.c.gear and not needsPair and 200 or 0)
-                                    +(gain and 100 or 0)+math.min(90,math.max(0,delta or 0))
-                                    +.1*(v.level or 0)-(b.extra and 12 or 0)-(needsPair and 20 or 0)
-                                local detailLine="Compare with  •  "..replace.."\nRequires level "..v.level..". Dungeon route "..d.min.."–"..d.max.."."
-                                if needsPair then
-                                    detailLine=detailLine.."\nRequires a new main-hand and off-hand combination."
-                                end
-                                if detail then detailLine=detailLine.."\nRelevant stat  •  "..detail end
-                                detailLine=detailLine.."\nPartial item stats. Verify with the game tooltip.\nClick to track. Right-click for dungeon drops."
-                                local short=ranked==true and "Target" or ranked and "Alternate" or detail or "Review"
-                                if soon then short="Lv "..req.."  •  "..short end
-                                local source=d.name.."  •  "..b.name
-                                if needsPair then source=source.."  •  Check both hands" end
-                                append(ctx,v,x,source,short,priority,detailLine,d)
-                                seen[v.id]=true
-                            end
+        local d=region.d
+        for _,b in ipairs(d.bosses) do
+            for _,v in ipairs(b.items) do
+                if not seen[v.id] then
+                    local meta=catalog(v.id)
+                    local itemLevel=v.level or meta and meta.level
+                    local req=itemLevel and math.max(d.min,itemLevel)
+                    if req and req<=ceiling and (not soon or req>level) then
+                        local slot,two,uncertain=canUse(ctx,v,meta,req)
+                        if slot then
+                            local note="Requires level "..itemLevel..". Dungeon route "..d.min.."–"..d.max.."."
+                            local rank=region.rank+.1*req-(b.extra and 12 or 0)
+                            local target=ctx.m.targets[v.id]
+                            local entry={meta=meta,extra=note,level=req,dungeon=d,future=soon,unknown=uncertain,
+                                value=target==true and "Target" or target and "Alternate" or nil}
+                            local visible=choose(ctx,v,slot,two,"Dungeon",d.name.."  •  "..b.name,rank,entry)
+                            if visible then seen[v.id]=true end
                         end
                     end
                 end
             end
+        end
     end
+end
+local function sourceRows(ctx)
+    if ctx.filter=="Dungeon" or ctx.filter=="Owned" then return end
+    local fn=ns.SourceItems or ns.CatalogItems
+    if not fn then return end
+    local seen={}
+    for _,v in ipairs(fn(ctx.c,ctx.level,ctx.slot,ctx.filter) or {}) do
+        if v.id and v.source and wanted(ctx,v.source) and v.source~="Dungeon" and v.source~="Owned" then
+            local req=number(v.level)
+            if req and req<=ctx.level and (v.source~="Raid" or ctx.level>=60) then
+                local meta
+                if not v.classID or not v.stats or not v.slot or v.unique==nil then meta=catalog(v.id) end
+                local slot,two,uncertain=canUse(ctx,v,meta,req)
+                if slot then
+                    local bucket=seen[v.source]
+                    if not bucket then bucket={};seen[v.source]=bucket end
+                    local key=(v.random and (v.key or v.link)) or (v.questID and v.id.."@"..v.questID) or v.id
+                    local prev=bucket[key]
+                    if not prev or (v.price and (not prev.price or v.price<prev.price)) then
+                        local where=v.where or v.source
+                        local extra=v.extra or ""
+                        if number(v.cost) and not extra:find("Real",1,true) then extra=extra.."\nCost  •  "..v.cost.." Reals" end
+                        if v.profession and not where:find(v.profession,1,true) then extra=extra.."\n"..v.profession end
+                        if v.binds=="pickup" then extra=extra.."\nBinds when picked up." end
+                        local opts={meta=meta,price=number(v.price),extra=extra,level=req,unknown=uncertain}
+                        local a=G.sources()[v.id]
+                        if a then opts.dungeon=a.dungeon end
+                        if choose(ctx,v,slot,two,v.source,where,0,opts) then
+                            if prev then
+                                ctx.rows[prev.index]=table.remove(ctx.rows)
+                            end
+                            bucket[key]={price=v.price,index=prev and prev.index or #ctx.rows}
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+local function sourceKind(v,a,meta)
+    if a then return a.dungeon.raid and "Raid" or "Dungeon" end
+    if meta and meta.source then return meta.source end
+    local s=v.source or ""
+    if v.cost or s:find("Pix Xizzix") then return "Vendor" end
+    if s:find("Tier 1") then return "Raid" end
+    if s:find("Quest") or s:find("Tier 0.5",1,true) then return "Quest" end
+    if s:find("Tailoring") or s:find("Leatherworking") or s:find("Blacksmith") or s:find("Engineering") then return "Craft" end
+    if s:find("Exalted") then return "Reputation" end
+    return "World"
 end
 local function goals(ctx)
     for _,slot in ipairs(G.slots) do
         local r=ctx.m.slots[slot]
         local v=r.target
-        if v and r.state~="Equipped" then
+        if v and r.state~="Equipped" and (not ctx.slot or slot==ctx.slot) then
             local a=G.sources()[v.id]
-            local info=(v.source or "Selected set").."\nCompare with  •  "..G.title(r.worn)
-            if v.enchant then info=info.."\nEnchant  •  "..v.enchant end
-            if v.cost then info=info.."\nCost  •  "..v.cost.." Reals" end
-            info=info.."\nClick to track."..(a and " Right-click for dungeon drops." or "")
-            append(ctx,v,slot,G.source(v),r.state,(r.owned and 200 or 0)+(not r.worn and 100 or 0)-slot,info,a and a.dungeon)
+            local meta=catalog(v.id)
+            local source=r.owned and "Owned" or sourceKind(v,a,meta)
+            if wanted(ctx,source) then
+                local info=v.source or "Selected set"
+                if v.enchant then info=info.."\nEnchant  •  "..v.enchant end
+                if v.cost then info=info.."\nCost  •  "..v.cost.." Reals" end
+                local priority=(r.owned and 200 or 0)+(not r.worn and 100 or 0)-slot
+                local level=meta and meta.level or a and a.item.level or 60
+                choose(ctx,v,slot,v.twoHand or (meta and meta.twoHand),source,G.source(v),priority,{meta=meta,level=level,
+                    extra=info,plan=true,value=r.state,dungeon=a and a.dungeon})
+            end
         end
     end
 end
-function ns.UpgradeRows(c,mode)
+local function orderRows(a,b)
+    if a.priority~=b.priority then return a.priority>b.priority end
+    if a.id~=b.id then return a.id<b.id end
+    if a.source~=b.source then return a.source<b.source end
+    return a.note<b.note
+end
+local function handState(ctx)
+    local main=ctx.inv.worn[16]
+    if not main then return false end
+    local _,_,_,two=classify(main,true,catalog(main.id))
+    if two then return true end
+    local t=ctx.plan.items[16]
+    return t and t.id==main.id and t.twoHand or false
+end
+function ns.UpgradeRows(c,mode,slot,source,ceiling,trace)
     local p,automatic=G.upgradeProfile(c)
-    local ctx={c=c,level=c.level or 0,plan=automatic and p or G.plan(c),inv=G.inventory(c),scores={},rows={}}
-    ctx.active=ForeverAccountBookDB and ForeverAccountBookDB.characters and ns.key and ForeverAccountBookDB.characters[ns.key]==c
+    -- Upgrade details may preview a saved profile without changing the
+    -- character's talents, current gear plan, or any other caller's ranking.
+    if trace and trace.saved then p=G.profile(c);automatic=false end
     if not p then return {},"Select a supported class and profile.","No gear profile for this class." end
-    ctx.role=p.role;ctx.w=profileWeights(c,p)
+    if not slot or slot==0 then slot=nil end
+    if source=="All" or source=="Any" or source=="Any source" or source=="" then source=nil end
+    local ctx={c=c,level=c.level or 0,plan=automatic and p or G.plan(c),inv=G.inventory(c),
+        rows={},old={},slot=slot,mode=mode,filter=source}
+    if mode==5 and ceiling and ceiling>ctx.level then ctx.level=math.min(60,ceiling);ctx.project=true end
+    ctx.active=not ctx.project and ForeverAccountBookDB and ForeverAccountBookDB.characters and ns.key and ForeverAccountBookDB.characters[ns.key]==c
+    ctx.w,ctx.role=style(c,p,true)
+    if trace then
+        ctx.explain=true
+        trace.profile=p;trace.automatic=automatic;trace.weights=ctx.w;trace.role=ctx.role
+        if trace.saved and not c.bookSet then ctx.plan=p end
+    end
+    ctx.caster=ctx.role=="Caster" or ctx.role=="Healer"
     ctx.two=handState(ctx)
     ctx.m=G.compare(c,ctx.plan)
     local note,empty=(automatic and p.name or ("Plan only  •  "..p.name)).."   •   ",nil
@@ -1201,16 +1656,17 @@ function ns.UpgradeRows(c,mode)
         dungeonCandidates(ctx,mode==3)
         note=note.."Click to track. Right-click for drops. Check requirements."
         empty=mode==3 and (ctx.level==60 and "Level cap reached. See At 60." or "No nearby drops for the next five levels.") or "No level-matched dungeon suggestions yet."
+    elseif mode==5 then
+        now(ctx)
+        dungeonCandidates(ctx,false)
+        sourceRows(ctx)
+        note=note..(c.bookStyle or "Auto").."   •   "..#ctx.rows.." comparisons. Hover for weighted changes."
+        empty="No matching comparisons. Check your level, source and slot."
     else
         goals(ctx)
         note=ctx.plan.name.."  /  "..ctx.plan.phase.."   •   "..ctx.m.equipped.." of "..ctx.m.total.." equipped. Click to track."
         empty=ctx.m.total==0 and "Select a plan with equipment targets." or "All targets equipped."
     end
-    table.sort(ctx.rows,function(a,b)
-        if a.priority~=b.priority then return a.priority>b.priority end
-        if a.id~=b.id then return a.id<b.id end
-        return a.note<b.note
-    end)
+    table.sort(ctx.rows,orderRows)
     return ctx.rows,note,empty
 end
-

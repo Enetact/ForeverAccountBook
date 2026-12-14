@@ -64,7 +64,7 @@ local function modern()
             local sch=read(trades.GetRecipeSchematic,id,false)
             if not sch or not sch.reagentSlotSchematics then return end
             local r={name=str(v.name) or str(sch.name) or ("Recipe #"..id),icon=num(v.icon) or num(sch.icon),
-                key="s"..id,output=num(sch.outputItemID),mats={}}
+                key="s"..id,output=num(sch.outputItemID),madeMin=num(sch.quantityMin),madeMax=num(sch.quantityMax),mats={}}
             for _,s in ipairs(sch.reagentSlotSchematics) do
                 if s.required~=false then
                     local choices=s.reagents or {}
@@ -91,7 +91,8 @@ local function classic()
         if kind~="header" and kind~="subheader" then
             local n=read(GetTradeSkillNumReagents,i)
             if not num(n) then return end
-            local r={name=title,key="c"..name.."/"..title,icon=num(read(GetTradeSkillIcon,i)),
+            local low,high=read(GetTradeSkillNumMade,i)
+            local r={name=title,key="c"..name.."/"..title,icon=num(read(GetTradeSkillIcon,i)),madeMin=num(low),madeMax=num(high),
                 output=fromLink(read(GetTradeSkillItemLink,i)),mats={}}
             for j=1,n do
                 local label,icon,qty=read(GetTradeSkillReagentInfo,i,j)
@@ -248,6 +249,10 @@ local function flush()
             if ok and done then changed=true end
         end
     end
+    if changed and ns.Journey then
+        ns.Trap("Trade reminders",ns.Journey.trade,c)
+        ns.Journey.flush()
+    end
     if changed and ns.Changed then ns.Changed() end
 end
 local modes={
@@ -315,6 +320,9 @@ local function change(t,key)
         local qty=(t.plan[key] or 0)+(mouse=="RightButton" and -n or n)
         t.plan[key]=qty>0 and math.min(999,qty) or nil
     end
+end
+function ns.AdjustCraftPlan(c,key,button)
+    if c.trade and key then change(c.trade,key)(button) end
 end
 local function crafts(c,db,t,mode)
     local rows,needs={},{}
@@ -393,7 +401,7 @@ local function commerce(t,mode)
                 kind="Inbox #"..i,value=#items.." stacks",icon=r.items[1] and r.items[1].icon}
         else
             local price=(r.buyout and r.buyout>0) and r.buyout or r.bid
-            rows[#rows+1]={name=itemName(r).." ×"..r.count,kind=r.sold and "Sold" or "Listed",
+            rows[#rows+1]={name=itemName(r).." ×"..r.count,kind=r.sold and "Sold" or (r.expires and r.expires<=(read(GetServerTime) or read(time) or 0)) and "Refresh" or "Listed",
                 note="Bid "..gold(r.bid).."  •  Buyout "..gold(r.buyout)..expires,
                 value=gold(price),link=r.link,keywords=tostring(r.id)}
         end
@@ -452,4 +460,3 @@ function ns.TradeRows(c,mode)
     if mode=="economy" then return economy(db) end
     return crafts(c,db,c.trade,mode)
 end
-

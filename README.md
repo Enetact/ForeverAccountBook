@@ -1,12 +1,27 @@
 # Forever AccountBook
 
-A self-contained WoW Forever add-on for equipment planning, dungeon loot, quest and reputation progress, crafting, shopping lists and account history. Version 1.1.1 targets the Forever 1.60.1 client. Use **Account** for recorded information and **Planner** to choose the next upgrade.
+A self-contained WoW Forever add-on for equipment planning, dungeon loot, quest and reputation progress, crafting, shopping lists and account history. Version 3.0.0 targets the Forever 1.60.1 client. Open **Account** for your journal, **Planner** for equipment, **Guide** for quest routes, gold and groups, and **More** for the slot finder, runs and reminders.
 
 ![Forever AccountBook emblem](art/Forever-AccountBook.png)
 
+## What's new in 3.0
+
+Open **Hub** at the top left of the window. Select the character whose equipment, inventory and plans you want to see. Click **Current** to return to the character you are playing.
+
+| In game | Shortcut | Try this |
+| --- | --- | --- |
+| [Activity map](docs/ActivityMap.md) | `/fabook hub` | Filter to Gear rewards. Click for directions, right-click for details or Shift-click to add a trail stop. |
+| [Upgrade details](docs/GearReasons.md) | `/fabook why` | Select an item and see which stats raise or lower its score. Check the profile and the item it replaces. |
+| [Shopping list](docs/Shopping.md) | `/fabook shop` | Review missing supplies and recent prices. Enter `2447 10` for ten extra units or `2447 0` to remove the extra request. |
+| [Run companion](docs/RunCompanion.md) | `/fabook companion` | Review recorded kills, linked quests and personal drops. Select a wing on Dungeon board to preview it. |
+| [Inbox](docs/Inbox.md) | `/fabook notices` | Click a notice to visit a related page. Choose **More** for a short pause or **Options** for quiet hours. |
+| [My home](docs/HomeLayouts.md) | `/fabook home` | Use **Layout** for Personal, Leveling, Dungeons or Economy. Try Wide for longer card text. |
+
+Your existing Home cards stay in Personal. The other three layouts have independent shortcuts. The existing `/fabook inbox` command still opens **Upgrade inbox**.
+
 ## Start in game
 
-Install the `ForeverAccountBook` folder directly under the Forever client's `Interface/AddOns` directory. Start the client and enable **Forever AccountBook** on the character selection screen. The only required files are inside that folder.
+Extract the ZIP directly into `_forever_/Interface/AddOns/` with the game closed. Check for exactly one folder level between `AddOns` and `ForeverAccountBook.toc`. The file should be `AddOns/ForeverAccountBook/ForeverAccountBook.toc`. For an update, merge the add-on folder and replace its game files. Leave `WTF` alone. Start the client and enable **Forever AccountBook** on the character selection screen. The only required files are inside that folder.
 
 1. Click the round minimap icon or type `/accountbook`. The upper-right **?** opens Help.
 2. Visit your character's personal bank and let the contents load. The Bank card displays the scan time. Scan again if you just bought a tab.
@@ -15,9 +30,116 @@ Install the `ForeverAccountBook` folder directly under the Forever client's `Int
 5. Alt-click an item to make it a goal on the selected character. In **My goals**, enter an item ID, quest ID or currency goal and press Enter. Right-click an existing goal to remove it.
 6. Open **History** for charts and a journal of changes. Drag the window's background or minimap button to reposition it. Use + and − to adjust scale. The mouse wheel changes pages.
 
+## Decide what to do next
+
+Click **What should I do next?** in the Journal or right-click **Home**. Open **Track** to see all five planning pages. Right-click the Journal entry to open Game plan.
+
+| Page | Command | Try this |
+| --- | --- | --- |
+| [Next up](docs/NextUp.md) | `/fabook nextup` | Set a goal and time budget. Shift-click an activity to prioritize it or right-click to snooze it. |
+| [Dungeon board](docs/DungeonPrep.md) | `/fabook dungeons` | Compare quest counts and potential drops. Right-click a wing to shortlist it. Click for its checklist. |
+| [Leveling path](docs/LevelRoad.md) | `/fabook levelingpath` | Click a range for quest leads or right-click for dungeons. Check saved milestones in Goals. |
+| [Farm analysis](docs/FarmReview.md) | `/fabook farmstats` | Compare recorded farm trials by wallet change, XP, share of positive runs or the net change of an item. |
+| [Bag atlas](docs/BagAtlas.md) | `/fabook bagatlas` | Select a stack, then choose Owners to inspect copies across characters. Right-click stacks to watch them. |
+
+An older scan may have item positions without container sizes. Log in to refresh bags and open the personal bank on that character to refresh bank positions. Empty cells appear only when a complete layout is available.
+
+## Track your next goal
+
+Click **Track** at the top of the window. Right-click it to open your trails. These pages also support Quick jump, search, Home and the normal Back button.
+
+| Goal | Where to start | What to look for |
+| --- | --- | --- |
+| Find a gear reward | [Quest paths](docs/QuestPaths.md) · `/fabook questpaths` | Select **Target list → Gear gains** or **Access**. Pick a target to see the path and rewards. Right-click a target to save it. Check branches against the live quest log. |
+| Plan a route | [Trails](docs/Trails.md) · `/fabook trails River run` | Use `/fabook trailadd here Bridge` or add a saved location. Click a stop to set the compass and advance manually with `/fabook nextstop`. |
+| Time dungeon runs | [Run splits](docs/Splits.md) · `/fabook splits` | Compare boss times with an earlier visit. Right-click a split to set a goal. The timer starts disabled. |
+| Prepare gear | [Enhancements](docs/Enhancements.md) · `/fabook enhance` | Review worn or draft equipment. Click a slot for options. Shopping combines supplies and marks unknown costs. |
+| Budget for a purchase | [Gold ledger](docs/Cashflow.md) · `/fabook ledger` | Change the period, hover a bar to check incoming and outgoing gold, then set a reserve in Options. The ledger tracks wallet differences and cannot establish exact sale profit. |
+
+## Jump to a tool
+
+Right-click **Search**, choose **Quick jump** in Kit, or type `/fabgo`. Try `/fabgo calendar timers`, `/fabgo bank` or `/fabgo @` followed by part of a character name. Right-click a destination to pin it for that character. WoW's key bindings menu has three optional AccountBook actions with no keys assigned by default.
+
+- [Slot board](docs/Field.md) compares every equipment position. Watch any slot, choose your level range and filter out unwanted sources or expensive auction listings.
+- [Reward choices](docs/RewardChoices.md) records observed quest offers. Enable the small comparison panel during turn-ins if you like.
+- [Calendar](docs/Deadlines.md) combines manual timers, observed recipe cooldowns, instance resets and important mail and auction deadlines across characters.
+- [Bag review](docs/BagReview.md) estimates stack savings and helps you verify low-value items. Mark items to keep through the item menu.
+
+## Use the field kit
+
+Open **Kit** or type `/fabook kit`. Click **Modules** to choose up to six readouts. Right-click **Kit** or type `/fabook bar` to show or hide the strip for the current player. Both map overlays and the field bar start hidden. See the [field kit guide](docs/Kit.md) for the controls and first-run checks.
+
+- **Upgrade inbox** groups scored gear from bags, the bank and later levels. Open a comparison and right-click its first row to simulate wearing the item in [Loadout lab](docs/Loadouts.md).
+- [Map layers](docs/MapPins.md) can show markers on the native world map and minimap. [Skill route](docs/SkillRoute.md) budgets a profession target from your learned recipes.
+- **Wealth** compares saved balances and trade goods on your characters. **Milestones** tracks the first observation of 47 personal thresholds.
+
+## Pick something to do
+
+Click **Focus** at the top of the book or type `/fabook focus 30`. Choose a planning window and open a suggestion. Right-click to save the page to your agenda. Starting a timer is optional. The adjustment buttons on the left change the next budget. The **Check** and **Scan current** buttons are together at the bottom of the sidebar.
+
+- [Quick plan and Time budget](docs/Focus.md) suggest activities and measure XP, turn-ins, wallet and Reals changes during active timer segments.
+- [Quest circuit](docs/Circuits.md) places numbered stops on the zone map. [Dungeon hunts](docs/Hunts.md) groups unmet gear targets, past attempts and access checks.
+- [Compare gear](docs/Focus.md#compare-gear) puts candidates side by side. Inspect individual stats, change slots and save pairs.
+- [Alt supplies](docs/Transfers.md) locates spare stacks after allowing for packing lists and crafting plans. [Farm results](docs/Focus.md#farm-results) separates recorded wallet changes from unsold items.
+
+## Home and Explore
+
+Open **Home** or type `/fabook home`. Right-click cards to arrange them. Shift-click the **+** beside a page title to pin or remove it. The [Explore walkthrough](docs/Explore.md) covers all ten pages, shortcuts and client checks.
+
+- Use **Gear timeline** to see level gates and estimated gains by slot. **Compare alts** puts two saved characters side by side.
+- Choose **Quest steps** to follow the selected quest, see individual objectives and inspect its chain. Leave yourself a location, quest, item or dungeon reminder in **Field notes**.
+- Explore [dungeon maps](docs/DungeonMaps.md) and follow your gear goals to boss loot. Open the [boss journal and loot history](docs/Encounters.md) to review observed fights and receipts.
+- Compare [training costs](docs/Training.md) with spare reagents, the current budget and observed market prices. **Recipe study** breaks down a single craft or a batch.
+
+## Choose your next activity
+
+Click **Play** or use `/fabook play`. **Game plan** shows six clickable cards for the selected character. See the [Play walkthrough](docs/Play.md) for all 12 pages and shortcuts.
+
+- [Upgrade trips](docs/Itinerary.md) groups estimated improvements by where to get them. Inspect alternatives, prerequisites and next steps before traveling.
+- Compare stacks in **Bag browser**, prepare a personal **Packing list**, and inspect your characters' [supply needs and craft routes](docs/Supplies.md).
+- Set a [faction goal](docs/Reputation.md), check observed dungeon efficiency in **Run rankings** and compare changes under **Session report**.
+- Right-click a card to save its page to **My agenda** or type `/fabook todo Check my bank` to add a reminder.
+
+## Explore Tools
+
+Click **Start** in the Journal or use `/fabook start` for a walkthrough. Search for a feature, quest or item from the sidebar. Choose a color theme under **Tools → Appearance**. See the [Tools guide](docs/Tools.md) for shortcuts and data limits.
+
+- Review your characters under **Today** and check session XP and time to level under **Leveling**.
+- Open **Quest tracker** and Shift-click a quest to pin it. Toggle the optional floating display with `/fabook hud`.
+- Open [Dungeon prep](docs/Expeditions.md) before a run and **Run review** afterward.
+- Use [Gathering and Skill paths](docs/Fieldwork.md) for personal spots, local circuits and profession planning.
+- Inspect listings in game, then open [Market history and Craft margins](docs/Market.md) to compare observed prices.
+
+## Pick a quest and get directions
+
+1. Open **Guide → Quest guide**. Try **Gear quests** for rewards that improve your active build, **Near me** for your zone or **Access** for entry chains. The complete [reference](docs/QuestData.md) is under **Quest library**. Search by name, giver, zone or quest ID.
+2. Click a quest. Read **Steps**, open **Chain** to check earlier stages, and inspect **Rewards** before traveling. Click **Follow** for the next mapped step. **Directions** also lets you choose a fixed location. Classic hints are labeled. If the client supplies no valid position, check the live objectives.
+3. Open **Route builder** to preview up to six nearby stops. Select **Add route** to append them to this character's queue. Right-click any quest in the guide to toggle it manually. Choose **My route → Next stop**, then **Follow**. Shift-click a queued step to move it to the front.
+4. Use **Zone map** to inspect the area. Left-click a numbered marker for quest details or right-click for directions. Right-click the background for a custom destination. A number with a plus sign groups close stops. Select the individual stop in the right-hand list.
+5. Drag the floating compass to move it and click it to reopen the guide. **Navigation → Options** controls size, visibility and a persistent coordinate readout. If the game cannot report map or facing data, follow the zone and coordinate text manually. Combat hides the compass.
+
+### Gold and groups
+
+- **Gold farms** shows suggested activities based on level, faction, known skills, area and measured history. Open a route, hover for details, then run a timed trial. See [how trial earnings are calculated](docs/Farming.md).
+- **People** shows WoW friends, party and raid members, recent teammates and local favorites. Recent history starts disabled. See [privacy and retention](docs/Social.md).
+- **Group finder** opens the game's group browser on a click when available. Search there and return to **Listings** to inspect exposed results. You choose whom to contact and whether to apply in the game.
+
+See the [navigation and quest guide](docs/Guide.md) for how suggestions are chosen, how data gaps are handled and how to test the interface.
+
 ## Find upgrades
 
-The green **Find upgrades** button follows the largest committed talent tree in your active group. See **Statistics** for the three tree totals. The manual choice under **Planner → BiS plans** stays available for a different role. A tied split, no points or unavailable data produces a clearly labeled plan-only estimate. It starts with eligible items in your bags and last recorded personal bank. If there are no suggestions there, it opens dungeon candidates, then the next five levels or your level-60 plan.
+1. Click **Find upgrades** or type `/fabook finder`. **Best by slot** gives a short list. **Gear** explores individual results. The four cards control slot, source, visibility and sorting. Use **Reset** to clear this character's filters.
+2. Click an item to compare it with your equipment. Right-click it for actions including favorites and goals. Click **Go back** to return to the list. Shift-click an equipment slot on the paper doll to jump to its alternatives.
+3. Choose **Enchants** to review recommendations for the equipped item in that slot. The choices depend on level, build and item type. Check formula and item requirements in the game.
+4. Visit merchants and open your professions. At the auction house, search for equipment and inspect results. **Sources** shows what the add-on has seen. Auction observations expire within 30 minutes. It never initiates an auction search or purchase.
+
+Recommendations follow the largest committed tree in the active talent group. See **Statistics** for tree totals. A tie, no invested points or unavailable data falls back to a labeled plan estimate. **More → Scoring → Profile** lets the equipment plan follow the active build too. Selecting a manual BiS plan or custom set suspends automatic equipment planning. Customize stat weights separately for each character.
+
+The [equipment and enchant guide](docs/Catalog.md) explains the reference data. Read [gear sources](docs/Sources.md) for how to refresh observations and [comparison rules](docs/Upgrades.md) for scoring. A positive score estimates a gain in weighted stats. Inspect the tooltip for actual effects and restrictions.
+
+## Quick picks
+
+`/fabook upgrades` first looks for eligible items in your bags and last recorded personal bank. If there are no suggestions there, it opens dungeon candidates, then the next five levels or the level-60 plan.
 
 - **Now** shows owned items to compare. Your personal bank contributes after you open it.
 - **Dungeons** prioritizes the current instance, then the local area. The atlas also marks bosses with candidates and the relevant loot.
@@ -52,6 +174,20 @@ Both `/accountbook` and `/fabook` support these commands.
 | --- | --- |
 | `/fabook` | Open or close the window |
 | `/fabook help` | Read the quick start |
+| `/fabook guide` | Open personalized quest suggestions |
+| `/fabook nearby` and `/fabook questgear` | Review local leads and estimated equipment improvements |
+| `/fabook quest 5944` or `/fabook quest Fordring` | View a quest by ID or search by text |
+| `/fabook attune` | Inspect known key and access chains |
+| `/fabook zones` | See level bands, upcoming zones and progress |
+| `/fabook loop` | Preview a short local route |
+| `/fabook itinerary` and `/fabook nextstop` | Review the queue and open the next step |
+| `/fabook map` and `/fabook nav` | Open the zone map and compass controls |
+| `/fabook way 42.5 61.8 Fishing spot` | Follow coordinates on the current map. Optionally put a map ID first |
+| `/fabook here Camp`, `/fabook places` and `/fabook clear` | Save a spot, view places or stop the local arrow |
+| `/fabook gold`, `/fabook farmlog`, `/fabook goldrank` | Choose a farm, time it and compare results |
+| `/fabook friends`, `/fabook party`, `/fabook recent` | Inspect WoW friends, current group or opt-in group history |
+| `/fabook lfg`, `/fabook listings`, `/fabook groupplan` | Open group tools, listings or role planning |
+| `/fabook privacy` | Enable, disable or erase local social history |
 | `/fabook alts` | Browse saved characters and their total known gold |
 | `/fabook find silk` | Search all characters' bags. Select Bank or Worn to search that area |
 | `/fabook goal 4306 20` | Track 20 of item 4306 for the selected character |
@@ -66,6 +202,17 @@ Both `/accountbook` and `/fabook` support these commands.
 | `/fabook atlas` | Browse the dungeon and raid catalogue |
 | `/fabook loot 22403` | Find a drop by ID or searchable text |
 | `/fabook upgrades` | Open the first available upgrade category |
+| `/fabook slot feet` | Compare replacements for a slot by name or number |
+| `/fabook enchants chest` | Review enhancements for your current chest piece |
+| `/fabook next` | Review top comparisons, nearby dungeons and ready quests |
+| `/fabook weights` | Change stat weights or scoring style |
+| `/fabook favorites` | Revisit items, characters and saved pages |
+| `/fabook everywhere silk` | Search all recorded bags, personal banks and worn gear |
+| `/fabook sources` | Inspect recent observations from quests, recipes and auctions |
+| `/fabook run` and `/fabook runs` | See dungeon targets, visit history, experience and recorded loot |
+| `/fabook tracker` | Toggle the floating dungeon companion |
+| `/fabook reals` | Check the wishlist and recorded Reals prices |
+| `/fabook alerts` and `/fabook prefs` | Review reminders or adjust display, filters and notifications |
 | `/fabook check` | Outside combat, render the pages and filters and open **Settings → Checks** |
 | `/faberrors` | Print add-on errors caught since login or reload in the local chat frame |
 | `/fabook farm` | See which sources offer upgrades |
@@ -86,13 +233,12 @@ Direct page shortcuts include `bags`, `bank`, `gear`, `money`, `quests`, `keys`,
 
 ## Data and compatibility
 
-Version 1.1.1 targets Forever 1.60.1, interface 16001. Navigation and common controls support English, German, Spanish, French and Brazilian Portuguese. Some instructions, plan names and data descriptions remain in English. The add-on uses game-localized names when the APIs provide them. The game persists `ForeverAccountBookDB` as account-wide SavedVariables on logout or UI reload. Each character is keyed by its game GUID. Different WoW accounts and installations maintain independent records. No external service or helper is needed. No data is transmitted. Avoid sharing SavedVariables files publicly.
+Version 3.0.0 targets Forever 1.60.1, interface 16001. Navigation and common controls support English, German, Spanish, French and Brazilian Portuguese. Some instructions, plan names and data descriptions remain in English. The add-on uses game-localized names when the APIs provide them. The game persists `ForeverAccountBookDB` as account-wide SavedVariables on logout or UI reload. Each character is keyed by its game GUID. Different WoW accounts and installations maintain independent records. No external service or helper is needed. No data is transmitted. Avoid sharing SavedVariables files publicly.
 
 The add-on favors last observed values when data is unavailable. It waits until combat ends to collect again. Unavailable values, unvisited banks and characters that have never logged in cannot be reconstructed. Some fields vary by client build and unlocks. If the window is off-screen, run `/fabook reset`.
 
 ## Development
 
-The complete runtime is the `ForeverAccountBook/` directory. Developer tests use Python 3.10+ with `lupa==2.8` and its Lua 5.1 runtime. Run `python tools/check.py` for the simulated client checks. Run `python tools/package.py` to create a versioned CurseForge ZIP and SHA-256 in `dist`. Packaging uses only the Python standard library. The ZIP contains one folder with the matching TOC, Lua source and original icon.
+The complete runtime is the `ForeverAccountBook/` directory. Developer tests use Python 3.10+ with `lupa==2.8` and its Lua 5.1 runtime. Run `python tools/check.py` for the simulated client checks. Run `python tools/check_levels.py` for the full level and faction matrix. Run `python tools/package.py` to create a versioned CurseForge ZIP and SHA-256 in `dist`. Packaging uses only the Python standard library. The ZIP contains one folder with the matching TOC, Lua source and original icon.
 
 See the [release notes and manual checks](docs/Release.md) and [proposed CurseForge listing](docs/CurseForge.md). All release checks run against simulated interfaces and the current static catalogue. In-client acceptance is pending.
-

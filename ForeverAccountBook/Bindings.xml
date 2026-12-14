@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="FABOOK_JUMP" header="FOREVERACCOUNTBOOK">ForeverAccountBookBinding("JUMP")</Binding>
+    <Binding name="FABOOK_BOARD" header="FOREVERACCOUNTBOOK">ForeverAccountBookBinding("BOARD")</Binding>
+    <Binding name="FABOOK_BOOK" header="FOREVERACCOUNTBOOK">ForeverAccountBookBinding("BOOK")</Binding>
+</Bindings>

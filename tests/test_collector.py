@@ -107,15 +107,17 @@ assert(c.lockouts[1].reset==now+7200 and c.lockouts[1].progress==3 and c.lockout
 send("BANKFRAME_OPENED")
 flush()
 assert(c.bankAt==now and c.bankTotal==12 and c.bankFree==10 and #c.bank==2 and c.access[1].detail=="Scanned")
-local bank=c.bank
+assert(#c.bagLayout==2 and c.bagLayout[1].size==4 and c.bagLayout[2].keyring and c.bagLayout[2].used==1)
+assert(#c.bankLayout==2 and c.bankLayout[1].id==6 and c.bankLayout[2].size==8)
+local bank,layout=c.bank,c.bankLayout
 now=now+1
 incomplete=true
 ns.Capture()
-assert(c.bank==bank)
+assert(c.bank==bank and c.bankLayout==layout)
 incomplete=false
 secret=true
 ns.Capture()
-assert(c.bank==bank)
+assert(c.bank==bank and c.bankLayout==layout)
 secret=false
 hidden=true
 ns.Capture()

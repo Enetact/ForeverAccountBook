@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Forever AccountBook
-## Notes: Account journal, equipment planner, loot atlas, crafting lists and raid preparation for WoW Forever.
+## Notes: Compare upgrades, map quests, plan supplies and track dungeon visits, gold and inventory across your characters.
 ## Author: Forever AccountBook contributors
-## Version: 1.1.1
+## Version: 3.0.0
 ## IconTexture: Interface\AddOns\ForeverAccountBook\Mark
 ## SavedVariables: ForeverAccountBookDB
 ## DefaultState: enabled
@@ -17,8 +17,77 @@ History.lua
 Gear.lua
 Collector.lua
 Trade.lua
+Catalog.lua
+Enchants.lua
+Sources.lua
 Upgrades.lua
 Planner.lua
+Journey.lua
+Insights.lua
+QuestData.lua
+Navigation.lua
+Farming.lua
+Social.lua
+Guide.lua
+GuidePages.lua
+Activity.lua
+QuestTracker.lua
+Market.lua
+Expeditions.lua
+Fieldwork.lua
+Itinerary.lua
+Supplies.lua
+Renown.lua
+Pack.lua
+Encounters.lua
+Training.lua
+MapData.lua
+DungeonMaps.lua
+Explore.lua
+ExploreViews.lua
+Play.lua
+PlayViews.lua
+Toolkit.lua
+ZoneMap.lua
+Workbench.lua
 PaperDoll.lua
+Hunts.lua
+Transfers.lua
+Circuits.lua
+GearCompare.lua
+Focus.lua
+FocusViews.lua
+MapPins.lua
+Loadouts.lua
+SkillRoute.lua
+Progress.lua
+FieldBar.lua
+Kit.lua
+KitViews.lua
+RewardChoices.lua
+Deadlines.lua
+BagReview.lua
+SlotBoard.lua
+QuickJump.lua
+FieldViews.lua
+Splits.lua
+Enhancements.lua
+Cashflow.lua
+QuestPaths.lua
+Trails.lua
+DungeonPrep.lua
+LevelRoad.lua
+FarmReview.lua
+BagAtlas.lua
+NextUp.lua
+Inbox.lua
+ActivityMap.lua
+GearReasons.lua
+Shopping.lua
+RunCompanion.lua
+Hub.lua
+Track.lua
+PlanViews.lua
+HubViews.lua
+TrackViews.lua
 Dashboard.lua
-
