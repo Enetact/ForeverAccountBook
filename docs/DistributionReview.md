@@ -2,6 +2,10 @@
 
 Reviewed December 13, 2026 against version 3.0.0 for WoW Forever build 1.60.1.71346. The [MIT license](../LICENSE) covers original code. The [credits](../THIRD_PARTY_NOTICES.md) identify third-party material. The 3.1.0 decision is recorded below. A citation alone cannot establish whether a database was copied or independently checked.
 
+## 3.4.0 package review
+
+Party Night and Raid Social add original Lua, short quiz questions, game rules and geometric silhouettes. Item questions use the existing atlas. No third-party gameplay tables, bundled client art, libraries or player records were added. The licensing and notices from 3.3.0 remain in the package. The optional group protocol uses WoW's built-in addon messages.
+
 ## 3.3.0 package review
 
 Raid Night adds original Lua code and player-entered notes. The loot, gear, quest, map, enchant and gathering data are unchanged from 3.2.0. The package uses the installed client's textures and the existing emblem. No additional database, art files, libraries or account records are included. The license, notices and existing data review remain applicable.

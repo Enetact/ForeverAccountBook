@@ -38,7 +38,7 @@ Open **Watch** to inspect changed slots. Click a row to accept its new baseline.
 
 ## Client checks
 
-1. Confirm version 3.3.0 at login. Run `/fabook check` outside combat and inspect `/faberrors`. Expect 473 dashboard combinations.
+1. Confirm version 3.4.0 at login. Run `/fabook check` outside combat and inspect `/faberrors`. Expect 473 dashboard combinations.
 2. Try searching for a filter and an alt, then pin a result and reopen the book. Test an optional key binding, combat suspension and a UI reload.
 3. Verify a ring, trinket and weapon against the game tooltip and inventory. Test a newly spent talent point and a future level. Compare a watched position after changing your filters.
 4. Use a real quest turn-in to verify [Reward choices](RewardChoices.md) and the optional panel. Choose the reward yourself in WoW. Confirm the panel closes with the dialog.

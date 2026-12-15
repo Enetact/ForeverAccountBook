@@ -19,7 +19,7 @@ local function valid(f)
 end
 local function setCommand(f,key)
     f.cmd=key
-    f.choice.cap:SetText(hints[key])
+    f.choice.cap:SetText(key=="start" and R.party(f.owner) and "Dungeon name" or hints[key])
     f.placeholder:SetText(key=="supply" and "Example: 17028 12 2" or key=="plan" and "Example: 48 Hyjal" or
         key=="bingo" and "Example: GUILD-42" or key=="item" and "Example: 278210" or "Enter a private note")
 end
@@ -75,7 +75,7 @@ local function create()
     u.box(f,0,0,W,H,navy);u.box(f,0,0,174,H,sea);u.box(f,0,0,W,3,gold)
     u.icon(f,11,14,35,"Interface\\AddOns\\ForeverAccountBook\\Mark")
     u.label(f,53,9,119,21,12,gold,"AccountBook")
-    u.label(f,53,29,118,23,16,ink,"Raid Night")
+    f.heading=u.label(f,53,29,118,23,16,ink,"Raid Night")
     f.nav={}
     for i,name in ipairs(R.tabs) do
         local b=u.button(f,8,61+31*(i-1),158,29,"",function() if valid(f) then R.go(f.owner,i) end end)
@@ -86,7 +86,10 @@ local function create()
     end
     f.back=u.button(f,8,595,158,31,"Run companion",function() ns.VisitCharacter(ns.key,115,4) end)
     f.zone=u.label(f,191,9,412,29,20,ink)
-    f.state=u.label(f,191,38,575,21,12,dim)
+    f.state=u.label(f,191,38,421,21,12,dim)
+    if ns.RaidSocial then
+        f.social=u.button(f,617,14,142,31,"Raid Social",function() ns.RaidSocial.open() end)
+    end
     f.sync=u.button(f,767,14,74,31,"Refresh",function()
         if not valid(f) then return end
         R.observe(f.owner);R.scanGroup(f.owner);R.message=nil;R.changed()
@@ -180,9 +183,12 @@ local function banner(f,c,n,rows)
     local archive=m==10 and R.archiveView(c)
     n=archive or n
     local live=n and R.linked(c,n)
-    local seats=m==2 and live and R.seats(c)
+    local seats=m==2 and R.seats(c)
     local left=n and R.allowance(n)
-    f.zone:SetText(n and n.zone or "Plan a raid night")
+    local title=R.title(c)
+    f.heading:SetText(title)
+    if f.social then f.social.cap:SetText(R.party(c) and "Party Social" or "Raid Social") end
+    f.zone:SetText(n and n.zone or R.party(c) and "Plan a party night" or "Plan a raid night")
     f.state:SetText((c.name or "Current character").."   /   "..(archive and "Archived postcard" or live and "Linked visit" or n and "Private notebook" or "No active night")..
         (n and n.partial and "   /   Partial" or ""))
     local card=m==12 and n and R.bingo(n)
@@ -194,11 +200,15 @@ local function banner(f,c,n,rows)
     if m==10 or m==11 then f.landscape=f.landscape or mountain(f);f.landscape:Show()
     elseif f.landscape then f.landscape:Hide() end
     u.visible(f.stat,not seats);u.visible(f.info,not seats)
-    f.stat:SetText(card and card.lines.." lines" or n and (R.winCount(n).." wins recorded"..(left and "    /    "..left.." left" or "")) or "Raid Night")
+    f.stat:SetText(card and card.lines.." lines" or n and (R.winCount(n).." wins recorded"..(left and "    /    "..left.." left" or "")) or title)
     f.info:SetText(card and card.marked.." of 8 marked" or n and (R.openTasks(n).." open errands") or "Local history")
     for i,v in ipairs(f.seats) do
-        u.visible(v,seats)
-        if seats then
+        u.visible(v,seats and (not seats.party or i<=5))
+        if seats and seats.party and i<=5 then
+            v.top:SetText(i==1 and "You" or i<=seats[1] and "In" or "Open")
+            v.qty:SetText(i<=seats[1] and "●" or "—")
+            u.color(v.bg,i<=seats[1] and "245755" or navy);u.paint(v.top,i<=seats[1] and mint or dim)
+        elseif seats and not seats.party then
             local me=i==seats.mine
             v.top:SetText(me and "You" or "G"..i);v.qty:SetText(me and "G"..i or (seats[i] or 0).." / 5")
             u.color(v.bg,me and "245755" or navy);u.paint(v.top,me and mint or sky)
@@ -273,6 +283,7 @@ function R.go(c,m)
     frame=frame or create()
     local f=frame
     local last=f.owner==c and f.mode or 1
+    if R.active(c) and (not f:IsShown() or f.owner~=c) then R.observe(c);R.scanGroup(c) end
     if f.owner~=c or f.night~=R.active(c) then f.edit:SetText("");R.message=nil end
     f.owner=c;f.mode=R.tabs[m] and m or last;f.page=1;R.message=nil
     if f.edit:GetText()=="" then setCommand(f,not R.active(c) and f.mode==1 and "start" or defaults[f.mode]) end
@@ -283,7 +294,10 @@ function R.install(ui,choose)
     local driver=CreateFrame("Frame")
     local function roster()
         local c=J.player()
-        if c and R.active(c) and not R.paused() then R.observe(c);R.scanGroup(c);R.changed() end
+        if c and not R.paused() then
+            if R.active(c) then R.observe(c);R.scanGroup(c);R.changed()
+            else R.refresh() end
+        end
     end
     local function update(self,dt)
         self.delay=self.delay-dt
@@ -298,7 +312,7 @@ function R.install(ui,choose)
             self:SetScript("OnUpdate",nil);R.hide()
         elseif event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then
             if frame then scale(frame) end
-        elseif R.active(J.player()) then
+        elseif R.active(J.player()) or frame and frame:IsShown() then
             self.delay=.35;self:SetScript("OnUpdate",update)
         end
     end)

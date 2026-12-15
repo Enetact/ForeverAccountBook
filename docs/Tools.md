@@ -1,4 +1,4 @@
-# Forever AccountBook 3.3.0 in game
+# Forever AccountBook 3.4.0 in game
 
 On the Journal, click **Start** or type `/fabook start`. **First steps** opens the relevant screens and marks checks that already have a record. If a bank is missing, visit it on the character who owns it. To see an alt, log in on that character once with the add-on enabled.
 

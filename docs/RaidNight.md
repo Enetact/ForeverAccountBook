@@ -2,6 +2,12 @@
 
 Type `/fabook raidnight` or choose **Run companion → Options → Raid Night**. The original `/fabook raid` shortcut still opens raid preparation. Raid Night uses the logged-in character even when you were looking at an alt. It opens on demand, hides during combat and stays closed until you open it again.
 
+## Parties and the open world in 3.4
+
+Use `/fabook party` or `/fabook raidnight` in town, outdoors or in an instance. Both open the same character journal. The group option on Tonight lets you start before the instance. Link the visit deliberately when you arrive. Entering a different dungeon never silently replaces the active notebook. Archive it from Leaving to start a different night.
+
+Use `/fabook party games` or `/fabook raidnight games` to open the games lobby. The previous roster command is now `/fabook members`. A request to open the journal during combat waits for the restrictions to end. Notes and game actions need a fresh click or command after combat.
+
 ## First night
 
 1. On **Tonight**, click the current raid to start. Right-click the live entry if you joined late. Outside the instance, choose an atlas raid or enter a custom name in the bottom bar. Starting takes a snapshot of your available bags, equipment and wallet. You can also use `/fabook raid start Hyjal Summit`.
@@ -44,7 +50,7 @@ A reload or disconnect can create a new visit. Confirm a link only if it is the 
 
 **Bingo** offers a 3×3 card. Friends entering the same code with the same addon version see the same squares. Each person marks their own. Choose a theme with RAID, GUILD, FEST, FIRST, ALT, CRAFT or DRY. Example codes include GUILD-42 and ALT-7. Changing a marked card requires confirmation.
 
-**Friends** contains private thank-you reminders, handoffs and counts based on the existing optional recent-group setting. Privacy controls remain in People. Notes you type are independent of recent-group history. AccountBook sends no messages, runs no loot automation and requires no other player to install it.
+**Friends** contains private thank-you reminders, handoffs and counts based on the existing optional recent-group setting. Privacy controls remain in People. Notes you type are independent of recent-group history. The journal stays local and works without other installations. [Raid Social](RaidSocial.md) has its own optional group messaging and privacy controls.
 
 ## Shortcuts
 

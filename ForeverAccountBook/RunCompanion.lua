@@ -290,6 +290,9 @@ local function options(c,s)
         add("Raid Night","Open your logged-in character's wishlist, journal and errands.","Raid","Open",
             function() ns.RaidNight.go(J.player()) end,133741)
     end
+    if ns.RaidSocial then
+        add("Raid Social","Games, standings, awards and pull recaps.","Optional","Open",function() ns.RaidSocial.open() end,134400)
+    end
     add("Reset HUD position","Return the companion to its starting position.","Display","Reset",function()
         c.companionX=nil;c.companionY=nil
         if R.refresh then R.refresh() end
@@ -381,7 +384,10 @@ function R.install(u)
         f.questText=u.label(f.objectives,3,2,139,30,12,sky,nil,"CENTER")
         f.itemText=u.label(f.drops,3,2,139,30,12,gold,nil,"CENTER")
         if ns.RaidNight then
-            f.raid=u.button(f,6,133,294,30,"",function() ns.RaidNight.go(J.player()) end)
+            f.raid=u.button(f,6,133,294,30,"",function()
+                local _,kind=G.read(IsInInstance)
+                ns.RaidNight.command(J.player(),"",kind=="party")
+            end)
             f.raid:Hide()
         end
         return f
@@ -404,13 +410,10 @@ function R.install(u)
         end
         hud.title:SetText(s.title)
         if hud.raid then
-            local show=kind=="raid"
-            hud:SetHeight(show and 164 or 136)
-            hud.raid:SetShown(show)
-            if show then
-                hud.raid.cap:SetText(ns.RaidNight.hud(c) or "Open Raid Night")
-                u.paint(hud.raid.cap,mint)
-            end
+            hud:SetHeight(164)
+            hud.raid:Show()
+            hud.raid.cap:SetText(ns.RaidNight.hud(c) or (kind=="party" and "Open Party Night" or "Open Raid Night"))
+            u.paint(hud.raid.cap,mint)
         end
         hud.clock:SetText(S.format(s.elapsed))
         hud.count:SetText(s.unknown and (s.observed.." observed") or (s.kills.." / "..s.total.." bosses"))

@@ -18,6 +18,12 @@ Look for **Forever AccountBook** on [CurseForge](https://www.curseforge.com/wow/
 
 WoW stores the last observed records locally in `ForeverAccountBookDB`. An unvisited bank is unknown. When updating, leave the `WTF` folder intact.
 
+## Party Night and Raid Social in 3.4
+
+Open **`/fabook party`** or **`/fabook raidnight`** anywhere. Start a journal before entering a dungeon or raid. The previous group roster shortcut is now **`/fabook members`**.
+
+Try **`/fabook social`** for [group games and awards](docs/RaidSocial.md) or **`/fabook pulls`** to review your last encounter. Choose Local for a private game. Enabling discovery exchanges version and game data with your party or raid through WoW's addon messages. Ballot choices go to the host. Saving social statistics and allowing other players to remember your results are separate opt-ins.
+
 ## Raid Night in 3.3
 
 Open **Run companion → Options → Raid Night** or type `/fabook raidnight`. Start a private raid journal, compare drops against your wishlist, pack supplies, and review errands before leaving. Preserve the story behind an item or play a themed bingo card on a break. [Read the Raid Night guide](docs/RaidNight.md).

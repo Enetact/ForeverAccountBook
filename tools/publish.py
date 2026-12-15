@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 from curseforge import ADDON, PROJECT, VERSION
 from release import ROOT, check, verify_tag
@@ -82,7 +83,18 @@ def reserve(tag, version, digest):
     cli("gh", "release", "create", tag, "--repo", REPOSITORY, "--draft", "--verify-tag",
         "--title", "Forever AccountBook " + version, "--notes", marker, *options,
         filename, filename + ".sha256")
-    verify_draft(tag, version, digest)
+    # The releases list can lag a successful draft creation. Retry only the
+    # verification read. Never repeat draft creation or either upload.
+    for delay in (0, 2, 5, 10, 20):
+        if delay:
+            time.sleep(delay)
+        try:
+            verify_draft(tag, version, digest)
+        except ValueError:
+            if delay == 20:
+                raise
+        else:
+            break
     print(f"Reserved GitHub draft {tag} and attached the tested archive and checksum.")
 
 

@@ -1,6 +1,6 @@
 # Dungeon hunts
 
-Open **Dungeon hunts** with `/fabook hunts`. This is a per-character planner built from the [loot atlas](Atlas.md), saved inventory, selected gear plan, [encounter journal](Encounters.md) and dungeon prep. Switching characters changes the plan and visit evidence. The addon sends no messages and makes no movement, targeting or loot decisions.
+Open **Dungeon hunts** with `/fabook hunts`. This is a per-character planner built from the [loot atlas](Atlas.md), saved inventory, selected gear plan, [encounter journal](Encounters.md) and dungeon prep. Switching characters changes the plan and visit evidence. The hunt planner sends no messages and makes no movement, targeting or loot decisions.
 
 ## Plan one session
 
