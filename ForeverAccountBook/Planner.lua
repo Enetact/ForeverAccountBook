@@ -495,7 +495,7 @@ local function settings(mode)
         return list,"Elapsed time while the game clock is available. Samples reset on reload."
     end
     return {
-        {name="Forever AccountBook",note="WoW Forever   •   Interface 16001",value=ns.build},
+        {name="Forever AccountBook",note=ns.ClientBuild(),value=ns.build},
         {name="Local records",note="Log in on each character. Visit bank, mail, auctions and professions to update snapshots."},
         {name="Plans",note="Class, role and phase recommendations. Inspect gear before spending currency."},
         {name="Data sources",note="WoW Forever Progress, Forever Quest Log, WoW Forever Tavern, Wowhead and Blizzard."},

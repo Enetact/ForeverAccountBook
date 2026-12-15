@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 3.1.1
+
+### WoW Forever 1.60.1 build 71427
+
+- Compare upgrades with refreshed stats and restrictions for 212 equipment records, including rewards from Hyjal Summit, Barrow Deeps and Onyxia’s Lair. Draconic Infused Emblem now respects the unique-equipped limit.
+- Seven caster weapons need a tooltip check for their spell bonuses. When the game has no reliable spell stats, AccountBook withholds the caster score. Inspect the item and reopen the comparison.
+- Corrected the Silithus quest chain and Cenarion Circle reputation guide. The disabled repeatable Encrypted Twilight Texts is gone. Secret Communication, True Believers and Still Believing remain available.
+- Removed the repeated keybinding heading while keeping all three shortcuts.
+- Check **Settings → Checks** or **About** for your running WoW version, build and interface number.
+
+Keep your existing WTF folder when updating. This patch uses the same saved data and interface 16001.
+
 ## 3.1.0
 
 ### Questing on the World Map

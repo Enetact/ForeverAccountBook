@@ -6,7 +6,9 @@ from lupa.lua51 import LuaRuntime
 
 here=Path(__file__).parent
 src=here.parent/"ForeverAccountBook"
-assert [b.attrib['name'] for b in ET.parse(src/'Bindings.xml').getroot()]==['FABOOK_JUMP','FABOOK_BOARD','FABOOK_BOOK']
+bindings = ET.parse(src/'Bindings.xml').getroot()
+assert [b.attrib['name'] for b in bindings]==['FABOOK_JUMP','FABOOK_BOARD','FABOOK_BOOK']
+assert [b.get('header') for b in bindings] == ['FOREVERACCOUNTBOOK', None, None]
 ui=ast.parse((here/"test_ui.py").read_text(encoding="utf8"))
 mock=next(n.value for n in ast.walk(ui) if isinstance(n,ast.Constant) and isinstance(n.value,str) and "function emit(event," in n.value)
 lua=LuaRuntime(unpack_returned_tuples=True)

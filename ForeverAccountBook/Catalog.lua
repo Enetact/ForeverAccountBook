@@ -1,4 +1,4 @@
--- Public WoW Forever client data, build 1.60.1.71346 (December 13, 2026).
+-- WoW Forever 1.60.1.71346 base. Selected equipment corrections for build 71427, December 15, 2026.
 -- Data via https://everlookdb.com/data.html and the bundled atlas.
 -- Game content belongs to Blizzard Entertainment. Independent community add-on.
 -- See docs/Catalog.md for attribution, derivations, source rules and known limitations.
@@ -585,29 +585,29 @@ local blocks = {
 274239|60|P|H|PvP|Premier Warlord's Scaled Faceguard|65|4|133073|4|4|HEAD|Lady Palanseer||Horde|PALADIN||||B||int=8,str=12,sta=34,armor=599,critPct=1,sp=14|60
 274253|60|P|H|PvP|Premier Warlord's Lamellar Faceguard|65|4|133073|4|4|HEAD|Lady Palanseer||Horde|PALADIN||||B||int=15,sta=34,mp5=5,armor=599,sd=10,heal=29|60
 278206|60|WPHS||Raid|Dreamcaller's Visage|65|4|132101|4|3|HEAD|Hyjal Summit / Bandalar|||||||B||int=13,sta=27,mp5=8,armor=338,sd=13,heal=40|60
-278237|60|WPHRSD||Raid|Mask of Festering Madness|65|4|133693|4|2|HEAD|Hyjal Summit / Ancient of Decay|||||||B||agi=27,sta=22,armor=160,shadow_res=5,hitPct=1.2|60
-278247|60|WPHRCSMLD||Raid|Hood of Twisted Renewal|65|4|133074|4|1|HEAD|Hyjal Summit / Ancient of Decay|||||||B||int=21,spi=21,armor=81,critPct=2|60
-278258|60|WP||Raid|Greathelm of the Colossus|65|4|133069|4|4|HEAD|Hyjal Summit / Time-Lost Battalion|||||||B||str=32,armor=829,hitPct=1|60
-278280|60|WPHRCSMLD||Raid|Tempestwing Circlet|65|4|133134|4|1|HEAD|Hyjal Summit / Sylvestris Dusksong|||||||B||int=27,sta=20,armor=81,critPct=1.5,sp=9|60
-278302|60|WPHS||Raid|Crown of the Crescent Hunt|65|4|133072|4|3|HEAD|Hyjal Summit / Anara Chillwind|||||||B||int=14,agi=32,spi=13,sta=20,armor=338|60
-278313|60|WPHRSD||Raid|Cowl of Winter's Grace|65|4|133123|4|2|HEAD|Hyjal Summit / Elder Minderel|||||||B||int=21,sta=23,armor=160,frost_res=15,critPct=1,sd=8,heal=24|60
-278315|60|WP||Raid|Helm of the Unbreakable|65|4|133127|4|4|HEAD|Hyjal Summit / Elder Minderel|||||||B||str=18,sta=28,armor=599,defense=8,frost_res=10|60
-278417|60|WPHS||Raid|Helm of the Murkwatch|65|4|132266|4|3|HEAD|Hyjal Summit / Old Gloomlurker|||||||B||int=17,spi=12,sta=23,armor=338,hitPct=1,sp=23|60
-278432|60|WP||Raid|Helm of the Empty Vessel|65|4|133111|4|4|HEAD|Hyjal Summit / Gharalis the Abyssal|||||||B||int=18,agi=12,str=20,sta=22,armor=599,sp=14|60
-278450|60|WPHS||Raid|Phantomspeaker Mask|65|4|133158|4|3|HEAD|Hyjal Summit / Kathris the Haunted|||||||B||int=23,spi=21,sta=18,armor=338,sd=16,heal=49|60
-278451|60|WP||Raid|Crown of Vigilance|65|4|133121|4|4|HEAD|Hyjal Summit / Tracker Stillwind|||||||B||int=27,spi=17,sta=19,armor=599,sd=12,heal=35|60
-278524|60|WPHS||Raid|Moon Guard Warhelm|65|4|133145|4|3|HEAD|Hyjal Summit / Anara Chillwind|||||||B||sta=20,armor=338,ap=58,critPct=1.5|60
-278615|60|WPHRCSMLD||Raid|Crown of the Hollow Queen|65|4|133129|4|1|HEAD|Barrow Deeps / Chillhowl|||||||B||int=18,sta=23,armor=81,sp=29|60
+278237|60|WPHRSD||Raid|Mask of Festering Madness|65|4|133693|4|2|HEAD|Hyjal Summit / Ancient of Decay|||||||B||agi=27,sta=17,armor=160,shadow_res=5,hitPct=1.2,ap=22|60
+278247|60|WPHRCSMLD||Raid|Hood of Twisted Renewal|65|4|133074|4|1|HEAD|Hyjal Summit / Ancient of Decay|||||||B||int=22,spi=16,armor=81,critPct=2,sd=10,heal=29|60
+278258|60|WP||Raid|Greathelm of the Colossus|68|4|133069|4|4|HEAD|Hyjal Summit / Time-Lost Battalion|||||||B||str=33,armor=626,hitPct=1,sta=23|60
+278280|60|WPHRCSMLD||Raid|Tempestwing Circlet|70|4|133134|4|1|HEAD|Hyjal Summit / Sylvestris Dusksong|||||||B||int=28,sta=15,armor=87,critPct=1.5,sp=20,spi=9|60
+278302|60|WPHS||Raid|Crown of the Crescent Hunt|65|4|133072|4|3|HEAD|Hyjal Summit / Anara Chillwind|||||||B||int=14,agi=32,sta=20,armor=338,hitPct=1.3|60
+278313|60|WPHRSD||Raid|Cowl of Winter's Grace|68|4|133123|4|2|HEAD|Hyjal Summit / Elder Minderel|||||||B||int=21,sta=23,armor=167,frost_res=10,critPct=1,sd=12,heal=35|60
+278315|60|WP||Raid|Helm of the Unbreakable|68|4|133127|4|4|HEAD|Hyjal Summit / Elder Minderel|||||||B||str=18,sta=29,armor=626,defense=8,frost_res=10|60
+278417|60|WPHS||Raid|Helm of the Murkwatch|65|4|132266|4|3|HEAD|Hyjal Summit / Old Gloomlurker|||||||B||int=17,spi=10,sta=23,armor=338,hitPct=1.2,sp=23|60
+278432|60|WP||Raid|Helm of the Empty Vessel|68|4|133111|4|4|HEAD|Hyjal Summit / Gharalis the Abyssal|||||||B||int=18,str=20,sta=22,armor=626,sp=14,expertise=12|60
+278450|60|WPHS||Raid|Phantomspeaker Mask|70|4|133158|4|3|HEAD|Hyjal Summit / Kathris the Haunted|||||||B||int=24,spi=15,sta=19,armor=362,sd=12,heal=35,critPct=1|60
+278451|60|WP||Raid|Crown of Vigilance|70|4|133121|4|4|HEAD|Hyjal Summit / Tracker Stillwind|||||||B||int=30,sta=20,armor=643,sd=13,heal=40,critPct=1|60
+278524|60|WPHS||Raid|Moon Guard Warhelm|65|4|133145|4|3|HEAD|Hyjal Summit / Anara Chillwind|||||||B||sta=20,armor=338,ap=58,critPct=0.5|60
+278615|60|WPHRCSMLD||Raid|Crown of the Hollow Queen|65|4|133129|4|1|HEAD|Barrow Deeps / Chillhowl|||||||B||int=18,sta=19,armor=81,sp=29,hitPct=1|60
 278914|60|WPHS||Raid|Crystalheart Skullcap|65|4|133116|4|3|HEAD|Barrow Deeps / Amethrax|||||||B||int=24,spi=23,armor=338,sd=18,heal=55|60
-278929|60|WPHRSD||Raid|Moonmist Mask|65|4|7731376|4|2|HEAD|Barrow Deeps / Well of Sorrow|||||||B||int=19,spi=27,sta=14,armor=160,sd=10,heal=29|60
-278936|60|WPHRSD||Raid|Mask of the Dreadmother|65|4|133694|4|2|HEAD|Barrow Deeps / Khalith the Dreadspinner|||||||B||agi=14,str=19,sta=27,armor=160,defense=10|60
-278960|60|WP||Raid|Crown of the Blackmaw|65|4|133122|4|4|HEAD|Barrow Deeps / Elder Tangleclaw|||||||B||str=21,sta=23,armor=599,critPct=1,parry=1|60
+278929|60|WPHRSD||Raid|Moonmist Mask|68|4|7731376|4|2|HEAD|Barrow Deeps / Well of Sorrow|||||||B||int=28,spi=19,sta=14,armor=167,sd=10,heal=29|60
+278936|60|WPHRSD||Raid|Mask of the Dreadmother|68|4|133694|4|2|HEAD|Barrow Deeps / Khalith the Dreadspinner|||||||B||agi=14,str=19,sta=28,armor=167,defense=10|60
+278960|60|WP||Raid|Crown of the Blackmaw|65|4|133122|4|4|HEAD|Barrow Deeps / Elder Tangleclaw|||||||B||str=21,sta=23,armor=599,critPct=1|60
 279253|60|WPHRSD||Craft|Outlaw's Collar|65|4|133694|4|2|HEAD|Leatherworking 300|||||||E|Leatherworking|agi=21,sta=31,armor=160,critPct=1.5|60
 279484|60|WPHRCSMLD||Raid|Shawl of the Seventh Vision|65|4|133140|4|1|HEAD|Hyjal Summit / Ancient of Decay|||||||B||spi=15,sta=26,armor=81,hitPct=1|60
-279490|60|WP||Raid|Vanguard Greathelm|65|4|133071|4|4|HEAD|Hyjal Summit / Council of Thorns|||||||B||int=10,sta=32,armor=599,defense=7,sp=28|60
+279490|60|WP||Raid|Vanguard Greathelm|70|4|133071|4|4|HEAD|Hyjal Summit / Council of Thorns|||||||B||int=10,sta=33,armor=643,defense=7,sp=30|60
 279515|60|WPHS||Raid|Howling Peak Helm|65|4|7737717|4|3|HEAD|Hyjal Summit / Raid Trash|||||||B||int=21,agi=27,sta=19,armor=338,frost_res=10|60
-280918|60|PRC||Quest|Halo of Conviction|65|4|7699045|4|1|HEAD|The Eyes of the Spire / Mount Hyjal|||PALADIN,ROGUE,PRIEST|98974|||B||int=20,spi=14,sta=21,armor=81,nature_res=10,sd=13,heal=40|60
-280924|60|PRC||Quest|Crown of Conviction|65|4|7699045|4|1|HEAD|The Eyes of the Spire / Mount Hyjal|||PALADIN,ROGUE,PRIEST|98974|||B||int=17,sta=20,armor=81,nature_res=10,hitPct=1.2,sp=27|60
+280918|60|C||Quest|Halo of Conviction|68|4|7699045|4|1|HEAD|The Eyes of the Spire / Mount Hyjal|||PRIEST|98974|||B||int=21,spi=14,sta=22,armor=85,nature_res=10,sd=13,heal=40|60
+280924|60|C||Quest|Crown of Conviction|68|4|7699045|4|1|HEAD|The Eyes of the Spire / Mount Hyjal|||PRIEST|98974|||B||int=17,sta=21,armor=85,nature_res=10,hitPct=1.2,sp=27|60
 ]],
     [2]=[[
 277203|1|WPHRCSMLD||Quest|Scholarly Pendant|23|2|133298|4|0|NECK|Friend of the Library||||78150|||B||spi=2,sta=3|0
@@ -798,20 +798,20 @@ local blocks = {
 280009|58|WPHRCSMLD||Dungeon|Titanosaur Scale Pendant|63|3|133309|4|0|NECK|Shaper's Terrace / Titanosaur|||||||B||spi=8,sta=10,fire_res=4,nature_res=4,frost_res=4,arcane_res=4,shadow_res=4|58
 14558|59|WPHRCSMLD||Dungeon|Lady Maye's Pendant|64|4|133295|4|0|NECK|Upper Blackrock Spire / General Drakkisath|||||||E||int=19,sta=10,sp=11|59
 12048|60|WPHRCSMLD||Dungeon|Prismatic Pendant|65|2|133298|4|0|NECK|Stratholme / Baron Rivendare|||||||E|||60
-18205|60|WPHRCSMLD||Raid|Eskhandar's Collar|65|4|132501|4|0|NECK|Onyxia's Lair / Onyxia|||||||B||sta=14,critPct=1,dodge=1|60
+18205|60|WPHRCSMLD||Raid|Eskhandar's Collar|68|4|132501|4|0|NECK|Onyxia's Lair / Onyxia|||||||B||sta=12,critPct=1,ap=22|60
 18404|60|WPHRCSMLD|A|Quest|Onyxia Tooth Pendant|65|4|133296|4|0|NECK|Celebrating Good Times / Stormwind City|Prior quest #7495|Alliance||7496|||B||agi=7,sta=8,fire_res=10,hitPct=1,critPct=1|0
 18404|60|WPHRCSMLD|H|Quest|Onyxia Tooth Pendant|65|4|133296|4|0|NECK|For All To See / Orgrimmar|Prior quest #7490|Horde||7491|||B||agi=7,sta=8,fire_res=10,hitPct=1,critPct=1|0
 19426|60|WPHRCSMLD||Vendor|Orb of the Darkmoon|65|4|133303|4|0|NECK|Gelvas Grimegate|1200 Darkmoon Prize Ticket||||||B||spi=8,sta=11,sp=22|60
 19491|60|WPHRCSMLD||Vendor|Amulet of the Darkmoon|65|4|133301|4|0|NECK|Gelvas Grimegate|1200 Darkmoon Prize Ticket||||||B||agi=19,str=10,sta=10|60
 20649|60|WPHRCSMLD||Quest|Sunprism Pendant|60|2|133302|4|0|NECK|Vyral the Vile / Silithus|Prior quest #8320|||8321|||UB||agi=12,sta=7|0
-278271|60|WPHRCSMLD||Raid|Seed of Unreason|65|4|133288|4|0|NECK|Hyjal Summit / Ancient of Decay|||||||B||spi=9,ap=36,critPct=1|60
-278298|60|WPHRCSMLD||Raid|Skywarden Pendant|65|4|133309|4|0|NECK|Hyjal Summit / Sylvestris Dusksong|||||||B||agi=13,sta=10,hitPct=1|60
-278453|60|WPHRCSMLD||Raid|Whisperchain Amulet|65|4|133291|4|0|NECK|Hyjal Summit / Kathris the Haunted|||||||B||sta=10,shadow_res=13,critPct=1,sd=7,heal=20|60
-278475|60|WPHRCSMLD||Raid|Gorget of Remorse|65|4|133299|4|0|NECK|Hyjal Summit / Nythus the Dreambound|||||||B||spi=5,str=16,sta=13,hitPct=0.5|60
+278271|60|WPHRCSMLD||Raid|Seed of Unreason|65|4|133288|4|0|NECK|Hyjal Summit / Ancient of Decay|||||||B||ap=36,critPct=1,int=9|60
+278298|60|WPHRCSMLD||Raid|Skywarden Pendant|70|4|133309|4|0|NECK|Hyjal Summit / Sylvestris Dusksong|||||||B||agi=13,sta=6,hitPct=1,critPct=0.5|60
+278453|60|WPHRCSMLD||Raid|Whisperchain Amulet|70|4|133291|4|0|NECK|Hyjal Summit / Kathris the Haunted|||||||B||sta=13,shadow_res=10,critPct=1,sd=8,heal=24|60
+278475|60|WPHRCSMLD||Raid|Gorget of Remorse|72|4|133299|4|0|NECK|Hyjal Summit / Nythus the Dreambound|||||||B||spi=-5,str=17,sta=14,hitPct=0.5,expertise=11|60
 278504|60|WPHRCSMLD||Raid|Gharalis' Nightmare|75|4|136155|4|0|NECK|Hyjal Summit / Gharalis the Abyssal|||||||B|||60
 278538|60|WPHRCSMLD||Raid|Oath of Elune|65|4|133298|4|0|NECK|Hyjal Summit / Anara Chillwind|||||||B||str=8,sta=18,defense=5,dodge=1|60
-278546|60|WPHRCSMLD||Raid|Shockseed Amulet|65|4|133303|4|0|NECK|Hyjal Summit / Sylvestris Dusksong|||||||B||int=10,sta=13,critPct=1|60
-278933|60|WPHRCSMLD||Raid|Riptide Pendant|65|4|133318|4|0|NECK|Barrow Deeps / Well of Sorrow|||||||B||str=13,sta=10,frost_res=10,critPct=1|60
+278546|60|WPHRCSMLD||Raid|Shockseed Amulet|70|4|133303|4|0|NECK|Hyjal Summit / Sylvestris Dusksong|||||||B||sta=13,critPct=1,sp=15|60
+278933|60|WPHRCSMLD||Raid|Riptide Pendant|68|4|133318|4|0|NECK|Barrow Deeps / Well of Sorrow|||||||B||str=17,sta=10,frost_res=7,critPct=1|60
 ]],
     [3]=[[
 5319|15|WPHRSD||World|Bashing Pauldrons|20|1|135038|4|2|SHOULDER|Haren Swifthoof|||||||||armor=55|15
@@ -1418,7 +1418,7 @@ local blocks = {
 273890|60|D||Craft|Grovekeeper Mantle|60|4|7699585|4|2|SHOULDER|Leatherworking 300|||DRUID||||E|Leatherworking|armor=140|60
 273894|60|D||Craft|Grovekeeper Pauldrons|60|4|7699585|4|2|SHOULDER|Leatherworking 300|||DRUID||||E|Leatherworking|armor=140|60
 273898|60|D||Craft|Grovekeeper Spaulders|60|4|7699585|4|2|SHOULDER|Leatherworking 300|||DRUID||||E|Leatherworking|armor=140|60
-273902|60|H||Craft|Wildstalker's Spaulders|60|4|7699440|4|3|SHOULDER|Leatherworking 300|||HUNTER||||E|Leatherworking|armor=294|60
+273902|60|H||Craft|Wildstalker's Spaulders|60|4|7699440|4|3|SHOULDER|Leatherworking 300|||HUNTER||||E|Leatherworking|agi=22,int=6,sta=10,armor=290,nature_res=7,critPct=1|60
 273906|60|M||Craft|Manaflare Mantle|60|4|7672599|4|1|SHOULDER|Tailoring 300|||MAGE||||E|Tailoring|armor=71|60
 273910|60|P||Craft|Justice Spaulders|60|4|7699058|4|4|SHOULDER|Blacksmithing 300|||PALADIN||||E|Blacksmithing|armor=521|60
 273914|60|P||Craft|Justice Epaulets|60|4|7699058|4|4|SHOULDER|Blacksmithing 300|||PALADIN||||E|Blacksmithing|armor=521|60
@@ -1426,7 +1426,7 @@ local blocks = {
 273922|60|C||Craft|Mantle of Conviction|60|4|7699049|4|1|SHOULDER|Tailoring 300|||PRIEST||||E|Tailoring|armor=71|60
 273926|60|C||Craft|Pauldrons of Conviction|60|4|7699049|4|1|SHOULDER|Tailoring 300|||PRIEST||||E|Tailoring|armor=71|60
 273930|60|R||Craft|Grimstitch Spaulders|60|4|7583594|4|2|SHOULDER|Leatherworking 300|||ROGUE||||E|Leatherworking|armor=140|60
-273934|60|S||Craft|Spiritcaller Spaulders|60|4|7672674|4|3|SHOULDER|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=294|60
+273934|60|S||Craft|Spiritcaller Spaulders|60|4|7672674|4|3|SHOULDER|Leatherworking 300|||SHAMAN||||E|Leatherworking|str=14,int=10,sta=15,armor=290,nature_res=7,sp=12,expertise=10|60
 273938|60|S||Craft|Spiritcaller Epaulets|60|4|7672674|4|3|SHOULDER|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=294|60
 273942|60|L||Craft|Demonheart Spaulders|60|4|7583603|4|1|SHOULDER|Tailoring 300|||WARLOCK||||E|Tailoring|armor=71|60
 273946|60|W||Craft|Shoulders of Glory|60|4|7699252|4|4|SHOULDER|Blacksmithing 300|||WARRIOR||||E|Blacksmithing|armor=521|60
@@ -1437,22 +1437,22 @@ local blocks = {
 274241|60|P|H|PvP|Premier General's Scaled Pauldrons|65|4|135051|4|4|SHOULDER|Lady Palanseer||Horde|PALADIN||||B||int=8,str=12,sta=26,armor=553,sp=14|60
 274255|60|P|H|PvP|Premier General's Lamellar Pauldrons|65|4|135051|4|4|SHOULDER|Lady Palanseer||Horde|PALADIN||||B||int=12,sta=26,mp5=4,armor=553,sd=8,heal=24|60
 276540|60|S||Craft|Spiritcaller Mantle|60|4|7672674|4|3|SHOULDER|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=294|60
-278212|60|WPHRSD||Raid|Mantle of the Greatstag|65|4|135050|4|2|SHOULDER|Hyjal Summit / Bandalar|||||||B||agi=11,spi=16,sta=24,armor=148,defense=7|60
-278263|60|WPHRCSMLD||Raid|Spritewing Mantle|65|4|135036|4|1|SHOULDER|Hyjal Summit / Time-Lost Battalion|||||||B||int=14,sta=25,armor=75,critPct=1,sd=8,heal=24|60
-278297|60|WP||Raid|Thundercrest Pauldrons|65|4|135057|4|4|SHOULDER|Hyjal Summit / Sylvestris Dusksong|||||||B||agi=10,str=24,sta=16,armor=553,defense=7,hitPct=1|60
-278312|60|WPHRCSMLD||Raid|Frozen Shoulderpads|65|4|135056|4|1|SHOULDER|Hyjal Summit / Elder Minderel|||||||B||int=12,sta=17,armor=75,frost_res=15|60
-278394|60|WP||Raid|Drake Root Pauldrons|65|4|135046|4|4|SHOULDER|Hyjal Summit / Nythus the Dreambound|||||||B||agi=15,str=18,sta=15,armor=553,parry=0.8|60
-278410|60|WPHS||Raid|Spaulders of the King's Hunt|65|4|135041|4|3|SHOULDER|Hyjal Summit / Tracker Stillwind|||||||B||int=14,agi=14,spi=9,sta=18,armor=312,hitPct=1|60
-278421|60|WPHRSD||Raid|Spaulders of Lost Paths|65|4|135043|4|2|SHOULDER|Hyjal Summit / Old Gloomlurker|||||||B||agi=18,sta=16,armor=148,nature_res=8,hitPct=1,dodge=1|60
-278425|60|WP||Raid|Patient Terror Pauldrons|65|4|135053|4|4|SHOULDER|Hyjal Summit / Old Gloomlurker|||||||B||int=14,spi=16,sta=19,armor=553,sd=8,heal=24|60
-278431|60|WPHS||Raid|Pauldrons of the Hollow God|65|4|135045|4|3|SHOULDER|Hyjal Summit / Gharalis the Abyssal|||||||B||int=21,sta=15,armor=312,hitPct=1.5,sp=12|60
-278441|60|WPHRCSMLD||Raid|Dreamless Sky Epaulets|65|4|135049|4|1|SHOULDER|Hyjal Summit / Gharalis the Abyssal|||||||B||int=18,sta=13,armor=75,hitPct=1,sp=20|60
-278442|60|WPHRSD||Raid|Sunken Spaulders|65|4|135032|4|2|SHOULDER|Hyjal Summit / Gharalis the Abyssal|||||||B||spi=21,sta=15,armor=148,critPct=1,sd=8,heal=24|60
-278526|60|WP||Raid|Pauldrons of Zin-Azshari|65|4|135052|4|4|SHOULDER|Hyjal Summit / Time-Lost Battalion|||||||B||int=13,str=21,sta=13,armor=553,sp=18|60
-278607|60|WPHRSD||Raid|Auroral Epaulets|65|4|135036|4|2|SHOULDER|Barrow Deeps / Chillhowl|||||||B||int=21,armor=148,hitPct=1,sp=26|60
-278660|60|WPHRSD||Raid|Twin Fang Mantle|65|4|135038|4|2|SHOULDER|Barrow Deeps / Khalith the Dreadspinner|||||||B||int=11,agi=14,str=16,sta=18,armor=148,hitPct=0.5|60
-278942|60|WPHS||Raid|Gravesilk Mantle|65|4|133732|4|3|SHOULDER|Barrow Deeps / Khalith the Dreadspinner|||||||B||int=15,sta=20,mp5=4,armor=312,sd=11,heal=33|60
-278959|60|WPHS||Raid|Skyhowl Spaulder|65|4|135042|4|3|SHOULDER|Barrow Deeps / Elder Tangleclaw|||||||B||int=16,armor=312,sp=28|60
+278212|60|WPHRSD||Raid|Mantle of the Greatstag|65|4|135050|4|2|SHOULDER|Hyjal Summit / Bandalar|||||||B||agi=11,sta=24,armor=148,defense=11,str=11|60
+278263|60|WPHRCSMLD||Raid|Spritewing Mantle|68|4|135036|4|1|SHOULDER|Hyjal Summit / Time-Lost Battalion|||||||B||int=26,sta=11,armor=78,critPct=1,sd=10,heal=31|60
+278297|60|WP||Raid|Thundercrest Pauldrons|70|4|135057|4|4|SHOULDER|Hyjal Summit / Sylvestris Dusksong|||||||B||agi=11,str=25,sta=17,armor=594,defense=8,expertise=11|60
+278312|60|WPHRCSMLD||Raid|Frozen Shoulderpads|68|4|135056|4|1|SHOULDER|Hyjal Summit / Elder Minderel|||||||B||int=23,sta=17,armor=78,frost_res=10,frost=27|60
+278394|60|WP||Raid|Drake Root Pauldrons|72|4|135046|4|4|SHOULDER|Hyjal Summit / Nythus the Dreambound|||||||B||agi=16,str=19,sta=16,armor=610|60
+278410|60|WPHS||Raid|Spaulders of the King's Hunt|70|4|135041|4|3|SHOULDER|Hyjal Summit / Tracker Stillwind|||||||B||int=15,agi=19,sta=15,armor=335,hitPct=1.1|60
+278421|60|WPHRSD||Raid|Spaulders of Lost Paths|65|4|135043|4|2|SHOULDER|Hyjal Summit / Old Gloomlurker|||||||B||agi=18,sta=16,armor=148,nature_res=8,hitPct=1|60
+278425|60|WP||Raid|Patient Terror Pauldrons|65|4|135053|4|4|SHOULDER|Hyjal Summit / Old Gloomlurker|||||||B||int=16,sta=19,armor=553,sd=8,heal=24,critPct=1|60
+278431|60|WPHS||Raid|Pauldrons of the Hollow God|68|4|135045|4|3|SHOULDER|Hyjal Summit / Gharalis the Abyssal|||||||B||int=22,sta=10,armor=326,hitPct=1.5,sp=18|60
+278441|60|WPHRCSMLD||Raid|Dreamless Sky Epaulets|72|4|135049|4|1|SHOULDER|Hyjal Summit / Gharalis the Abyssal|||||||B||int=19,sta=11,armor=83,hitPct=1.4,sp=21|60
+278442|60|WPHRSD||Raid|Sunken Spaulders|68|4|135032|4|2|SHOULDER|Hyjal Summit / Gharalis the Abyssal|||||||B||sta=15,armor=154,critPct=1,sd=8,heal=24,int=22|60
+278526|60|WP||Raid|Pauldrons of Zin-Azshari|68|4|135052|4|4|SHOULDER|Hyjal Summit / Time-Lost Battalion|||||||B||int=13,str=17,sta=13,armor=578,sp=18,expertise=10|60
+278607|60|WPHRSD||Raid|Auroral Epaulets|65|4|135036|4|2|SHOULDER|Barrow Deeps / Chillhowl|||||||B||int=10,armor=148,hitPct=2.1,sp=26|60
+278660|60|WPHRSD||Raid|Twin Fang Mantle|68|4|135038|4|2|SHOULDER|Barrow Deeps / Khalith the Dreadspinner|||||||B||int=11,agi=14,str=19,sta=16,armor=154,hitPct=0.5|60
+278942|60|WPHS||Raid|Gravesilk Mantle|68|4|133732|4|3|SHOULDER|Barrow Deeps / Khalith the Dreadspinner|||||||B||int=15,sta=21,mp5=4,armor=326,sd=11,heal=33|60
+278959|60|WPHS||Raid|Skyhowl Spaulder|65|4|135042|4|3|SHOULDER|Barrow Deeps / Elder Tangleclaw|||||||B||int=11,armor=312,sp=28,hitPct=1|60
 279255|60|WPHS||Craft|Eternity Pauldrons|65|4|135041|4|3|SHOULDER|Leatherworking 300|||||||E|Leatherworking|spi=18,sta=21,armor=312,sd=10,heal=30|60
 ]],
     [5]=[[
@@ -2405,27 +2405,27 @@ local blocks = {
 274210|60|S|A|PvP|Premier Field Marshal's Linkmail Armor|65|4|132633|4|3|CHEST|Captain Dirgehammer||Alliance|SHAMAN||||B||int=14,sta=34,armor=416,critPct=1,sd=10,heal=31|60
 274238|60|P|H|PvP|Premier Warlord's Scaled Chestplate|65|4|132738|4|4|CHEST|Lady Palanseer||Horde|PALADIN||||B||int=12,str=15,sta=34,armor=738,critPct=1|60
 274252|60|P|H|PvP|Premier Warlord's Lamellar Chestplate|65|4|132738|4|4|CHEST|Lady Palanseer||Horde|PALADIN||||B||int=13,sta=33,mp5=5,armor=738,critPct=0.5,sd=11,heal=33|60
-278207|60|WP||Raid|Ironoak Breastplate|65|4|132746|4|4|CHEST|Hyjal Summit / Bandalar|||||||B||str=10,sta=32,armor=938,defense=11|60
-278236|60|WPHRCSMLD||Raid|Robe of Withered Boughs|65|4|132683|4|1|ROBE|Hyjal Summit / Ancient of Decay|||||||B||int=17,sta=20,armor=100,sp=30|60
-278251|60|WPHS||Raid|Blightbark Hauberk|65|4|132626|4|3|CHEST|Hyjal Summit / Ancient of Decay|||||||B||spi=21,sta=24,armor=416,sp=27|60
-278255|60|WPHRSD||Raid|Echoesworn Brigandine|65|4|132741|4|2|CHEST|Hyjal Summit / Time-Lost Battalion|||||||B||int=20,spi=18,sta=26,armor=197,sd=12,heal=37|60
-278275|60|WPHS||Raid|Cuirass of the Broken Oath|65|4|132627|4|3|CHEST|Hyjal Summit / Sylvestris Dusksong|||||||B||int=16,agi=26,sta=24,armor=416,critPct=1|60
-278296|60|WP||Raid|Aerieguard Breastplate|65|4|132749|4|4|CHEST|Hyjal Summit / Sylvestris Dusksong|||||||B||int=31,spi=17,sta=22,armor=738,sd=7,heal=22|60
+278207|60|WP||Raid|Ironoak Breastplate|65|4|132746|4|4|CHEST|Hyjal Summit / Bandalar|||||||B||str=10,sta=37,armor=938,defense=11|60
+278236|60|WPHRCSMLD||Raid|Robe of Withered Boughs|65|4|132683|4|1|ROBE|Hyjal Summit / Ancient of Decay|||||||B||int=12,sta=11,armor=100,sp=30,hitPct=2|60
+278251|60|WPHS||Raid|Blightbark Hauberk|65|4|132626|4|3|CHEST|Hyjal Summit / Ancient of Decay|||||||B||spi=14,sta=16,armor=416,sp=27,int=14,hitPct=1.6|60
+278255|60|WPHRSD||Raid|Echoesworn Brigandine|68|4|132741|4|2|CHEST|Hyjal Summit / Time-Lost Battalion|||||||B||int=27,spi=20,sta=18,armor=205,sd=12,heal=37|60
+278275|60|WPHS||Raid|Cuirass of the Broken Oath|70|4|132627|4|3|CHEST|Hyjal Summit / Sylvestris Dusksong|||||||B||int=18,agi=27,sta=21,armor=446,critPct=1.5|60
+278296|60|WP||Raid|Aerieguard Breastplate|70|4|132749|4|4|CHEST|Hyjal Summit / Sylvestris Dusksong|||||||B||int=32,spi=10,sta=18,armor=792,sd=17,heal=51|60
 278299|60|WPHRCSMLD||Raid|Robe of Veiled Stars|65|4|135021|4|1|ROBE|Hyjal Summit / Anara Chillwind|||||||B||int=13,sta=21,armor=100,sd=12,heal=37|60
-278307|60|WPHRSD||Raid|Starshaper Vestments|65|4|132655|4|2|CHEST|Hyjal Summit / Anara Chillwind|||||||B||int=31,sta=21,armor=197,critPct=1,sp=18|60
-278314|60|WPHS||Raid|Chain of the Dark Elder|65|4|132629|4|3|CHEST|Hyjal Summit / Elder Minderel|||||||B||int=17,agi=19,str=27,armor=416,sp=19|60
-278420|60|WPHRCSMLD||Raid|Robe of Unseen Whispers|65|4|132680|4|1|ROBE|Hyjal Summit / Old Gloomlurker|||||||B||int=18,spi=19,sta=23,armor=100,sd=13,heal=40|55
-278422|60|WPHS||Raid|Gloomhide Chestguard|65|4|132742|4|3|CHEST|Hyjal Summit / Old Gloomlurker|||||||B||int=15,spi=31,armor=416,critPct=1,sd=15,heal=46|60
-278429|60|WPHRSD||Raid|Dreambound Husk|65|4|132721|4|2|CHEST|Hyjal Summit / Nythus the Dreambound|||||||B||str=31,sta=25,armor=197,defense=11|60
-278449|60|WPHRSD||Raid|Tunic of the Restless|65|4|132718|4|2|CHEST|Hyjal Summit / Kathris the Haunted|||||||B||agi=30,sta=22,armor=197,shadow_res=12,hitPct=1|60
-278500|60|WP||Raid|Convergence Plate|75|4|132745|4|4|CHEST|Hyjal Summit / Anara Chillwind|||||||B||int=16,agi=12,str=26,sta=23,armor=846|60
-278509|60|WPHRSD||Raid|Vest of the Lightless Sky|65|4|132717|4|2|CHEST|Hyjal Summit / Bandalar|||||||B||agi=18,str=23,sta=23,armor=197,critPct=1|60
-278541|60|WPHRCSMLD||Raid|Vest of Unshackled Beasts|65|4|132642|4|1|CHEST|Hyjal Summit / Elder Minderel|||||||B||int=25,sta=23,armor=100,sp=18|60
-278662|60|WPHRCSMLD||Raid|Garb of Endless Gleam|65|4|132653|4|1|ROBE|Barrow Deeps / Amethrax|||||||B||spi=18,sta=26,armor=100,arcane_res=12,critPct=1,sd=10,heal=29|60
-278931|60|WPHS||Raid|Breastplate of the Drowned Moon|65|4|132633|4|3|CHEST|Barrow Deeps / Well of Sorrow|||||||B||int=23,sta=23,armor=416,critPct=0.5,sp=27|60
-278935|60|WPHRSD||Raid|Scarletfang Vest|65|4|132715|4|2|CHEST|Barrow Deeps / Khalith the Dreadspinner|||||||B||agi=33,armor=197,hitPct=2|60
+278307|60|WPHRSD||Raid|Starshaper Vestments|65|4|132655|4|2|CHEST|Hyjal Summit / Anara Chillwind|||||||B||int=21,sta=15,armor=197,critPct=1,sp=36|60
+278314|60|WPHS||Raid|Chain of the Dark Elder|68|4|132629|4|3|CHEST|Hyjal Summit / Elder Minderel|||||||B||int=17,agi=19,str=28,armor=434,sp=19|60
+278420|60|WPHRCSMLD||Raid|Robe of Unseen Whispers|65|4|132680|4|1|ROBE|Hyjal Summit / Old Gloomlurker|||||||B||int=18,spi=19,sta=18,armor=100,sd=17,heal=51|55
+278422|60|WPHS||Raid|Gloomhide Chestguard|65|4|132742|4|3|CHEST|Hyjal Summit / Old Gloomlurker|||||||B||int=21,spi=15,armor=416,critPct=1,sd=23,heal=68|60
+278429|60|WPHRSD||Raid|Dreambound Husk|72|4|132721|4|2|CHEST|Hyjal Summit / Nythus the Dreambound|||||||B||str=33,sta=21,armor=215,defense=12,agi=13|60
+278449|60|WPHRSD||Raid|Tunic of the Restless|70|4|132718|4|2|CHEST|Hyjal Summit / Kathris the Haunted|||||||B||agi=31,sta=20,armor=210,shadow_res=10,hitPct=1.3|60
+278500|60|WP||Raid|Convergence Plate|75|4|132745|4|4|CHEST|Hyjal Summit / Anara Chillwind|||||||B||int=16,str=26,sta=23,armor=846,expertise=12|60
+278509|60|WPHRSD||Raid|Vest of the Lightless Sky|65|4|132717|4|2|CHEST|Hyjal Summit / Bandalar|||||||B||agi=18,str=23,sta=15,armor=197,critPct=1.5,hitPct=1|60
+278541|60|WPHRCSMLD||Raid|Vest of Unshackled Beasts|68|4|132642|4|1|CHEST|Hyjal Summit / Elder Minderel|||||||B||int=23,sta=13,armor=105,sp=30|60
+278662|60|WPHRCSMLD||Raid|Garb of Endless Gleam|65|4|132653|4|1|ROBE|Barrow Deeps / Amethrax|||||||B||sta=26,armor=100,arcane_res=18,critPct=1,sd=10,heal=29,int=12|60
+278931|60|WPHS||Raid|Breastplate of the Drowned Moon|68|4|132633|4|3|CHEST|Barrow Deeps / Well of Sorrow|||||||B||int=23,sta=12,armor=434,critPct=1.5,sp=27|60
+278935|60|WPHRSD||Raid|Scarletfang Vest|68|4|132715|4|2|CHEST|Barrow Deeps / Khalith the Dreadspinner|||||||B||agi=38,armor=205,hitPct=2,expertise=11|60
 279266|60|WPHRCSMLD||Craft|Robes of Fiery Devastation|65|4|132658|4|1|ROBE|Tailoring 300|||||||E|Tailoring|int=24,sta=27,armor=100,fire=26|60
-279486|60|WP||Raid|Dynastic Breastplate|65|4|132748|4|4|CHEST|Hyjal Summit / Ancient of Decay|||||||B||str=24,sta=27,armor=738,critPct=1.5|60
+279486|60|WP||Raid|Dynastic Breastplate|65|4|132748|4|4|CHEST|Hyjal Summit / Ancient of Decay|||||||B||str=24,sta=21,armor=738,critPct=1.5,hitPct=1.3|60
 ]],
     [6]=[[
 1835|1|WPHRSD||Vendor|Dirty Leather Belt|5|1|132493|4|2|WAIST|Archibald Kava|||||31||||armor=19|1
@@ -3226,28 +3226,28 @@ local blocks = {
 274208|60|S|A|PvP|Premier Knight-Captain's Linkmail Waistband|65|4|132503|4|3|WAIST|Captain Dirgehammer||Alliance|SHAMAN||||B||int=12,spi=11,sta=26,armor=234,sd=7,heal=22|60
 274235|60|P|H|PvP|Premier Legionnaire's Scaled Belt|65|4|132516|4|4|WAIST|Lady Palanseer||Horde|PALADIN||||B||int=10,str=17,sta=26,armor=415|60
 274249|60|P|H|PvP|Premier Legionnaire's Lamellar Belt|65|4|132516|4|4|WAIST|Lady Palanseer||Horde|PALADIN||||B||int=11,sta=26,mp5=4,armor=415,sd=8,heal=24|60
-278204|60|WPHRSD||Raid|Wildkeeper's Cord|65|4|132511|4|2|WAIST|Hyjal Summit / Bandalar|||||||B||int=14,sta=18,mp5=5,armor=111,hitPct=1.5|60
+278204|60|WPHRSD||Raid|Wildkeeper's Cord|65|4|132511|4|2|WAIST|Hyjal Summit / Bandalar|||||||B||int=11,sta=13,mp5=5,armor=111,hitPct=1.5,sp=16|60
 278240|60|WP||Raid|Rootbound Girdle|65|4|132524|4|4|WAIST|Hyjal Summit / Ancient of Decay|||||||B||sta=21,armor=415,defense=6,hitPct=1,sp=21|60
-278256|60|WPHS||Raid|Belt of Endless Marches|65|4|7699432|4|3|WAIST|Hyjal Summit / Time-Lost Battalion|||||||B||int=8,agi=26,spi=8,sta=15,armor=234|60
-278272|60|WPHRCSMLD||Raid|Belt of Restorative Gales|65|4|7699040|4|1|WAIST|Hyjal Summit / Sylvestris Dusksong|||||||B||int=14,spi=14,armor=56,sd=19,heal=57|60
-278295|60|WPHS||Raid|Girdle of Soothing Winds|65|4|132506|4|3|WAIST|Hyjal Summit / Sylvestris Dusksong|||||||B||int=24,sta=15,armor=234,critPct=1,sd=5,heal=15|60
+278256|60|WPHS||Raid|Belt of Endless Marches|68|4|7699432|4|3|WAIST|Hyjal Summit / Time-Lost Battalion|||||||B||int=15,agi=27,spi=8,sta=8,armor=244|60
+278272|60|WPHRCSMLD||Raid|Belt of Restorative Gales|70|4|7699040|4|1|WAIST|Hyjal Summit / Sylvestris Dusksong|||||||B||int=15,spi=15,armor=60,sd=20,heal=59|60
+278295|60|WPHS||Raid|Girdle of Soothing Winds|70|4|132506|4|3|WAIST|Hyjal Summit / Sylvestris Dusksong|||||||B||int=21,sta=16,armor=251,critPct=1,sd=12,heal=37|60
 278303|60|WP||Raid|Shattering Star Girdle|65|4|7699244|4|4|WAIST|Hyjal Summit / Anara Chillwind|||||||B||str=16,sta=24,armor=415,hitPct=0.5,critPct=1|60
-278308|60|WPHRSD||Raid|Moonsplitter Cord|65|4|7583586|4|2|WAIST|Hyjal Summit / Anara Chillwind|||||||B||agi=24,armor=111,critPct=1|60
-278320|60|WPHS||Raid|Waistband of Ala'ro|65|4|132520|4|3|WAIST|Hyjal Summit / Elder Minderel|||||||B||int=14,sta=18,armor=234,hitPct=1,sp=20|60
-278416|60|WPHS||Raid|Belt of Faded Steps|65|4|7672666|4|3|WAIST|Hyjal Summit / Old Gloomlurker|||||||B||int=14,str=14,sta=18,armor=234,critPct=1|60
+278308|60|WPHRSD||Raid|Moonsplitter Cord|65|4|7583586|4|2|WAIST|Hyjal Summit / Anara Chillwind|||||||B||agi=24,armor=111,critPct=1,int=13,hitPct=1|60
+278320|60|WPHS||Raid|Waistband of Ala'ro|68|4|132520|4|3|WAIST|Hyjal Summit / Elder Minderel|||||||B||int=14,sta=19,armor=244,hitPct=1,sp=20|60
+278416|60|WPHS||Raid|Belt of Faded Steps|65|4|7672666|4|3|WAIST|Hyjal Summit / Old Gloomlurker|||||||B||int=14,str=18,sta=14,armor=234,critPct=1|60
 278424|60|WP||Raid|Girdle of the Drowned|65|4|132516|4|4|WAIST|Hyjal Summit / Old Gloomlurker|||||||B||int=13,str=16,sta=14,armor=415,hitPct=1,sp=14|60
-278428|60|WPHRCSMLD||Raid|Cincture of Possession|65|4|7672591|4|1|WAIST|Hyjal Summit / Gharalis the Abyssal|||||||B||int=13,sta=16,armor=56,sp=7|60
+278428|60|WPHRCSMLD||Raid|Cincture of Possession|68|4|7672591|4|1|WAIST|Hyjal Summit / Gharalis the Abyssal|||||||B||int=16,sta=6,armor=59,sp=15|60
 278513|60|WP||Raid|Belt of Fallen Kingdoms|65|4|132522|4|4|WAIST|Hyjal Summit / Bandalar|||||||B||str=14,sta=21,armor=415,defense=7,parry=1|60
-278548|60|WPHRCSMLD||Raid|Sash of the Broodmother|65|4|132519|4|1|WAIST|Onyxia's Lair / Onyxia|||||||B||spi=15,sta=16,armor=56,fire_res=10,sd=14,heal=42|60
-278616|60|WPHRSD||Raid|Winterhide Cinch|65|4|132492|4|2|WAIST|Barrow Deeps / Chillhowl|||||||B||int=13,agi=13,str=14,sta=14,armor=111|60
-278659|60|WPHRCSMLD||Raid|Webwoven Sash|65|4|132496|4|1|WAIST|Barrow Deeps / Khalith the Dreadspinner|||||||B||spi=24,sta=16,armor=56,hitPct=1,sp=13|60
+278548|60|WPHRCSMLD||Raid|Sash of the Broodmother|68|4|132519|4|1|WAIST|Onyxia's Lair / Onyxia|||||||B||spi=10,sta=16,armor=59,fire_res=10,sd=15,heal=44,int=10|60
+278616|60|WPHRSD||Raid|Winterhide Cinch|65|4|132492|4|2|WAIST|Barrow Deeps / Chillhowl|||||||B||int=13,str=13,sta=14,armor=111,critPct=1|60
+278659|60|WPHRCSMLD||Raid|Webwoven Sash|68|4|132496|4|1|WAIST|Barrow Deeps / Khalith the Dreadspinner|||||||B||sta=16,armor=59,hitPct=1,sp=13,int=16|60
 279252|60|WPHRSD||Craft|Elderwild Waistcord|65|4|7699527|4|2|WAIST|Leatherworking 300|||||||E|Leatherworking|spi=18,sta=21,armor=111,sd=10,heal=30|60
 279267|60|WPHRCSMLD||Craft|Mana-infused Cord|65|4|132495|4|1|WAIST|Tailoring 300|||||||E|Tailoring|spi=18,sta=21,armor=56,arcane=20|60
-279489|60|WPHS||Raid|Starcaller Cord|65|4|132504|4|3|WAIST|Hyjal Summit / Time-Lost Battalion|||||||B||int=20,sta=17,armor=234,sp=18|60
-279491|60|WPHRCSMLD||Raid|Stagspeaker Sash|65|4|132499|4|1|WAIST|Hyjal Summit / Gharalis the Abyssal|||||||B||int=12,spi=21,sta=15,armor=56,sd=10,heal=29|60
-279497|60|WPHS||Raid|Warbelt of the Wildlord|75|4|132513|4|3|WAIST|Barrow Deeps / Elder Tangleclaw|||||||B||int=8,agi=12,str=26,sta=18,armor=268,sp=9|60
+279489|60|WPHS||Raid|Starcaller Cord|68|4|132504|4|3|WAIST|Hyjal Summit / Time-Lost Battalion|||||||B||int=15,sta=17,armor=244,sp=25|60
+279491|60|WPHRCSMLD||Raid|Stagspeaker Sash|68|4|132499|4|1|WAIST|Hyjal Summit / Gharalis the Abyssal|||||||B||int=12,spi=22,sta=15,armor=59,sd=10,heal=29|60
+279497|60|WPHS||Raid|Warbelt of the Wildlord|75|4|132513|4|3|WAIST|Barrow Deeps / Elder Tangleclaw|||||||B||int=12,str=26,sta=18,armor=268,sp=9,hitPct=0.8|60
 279514|60|WPHRSD||Raid|Springtide Sash|65|4|132510|4|2|WAIST|Hyjal Summit / Raid Trash|||||||B||int=24,sta=16,mp5=4,armor=111,sd=8,heal=24|60
-279517|60|WP||Raid|Frost Giant Belt|65|4|132503|4|4|WAIST|Hyjal Summit / Raid Trash|||||||B||str=24,sta=10,armor=415,frost_res=20|60
+279517|60|WP||Raid|Frost Giant Belt|65|4|132503|4|4|WAIST|Hyjal Summit / Raid Trash|||||||B||str=24,sta=11,armor=415,frost_res=10,critPct=1|60
 ]],
     [7]=[[
 61|1|WPHRSD|A|Quest|Dwarven Leather Pants|5|1|134706|4|2|LEGS|The Boar Hunter / Coldridge Valley||Alliance||183|||B||armor=29|0
@@ -4050,7 +4050,7 @@ local blocks = {
 273920|60|C||Craft|Pants of Conviction|60|4|7699046|4|1|LEGS|Tailoring 300|||PRIEST||||E|Tailoring|armor=83|60
 273924|60|C||Craft|Leggings of Conviction|60|4|7699046|4|1|LEGS|Tailoring 300|||PRIEST||||E|Tailoring|armor=83|60
 273928|60|R||Craft|Grimstitch Pants|60|4|7583592|4|2|LEGS|Leatherworking 300|||ROGUE||||E|Leatherworking|armor=164|60
-273932|60|S||Craft|Spiritcaller Leggings|60|4|7672673|4|3|LEGS|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=344|60
+273932|60|S||Craft|Spiritcaller Leggings|60|4|7672673|4|3|LEGS|Leatherworking 300|||SHAMAN||||E|Leatherworking|str=18,int=12,sta=19,armor=338,nature_res=10,sp=11,critPct=1|60
 273936|60|S||Craft|Spiritcaller Pants|60|4|7672673|4|3|LEGS|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=344|60
 273940|60|L||Craft|Demonheart Leggings|60|4|7583602|4|1|LEGS|Tailoring 300|||WARLOCK||||E|Tailoring|armor=83|60
 273944|60|W||Craft|Legplates of Glory|60|4|7699251|4|4|LEGS|Blacksmithing 300|||WARRIOR||||E|Blacksmithing|armor=608|60
@@ -4062,28 +4062,28 @@ local blocks = {
 274254|60|P|H|PvP|Premier General's Lamellar Legplates|65|4|134584|4|4|LEGS|Lady Palanseer||Horde|PALADIN||||B||int=18,sta=34,armor=646,critPct=0.5,sd=11,heal=33|60
 276538|60|S||Craft|Spiritcaller Kilt|60|4|7672673|4|3|LEGS|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=344|60
 278203|60|WPHRCSMLD||Raid|Moonwoven Leggings|65|4|134596|4|1|LEGS|Hyjal Summit / Bandalar|||||||B||int=15,sta=22,mp5=12,armor=88,sd=7,heal=22|60
-278248|60|WPHRSD||Raid|Leggings of Forgotten Duty|65|4|134589|4|2|LEGS|Hyjal Summit / Ancient of Decay|||||||B||sta=37,armor=173,defense=14|60
-278267|60|WP||Raid|Legguards of the Last Stand|65|4|134691|4|4|LEGS|Hyjal Summit / Time-Lost Battalion|||||||B||int=21,sta=31,armor=646,defense=10,sp=14|60
-278294|60|WPHRSD||Raid|Dusksong Dungarees|65|4|134588|4|2|LEGS|Hyjal Summit / Sylvestris Dusksong|||||||B||agi=26,sta=20,armor=173,shadow_res=17,critPct=1|60
-278309|60|WPHS||Raid|Starfall Leggings|65|4|134626|4|3|LEGS|Hyjal Summit / Anara Chillwind|||||||B||spi=22,sta=21,armor=364,arcane_res=18,sd=13,heal=40|60
-278319|60|WPHRSD||Raid|Leggings of the White Summit|65|4|134590|4|2|LEGS|Hyjal Summit / Elder Minderel|||||||B||str=22,sta=27,armor=173,frost_res=17,critPct=1|60
-278389|60|WPHRCSMLD||Raid|Wildweave Pants|65|4|134587|4|1|LEGS|Hyjal Summit / Tracker Stillwind|||||||B||int=23,sta=18,armor=88,fire_res=10,hitPct=1,sp=26|60
-278414|60|WPHRSD||Raid|Miststalker Leggings|65|4|134585|4|2|LEGS|Hyjal Summit / Old Gloomlurker|||||||B||int=26,armor=173,critPct=1,sp=36|60
-278436|60|WPHS||Raid|Leggings of Borrowed Flesh|65|4|134583|4|3|LEGS|Hyjal Summit / Gharalis the Abyssal|||||||B||int=21,agi=31,spi=10,armor=364,critPct=1|60
-278443|60|WPHS||Raid|Leggings of Ancient Council|65|4|134658|4|3|LEGS|Hyjal Summit / Council of Thorns|||||||B||int=14,sta=24,armor=364,critPct=1.5,sp=23|60
-278474|60|WP||Raid|Legplates of Mourning|65|4|134679|4|4|LEGS|Hyjal Summit / Kathris the Haunted|||||||B||int=25,sta=19,mp5=8,armor=646,sd=10,heal=31|60
-278511|60|WPHS||Raid|Kaldorei Resistance Leggings|65|4|134586|4|3|LEGS|Hyjal Summit / Ancient of Decay|||||||B||int=16,agi=12,str=23,sta=24,armor=364|60
-278520|60|WPHRCSMLD||Raid|Moonscribe Trousers|65|4|134606|4|1|LEGS|Hyjal Summit / Time-Lost Battalion|||||||B||int=31,spi=10,sta=17,armor=88,sp=26|60
-278553|60|WPHS||Raid|Prestor's Stride|65|4|7672673|4|3|LEGS|Onyxia's Lair / Onyxia|||||||B||int=15,agi=25,sta=20,armor=364,fire_res=15|60
+278248|60|WPHRSD||Raid|Leggings of Forgotten Duty|65|4|134589|4|2|LEGS|Hyjal Summit / Ancient of Decay|||||||B||sta=24,armor=173,defense=14,str=24|60
+278267|60|WP||Raid|Legguards of the Last Stand|68|4|134691|4|4|LEGS|Hyjal Summit / Time-Lost Battalion|||||||B||int=12,sta=32,armor=674,defense=10,sp=25|60
+278294|60|WPHRSD||Raid|Dusksong Dungarees|70|4|134588|4|2|LEGS|Hyjal Summit / Sylvestris Dusksong|||||||B||agi=27,sta=21,armor=184,shadow_res=15,critPct=1,expertise=11|60
+278309|60|WPHS||Raid|Starfall Leggings|65|4|134626|4|3|LEGS|Hyjal Summit / Anara Chillwind|||||||B||spi=22,sta=15,armor=364,arcane_res=18,sd=13,heal=40,int=12|60
+278319|60|WPHRSD||Raid|Leggings of the White Summit|68|4|134590|4|2|LEGS|Hyjal Summit / Elder Minderel|||||||B||str=22,sta=28,armor=179,frost_res=10,critPct=1,hitPct=1.3|60
+278389|60|WPHRCSMLD||Raid|Wildweave Pants|70|4|134587|4|1|LEGS|Hyjal Summit / Tracker Stillwind|||||||B||int=21,sta=19,armor=94,fire_res=10,hitPct=1.6,sp=27|60
+278414|60|WPHRSD||Raid|Miststalker Leggings|65|4|134585|4|2|LEGS|Hyjal Summit / Old Gloomlurker|||||||B||int=12,armor=173,critPct=2,sp=36|60
+278436|60|WPHS||Raid|Leggings of Borrowed Flesh|68|4|134583|4|3|LEGS|Hyjal Summit / Gharalis the Abyssal|||||||B||int=21,agi=32,armor=380,critPct=1,rap=24|60
+278443|60|WPHS||Raid|Leggings of Ancient Council|70|4|134658|4|3|LEGS|Hyjal Summit / Council of Thorns|||||||B||int=15,sta=19,armor=390,critPct=1.5,sp=30|60
+278474|60|WP||Raid|Legplates of Mourning|70|4|134679|4|4|LEGS|Hyjal Summit / Kathris the Haunted|||||||B||int=26,sta=15,mp5=8,armor=693,sd=13,heal=40|60
+278511|60|WPHS||Raid|Kaldorei Resistance Leggings|65|4|134586|4|3|LEGS|Hyjal Summit / Ancient of Decay|||||||B||int=16,agi=10,str=23,sta=22,armor=364|60
+278520|60|WPHRCSMLD||Raid|Moonscribe Trousers|68|4|134606|4|1|LEGS|Hyjal Summit / Time-Lost Battalion|||||||B||int=32,sta=17,armor=92,sp=26,hitPct=1|60
+278553|60|WPHS||Raid|Prestor's Stride|68|4|7672673|4|3|LEGS|Onyxia's Lair / Onyxia|||||||B||int=15,agi=26,sta=20,armor=380,fire_res=10,hitPct=1|60
 278611|60|WPHS||Raid|Legguards of Bitter Cold|65|4|134667|4|3|LEGS|Barrow Deeps / Chillhowl|||||||B||int=17,str=26,sta=18,armor=364|60
-278663|60|WPHRSD||Raid|Cabochon-Stitched Leggings|65|4|134646|4|2|LEGS|Barrow Deeps / Amethrax|||||||B||int=24,sta=23,armor=173,arcane_res=10,critPct=1,sp=15|60
-278920|60|WP||Raid|Talusguard Legplates|65|4|134584|4|4|LEGS|Barrow Deeps / Amethrax|||||||B||str=25,sta=27,armor=726,defense=9|60
-278932|60|WP||Raid|Undertow Legplates|65|4|134686|4|4|LEGS|Barrow Deeps / Well of Sorrow|||||||B||int=12,str=27,armor=646,critPct=1.5|60
-278934|60|WPHRCSMLD||Raid|Dreadspun Legwraps|65|4|134593|4|1|LEGS|Barrow Deeps / Khalith the Dreadspinner|||||||B||spi=20,sta=20,armor=88,shadow_res=12,critPct=1,sp=21|60
+278663|60|WPHRSD||Raid|Cabochon-Stitched Leggings|65|4|134646|4|2|LEGS|Barrow Deeps / Amethrax|||||||B||int=13,sta=23,armor=173,arcane_res=10,critPct=1,sp=28|60
+278920|60|WP||Raid|Talusguard Legplates|65|4|134584|4|4|LEGS|Barrow Deeps / Amethrax|||||||B||str=25,sta=20,armor=726,defense=9|60
+278932|60|WP||Raid|Undertow Legplates|68|4|134686|4|4|LEGS|Barrow Deeps / Well of Sorrow|||||||B||int=12,str=28,armor=674,critPct=1.5|60
+278934|60|WPHRCSMLD||Raid|Dreadspun Legwraps|68|4|134593|4|1|LEGS|Barrow Deeps / Khalith the Dreadspinner|||||||B||sta=20,armor=92,shadow_res=12,critPct=1,sp=21,int=10,hitPct=1.5|60
 278958|60|WPHRSD||Raid|Greatbear Legguards|65|4|134594|4|2|LEGS|Barrow Deeps / Elder Tangleclaw|||||||B||agi=14,str=19,sta=27,armor=173,defense=10|60
 279254|60|WPHRSD||Craft|Elderwild Pants|65|4|134602|4|2|LEGS|Leatherworking 300|||||||E|Leatherworking|spi=24,sta=27,armor=173,sd=13,heal=40|60
 279265|60|WP||Craft|Azerothium Legplates|65|4|134691|4|4|LEGS|Blacksmithing 300|||||||E|Blacksmithing|agi=18,str=24,sta=27,armor=646|60
-279488|60|WPHRSD||Raid|Nightsaber Leggings|65|4|134602|4|2|LEGS|Hyjal Summit / Council of Thorns|||||||B||agi=27,sta=28,armor=173,hitPct=1|60
+279488|60|WPHRSD||Raid|Nightsaber Leggings|70|4|134602|4|2|LEGS|Hyjal Summit / Council of Thorns|||||||B||agi=28,sta=29,armor=184,hitPct=1|60
 279516|60|WPHS||Raid|Overgrowth Leggings|65|4|134637|4|3|LEGS|Hyjal Summit / Raid Trash|||||||B||int=21,sta=24,armor=364,hitPct=1,sp=27|60
 ]],
     [8]=[[
@@ -4947,7 +4947,7 @@ local blocks = {
 273923|60|C||Craft|Treads of Conviction|60|4|7699041|4|1|FEET|Tailoring 300|||PRIEST||||E|Tailoring|armor=65|60
 273927|60|C||Craft|Boots of Conviction|60|4|7699041|4|1|FEET|Tailoring 300|||PRIEST||||E|Tailoring|armor=65|60
 273931|60|R||Craft|Grimstitch Boots|60|4|7583587|4|2|FEET|Leatherworking 300|||ROGUE||||E|Leatherworking|armor=129|60
-273935|60|S||Craft|Spiritcaller Treads|60|4|7672667|4|3|FEET|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=270|60
+273935|60|S||Craft|Spiritcaller Treads|60|4|7672667|4|3|FEET|Leatherworking 300|||SHAMAN||||E|Leatherworking|str=13,int=9,sta=10,armor=266,nature_res=7,sp=13,critPct=1|60
 273939|60|S||Craft|Spiritcaller Greaves|60|4|7672667|4|3|FEET|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=270|60
 273943|60|L||Craft|Demonheart Boots|60|4|7583596|4|1|FEET|Tailoring 300|||WARLOCK||||E|Tailoring|armor=65|60
 273947|60|W||Craft|Greaves of Glory|60|4|7699245|4|4|FEET|Blacksmithing 300|||WARRIOR||||E|Blacksmithing|armor=478|60
@@ -4958,29 +4958,29 @@ local blocks = {
 274237|60|P|H|PvP|Premier Centurion's Scaled Boots|65|4|132590|4|4|FEET|Lady Palanseer||Horde|PALADIN||||B||int=8,str=12,sta=26,armor=507,sp=14|60
 274251|60|P|H|PvP|Premier Centurion's Lamellar Boots|65|4|132590|4|4|FEET|Lady Palanseer||Horde|PALADIN||||B||int=11,sta=26,mp5=4,armor=507,sd=8,heal=26|60
 276541|60|S||Craft|Spiritcaller Boots|60|4|7672667|4|3|FEET|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=270|60
-278211|60|WPHRSD||Raid|Grovewalker Treads|65|4|132539|4|2|FEET|Hyjal Summit / Bandalar|||||||B||agi=20,str=15,armor=136|60
-278214|60|WP||Raid|Rootbreaker Boots|65|4|132583|4|4|FEET|Hyjal Summit / Bandalar|||||||B||agi=13,str=18,sta=14,armor=507,nature_res=11|60
-278238|60|WPHS||Raid|Thornrot Treads|65|4|132538|4|3|FEET|Hyjal Summit / Ancient of Decay|||||||B||sta=18,armor=366,sd=6,heal=18|60
-278253|60|WP||Raid|Fallen Grove Sabatons|65|4|132586|4|4|FEET|Hyjal Summit / Ancient of Decay|||||||B||spi=13,sta=21,mp5=10,armor=507,sd=10,heal=29|60
-278254|60|WPHRCSMLD||Raid|Footwraps of the Fallen Watch|65|4|132576|4|1|FEET|Hyjal Summit / Time-Lost Battalion|||||||B||spi=14,sta=20,armor=69,sp=19|60
-278266|60|WPHS||Raid|Legionstriders|65|4|132549|4|3|FEET|Hyjal Summit / Time-Lost Battalion|||||||B||int=10,sta=24,armor=286,ap=32|60
-278274|60|WPHRSD||Raid|Summitrider Footpads|65|4|132564|4|2|FEET|Hyjal Summit / Sylvestris Dusksong|||||||B||int=14,spi=10,sta=22,armor=136,hitPct=1.8|60
+278211|60|WPHRSD||Raid|Grovewalker Treads|65|4|132539|4|2|FEET|Hyjal Summit / Bandalar|||||||B||agi=20,str=10,armor=136,hitPct=1|60
+278214|60|WP||Raid|Rootbreaker Boots|65|4|132583|4|4|FEET|Hyjal Summit / Bandalar|||||||B||agi=14,str=18,sta=14,armor=507,nature_res=10|60
+278238|60|WPHS||Raid|Thornrot Treads|65|4|132538|4|3|FEET|Hyjal Summit / Ancient of Decay|||||||B||sta=8,armor=366,sd=6,heal=18,int=18|60
+278253|60|WP||Raid|Fallen Grove Sabatons|65|4|132586|4|4|FEET|Hyjal Summit / Ancient of Decay|||||||B||spi=13,sta=16,mp5=10,armor=507,sd=10,heal=29,int=12|60
+278254|60|WPHRCSMLD||Raid|Footwraps of the Fallen Watch|68|4|132576|4|1|FEET|Hyjal Summit / Time-Lost Battalion|||||||B||spi=12,sta=14,armor=72,sp=19,int=14|60
+278266|60|WPHS||Raid|Legionstriders|68|4|132549|4|3|FEET|Hyjal Summit / Time-Lost Battalion|||||||B||int=12,sta=11,armor=298,ap=50|60
+278274|60|WPHRSD||Raid|Summitrider Footpads|70|4|132564|4|2|FEET|Hyjal Summit / Sylvestris Dusksong|||||||B||int=15,spi=11,sta=18,armor=144,hitPct=1.9,sp=14|60
 278301|60|WPHS||Raid|Phasewalkers|65|4|132571|4|3|FEET|Hyjal Summit / Anara Chillwind|||||||B||int=17,armor=286,sp=28|60
-278306|60|WPHRCSMLD||Raid|Moonstep Slippers|65|4|132560|4|1|FEET|Hyjal Summit / Anara Chillwind|||||||B||sta=24,mp5=7,armor=69,sd=10,heal=31|60
-278316|60|WP||Raid|Froststride Sabatons|65|4|132588|4|4|FEET|Hyjal Summit / Elder Minderel|||||||B||int=15,sta=21,armor=507,sd=10,heal=29|60
-278439|60|WP||Raid|Monolith Sabatons|65|4|132590|4|4|FEET|Hyjal Summit / Gharalis the Abyssal|||||||B||str=21,sta=15,armor=507,defense=10,shadow_res=10|60
-278455|60|WPHRCSMLD||Raid|Footwraps of Serenity|65|4|132562|4|1|FEET|Hyjal Summit / Council of Thorns|||||||B||spi=17,sta=21,armor=69,critPct=1,sd=7,heal=20|60
-278456|60|WPHRSD||Raid|Rootbinder's Boots|65|4|132561|4|2|FEET|Hyjal Summit / Council of Thorns|||||||B||int=10,spi=10,sta=20,armor=136|60
-278463|60|WPHRCSMLD||Raid|Shriekstep Slippers|65|4|132567|4|1|FEET|Hyjal Summit / Kathris the Haunted|||||||B||spi=18,armor=69,hitPct=1.2|60
-278480|60|WPHRSD||Raid|Foreststalker Treads|65|4|132559|4|2|FEET|Hyjal Summit / Elder Minderel|||||||B||agi=18,sta=20,armor=136,critPct=1|60
-278503|60|WPHRSD||Raid|Boots of Hidden Tracks|75|4|132572|4|2|FEET|Hyjal Summit / Old Gloomlurker|||||||B||agi=20,sta=26,armor=153|60
+278306|60|WPHRCSMLD||Raid|Moonstep Slippers|65|4|132560|4|1|FEET|Hyjal Summit / Anara Chillwind|||||||B||sta=17,mp5=7,armor=69,sd=10,heal=31,int=14|60
+278316|60|WP||Raid|Froststride Sabatons|68|4|132588|4|4|FEET|Hyjal Summit / Elder Minderel|||||||B||int=22,sta=15,armor=530,sd=10,heal=29|60
+278439|60|WP||Raid|Monolith Sabatons|68|4|132590|4|4|FEET|Hyjal Summit / Gharalis the Abyssal|||||||B||str=17,sta=15,armor=530,defense=10,shadow_res=10,hitPct=1|60
+278455|60|WPHRCSMLD||Raid|Footwraps of Serenity|70|4|132562|4|1|FEET|Hyjal Summit / Council of Thorns|||||||B||spi=18,sta=18,armor=74,critPct=1,sd=10,heal=29,int=11|60
+278456|60|WPHRSD||Raid|Rootbinder's Boots|70|4|132561|4|2|FEET|Hyjal Summit / Council of Thorns|||||||B||int=11,sta=21,armor=144,sd=8,heal=24|60
+278463|60|WPHRCSMLD||Raid|Shriekstep Slippers|70|4|132567|4|1|FEET|Hyjal Summit / Kathris the Haunted|||||||B||armor=74,hitPct=1.3,int=19,shadow=36|60
+278480|60|WPHRSD||Raid|Foreststalker Treads|68|4|132559|4|2|FEET|Hyjal Summit / Elder Minderel|||||||B||agi=21,sta=19,armor=141,critPct=1|60
+278503|60|WPHRSD||Raid|Boots of Hidden Tracks|75|4|132572|4|2|FEET|Hyjal Summit / Old Gloomlurker|||||||B||agi=30,sta=12,armor=153|60
 278656|60|WPHS||Raid|Snowrunners|65|4|132573|4|3|FEET|Barrow Deeps / Chillhowl|||||||B||int=13,sta=16,armor=286,sp=42|60
-278919|60|WPHS||Raid|Pulsewalker Boots|65|4|132548|4|3|FEET|Barrow Deeps / Amethrax|||||||B||agi=24,sta=16,armor=286,critPct=1|60
-278930|60|WPHRSD||Raid|Stillwater Striders|65|4|132569|4|2|FEET|Barrow Deeps / Well of Sorrow|||||||B||agi=24,sta=16,armor=136|60
-278961|60|WP||Raid|Earthshaker Sabatons|65|4|132585|4|4|FEET|Barrow Deeps / Elder Tangleclaw|||||||B||str=18,sta=19,armor=507,fire_res=8,nature_res=9|60
+278919|60|WPHS||Raid|Pulsewalker Boots|65|4|132548|4|3|FEET|Barrow Deeps / Amethrax|||||||B||agi=24,sta=12,armor=286,critPct=1|60
+278930|60|WPHRSD||Raid|Stillwater Striders|68|4|132569|4|2|FEET|Barrow Deeps / Well of Sorrow|||||||B||agi=26,sta=16,armor=141|60
+278961|60|WP||Raid|Earthshaker Sabatons|65|4|132585|4|4|FEET|Barrow Deeps / Elder Tangleclaw|||||||B||str=18,sta=19,armor=507,nature_res=10,expertise=13|60
 279263|60|WP||Craft|Depleted Thorium Sabatons|65|4|132583|4|4|FEET|Blacksmithing 300|||||||E|Blacksmithing|str=14,sta=21,armor=507,sd=21|60
 279268|60|WPHRCSMLD||Craft|Rime-encrusted Boots|65|4|132576|4|1|FEET|Tailoring 300|||||||E|Tailoring|spi=18,sta=21,armor=69,frost=20|60
-279492|60|WPHS||Raid|Boots of Gentle Rain|65|4|132535|4|3|FEET|Hyjal Summit / Gharalis the Abyssal|||||||B||int=16,sta=15,mp5=6,armor=286,sd=11,heal=33|60
+279492|60|WPHS||Raid|Boots of Gentle Rain|68|4|132535|4|3|FEET|Hyjal Summit / Gharalis the Abyssal|||||||B||int=16,sta=15,mp5=6,armor=298,sd=11,heal=33|60
 279496|60|WP||Raid|Broodweaver's Sabatons|75|4|132583|4|4|FEET|Barrow Deeps / Khalith the Dreadspinner|||||||B||int=14,sta=15,armor=581,sd=22,heal=66|60
 ]],
     [9]=[[
@@ -5692,25 +5692,25 @@ local blocks = {
 274209|60|S|A|PvP|Premier Knight-Captain's Linkmail Bracers|65|4|132615|4|3|WRIST|Captain Dirgehammer||Alliance|SHAMAN||||B||int=12,sta=20,armor=182,sd=6,heal=18|60
 274234|60|P|H|PvP|Premier Legionnaire's Scaled Armguards|65|4|132617|4|4|WRIST|Lady Palanseer||Horde|PALADIN||||B||int=7,str=12,sta=20,armor=323|60
 274248|60|P|H|PvP|Premier Legionnaire's Lamellar Armguards|65|4|132617|4|4|WRIST|Lady Palanseer||Horde|PALADIN||||B||int=12,sta=20,armor=323,sd=6,heal=18|60
-278210|60|WPHRCSMLD||Raid|Moonwake Bands|65|4|132606|4|1|WRIST|Hyjal Summit / Bandalar|||||||B||int=10,spi=12,sta=10,armor=44,sp=15|60
-278213|60|WPHS||Raid|Stormroot Bindings|65|4|132601|4|3|WRIST|Hyjal Summit / Bandalar|||||||B||spi=10,sta=10,armor=182,nature_res=7,sp=21|60
-278250|60|WPHRSD||Raid|Sporebloom Bracers|65|4|132611|4|2|WRIST|Hyjal Summit / Ancient of Decay|||||||B||sta=13,armor=86,nature_res=10,sd=9,heal=26|60
-278257|60|WPHS||Raid|Spiritbound Wristguards|65|4|132605|4|3|WRIST|Hyjal Summit / Time-Lost Battalion|||||||B||spi=18,sta=10,armor=182,sd=10,heal=29|60
-278300|60|WPHRSD||Raid|Astral Bindings|65|4|132607|4|2|WRIST|Hyjal Summit / Anara Chillwind|||||||B||sta=18,armor=86,defense=6,ap=20|60
-278322|60|WP||Raid|Bearclaw Bracers|65|4|7699246|4|4|WRIST|Hyjal Summit / Elder Minderel|||||||B||str=13,sta=14,armor=323,critPct=1|60
-278434|60|WPHRCSMLD||Raid|Specterskin Bracers|65|4|7699042|4|1|WRIST|Hyjal Summit / Gharalis the Abyssal|||||||B||spi=13,sta=10,armor=44,shadow_res=10,sd=9,heal=26|60
-278435|60|WPHRSD||Raid|Bands of the Abyss|65|4|7583588|4|2|WRIST|Hyjal Summit / Gharalis the Abyssal|||||||B||agi=16,sta=13,armor=86,ap=16|60
-278445|60|WP||Raid|Vambraces of Bound Spirit|65|4|132618|4|4|WRIST|Hyjal Summit / Kathris the Haunted|||||||B||str=9,sta=18,armor=323,defense=4,parry=0.8|60
-278473|60|WPHS||Raid|Sky-Shorn Bracers|65|4|7699434|4|3|WRIST|Hyjal Summit / Nythus the Dreambound|||||||B||int=12,agi=14,sta=13,armor=182|60
+278210|60|WPHRCSMLD||Raid|Moonwake Bands|65|4|132606|4|1|WRIST|Hyjal Summit / Bandalar|||||||B||spi=12,sta=10,armor=44,sp=15,hitPct=1|60
+278213|60|WPHS||Raid|Stormroot Bindings|65|4|132601|4|3|WRIST|Hyjal Summit / Bandalar|||||||B||spi=6,sta=10,armor=182,nature_res=7,sp=21,int=7|60
+278250|60|WPHRSD||Raid|Sporebloom Bracers|65|4|132611|4|2|WRIST|Hyjal Summit / Ancient of Decay|||||||B||sta=10,armor=86,nature_res=10,sd=9,heal=26,int=7|60
+278257|60|WPHS||Raid|Spiritbound Wristguards|68|4|132605|4|3|WRIST|Hyjal Summit / Time-Lost Battalion|||||||B||spi=15,sta=10,armor=190,sd=10,heal=29,int=9|60
+278300|60|WPHRSD||Raid|Astral Bindings|65|4|132607|4|2|WRIST|Hyjal Summit / Anara Chillwind|||||||B||sta=18,armor=86,defense=6,str=10|60
+278322|60|WP||Raid|Bearclaw Bracers|68|4|7699246|4|4|WRIST|Hyjal Summit / Elder Minderel|||||||B||str=14,sta=15,armor=337,critPct=1|60
+278434|60|WPHRCSMLD||Raid|Specterskin Bracers|68|4|7699042|4|1|WRIST|Hyjal Summit / Gharalis the Abyssal|||||||B||spi=6,sta=10,armor=46,shadow_res=10,sd=9,heal=26,int=10|60
+278435|60|WPHRSD||Raid|Bands of the Abyss|68|4|7583588|4|2|WRIST|Hyjal Summit / Gharalis the Abyssal|||||||B||agi=17,sta=8,armor=90,ap=16|60
+278445|60|WP||Raid|Vambraces of Bound Spirit|70|4|132618|4|4|WRIST|Hyjal Summit / Kathris the Haunted|||||||B||str=9,sta=19,armor=346,defense=4,parry=0.8|60
+278473|60|WPHS||Raid|Sky-Shorn Bracers|72|4|7699434|4|3|WRIST|Hyjal Summit / Nythus the Dreambound|||||||B||int=13,agi=15,sta=5,armor=201|60
 278505|60|WPHRCSMLD||Raid|Shackles of Lost Sisters|75|4|132610|4|1|WRIST|Hyjal Summit / Kathris the Haunted|||||||B||spi=13,sta=15,armor=50,sd=14,heal=42|60
-278542|60|WPHRSD||Raid|Dreamsap Wristguards|65|4|132608|4|2|WRIST|Hyjal Summit / Elder Minderel|||||||B||int=10,spi=11,sta=7,armor=86,hitPct=1,sp=12|60
-278545|60|WP||Raid|Dawnbloom Bracers|65|4|132602|4|4|WRIST|Hyjal Summit / Gharalis the Abyssal|||||||B||int=16,sta=12,armor=323,sd=6,heal=18|60
-278549|60|WP||Raid|Bracers of Royal Authority|65|4|132613|4|4|WRIST|Onyxia's Lair / Onyxia|||||||B||spi=5,str=22,sta=10,armor=323|60
-278657|60|WP||Raid|Deepwell Armguards|65|4|133830|4|4|WRIST|Barrow Deeps / Chillhowl|||||||B||int=10,sta=13,mp5=4,armor=323,sd=9,heal=26|60
-278928|60|WPHRCSMLD||Raid|Manaflow Bracers|65|4|132611|4|1|WRIST|Barrow Deeps / Well of Sorrow|||||||B||int=9,sta=11,mp5=5,armor=44|60
+278542|60|WPHRSD||Raid|Dreamsap Wristguards|68|4|132608|4|2|WRIST|Hyjal Summit / Elder Minderel|||||||B||int=10,spi=11,sta=7,armor=90,hitPct=1,sp=12|60
+278545|60|WP||Raid|Dawnbloom Bracers|68|4|132602|4|4|WRIST|Hyjal Summit / Gharalis the Abyssal|||||||B||int=17,sta=12,armor=337,sd=6,heal=18|60
+278549|60|WP||Raid|Bracers of Royal Authority|68|4|132613|4|4|WRIST|Onyxia's Lair / Onyxia|||||||B||str=23,sta=10,armor=337,hitPct=0.5|60
+278657|60|WP||Raid|Deepwell Armguards|65|4|133830|4|4|WRIST|Barrow Deeps / Chillhowl|||||||B||int=10,sta=13,armor=323,sd=9,heal=26,haste=10|60
+278928|60|WPHRCSMLD||Raid|Manaflow Bracers|68|4|132611|4|1|WRIST|Barrow Deeps / Well of Sorrow|||||||B||int=9,sta=8,mp5=4,armor=46,frost=21|60
 279047|60|WPHRCSMLD||Raid|Black Court Bindings|75|4|7583597|4|1|WRIST|Onyxia's Lair / Onyxia|||||||B||sta=10,armor=50,hitPct=1|60
 279256|60|WPHS||Craft|Tranquil Wristguards|65|4|132601|4|3|WRIST|Leatherworking 300|||||||E|Leatherworking|int=10,str=16,sta=14,armor=182|60
-279494|60|WPHS||Raid|Vambraces of Echoing Stone|75|4|132603|4|3|WRIST|Barrow Deeps / Amethrax|||||||B||int=12,sta=11,armor=208,critPct=1,sp=16|60
+279494|60|WPHS||Raid|Vambraces of Echoing Stone|75|4|132603|4|3|WRIST|Barrow Deeps / Amethrax|||||||B||int=7,sta=8,armor=208,critPct=1,sp=23|60
 279511|60|WPHRCSMLD||Raid|Rootsilk Cuffs|65|4|132612|4|1|WRIST|Barrow Deeps / Raid Trash|||||||B||int=12,sta=13,armor=154,sd=7,heal=22|60
 ]],
     [10]=[[
@@ -6599,7 +6599,7 @@ local blocks = {
 273921|60|C||Craft|Gloves of Conviction|60|4|7699044|4|1|HAND|Tailoring 300|||PRIEST||||E|Tailoring|armor=59|60
 273925|60|C||Craft|Handguards of Conviction|60|4|7699044|4|1|HAND|Tailoring 300|||PRIEST||||E|Tailoring|armor=59|60
 273929|60|R||Craft|Grimstitch Gloves|60|4|7583590|4|2|HAND|Leatherworking 300|||ROGUE||||E|Leatherworking|armor=117|60
-273933|60|S||Craft|Spiritcaller Grips|60|4|7672671|4|3|HAND|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=245|60
+273933|60|S||Craft|Spiritcaller Grips|60|4|7672671|4|3|HAND|Leatherworking 300|||SHAMAN||||E|Leatherworking|str=14,int=10,sta=13,armor=242,nature_res=7,sp=12,hitPct=0.9|60
 273937|60|S||Craft|Spiritcaller Gauntlets|60|4|7672671|4|3|HAND|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=245|60
 273941|60|L||Craft|Demonheart Gloves|60|4|7583600|4|1|HAND|Tailoring 300|||WARLOCK||||E|Tailoring|armor=59|60
 273945|60|W||Craft|Gauntlets of Glory|60|4|7699249|4|4|HAND|Blacksmithing 300|||WARRIOR||||E|Blacksmithing|armor=434|60
@@ -6612,26 +6612,26 @@ local blocks = {
 276539|60|S||Craft|Spiritcaller Gloves|60|4|7672671|4|3|HAND|Leatherworking 300|||SHAMAN||||E|Leatherworking|armor=245|60
 278205|60|WPHS||Raid|Longwatch Handguards|65|4|132960|4|3|HAND|Hyjal Summit / Bandalar|||||||B||int=13,agi=27,armor=260,critPct=1|60
 278239|60|WP||Raid|Grips of Fading Life|65|4|132962|4|4|HAND|Hyjal Summit / Ancient of Decay|||||||B||str=26,sta=-20,armor=461,critPct=1.5|60
-278264|60|WPHRSD||Raid|Vaelorian's Clutches|65|4|132956|4|2|HAND|Hyjal Summit / Time-Lost Battalion|||||||B||agi=17,sta=16,armor=123,fire_res=10,hitPct=2|60
-278277|60|WP||Raid|Huntmaster's Gauntlets|65|4|132962|4|4|HAND|Hyjal Summit / Sylvestris Dusksong|||||||B||int=11,agi=10,str=22,sta=15,armor=461,sp=12|60
+278264|60|WPHRSD||Raid|Vaelorian's Clutches|68|4|132956|4|2|HAND|Hyjal Summit / Time-Lost Battalion|||||||B||agi=17,sta=11,armor=128,fire_res=10,hitPct=2,str=10|60
+278277|60|WP||Raid|Huntmaster's Gauntlets|70|4|132962|4|4|HAND|Hyjal Summit / Sylvestris Dusksong|||||||B||int=12,str=23,sta=16,armor=495,sp=13,expertise=11|60
 278310|60|WP||Raid|Gauntlets of Lunar Resolve|65|4|132964|4|4|HAND|Hyjal Summit / Anara Chillwind|||||||B||int=11,spi=15,sta=16,armor=461,sd=12,heal=35|60
-278390|60|WPHRSD||Raid|Godhunter Grips|65|4|132953|4|2|HAND|Hyjal Summit / Tracker Stillwind|||||||B||int=8,agi=14,str=17,sta=18,armor=123|60
-278413|60|WPHRCSMLD||Raid|Mirewoven Mitts|65|4|132950|4|1|HAND|Hyjal Summit / Old Gloomlurker|||||||B||int=12,spi=12,sta=18,armor=63|60
+278390|60|WPHRSD||Raid|Godhunter Grips|70|4|132953|4|2|HAND|Hyjal Summit / Tracker Stillwind|||||||B||agi=19,str=18,sta=15,armor=131,hitPct=0.5|60
+278413|60|WPHRCSMLD||Raid|Mirewoven Mitts|65|4|132950|4|1|HAND|Hyjal Summit / Old Gloomlurker|||||||B||int=12,spi=12,sta=12,armor=63,hitPct=1.2|60
 278418|60|WP||Raid|Suffocating Gauntlets|65|4|132963|4|4|HAND|Hyjal Summit / Old Gloomlurker|||||||B||str=16,sta=24,armor=461,defense=7|60
-278430|60|WPHRSD||Raid|Rothide Handguards|65|4|132949|4|2|HAND|Hyjal Summit / Gharalis the Abyssal|||||||B||int=14,sta=18,armor=123,shadow_res=10,sd=12,heal=37|60
-278438|60|WPHS||Raid|Soulwake Gauntlets|65|4|133824|4|3|HAND|Hyjal Summit / Gharalis the Abyssal|||||||B||spi=18,sta=18,armor=260,critPct=1,sd=8,heal=24|60
-278464|60|WPHRSD||Raid|Gloves of Bitter Service|65|4|132955|4|2|HAND|Hyjal Summit / Nythus the Dreambound|||||||B||spi=8,str=18,sta=14,armor=123,defense=9,hitPct=1|60
-278496|60|WPHS||Raid|Starbreaker Gauntlets|75|4|132964|4|3|HAND|Hyjal Summit / Bandalar|||||||B||str=23,sta=19,armor=298,critPct=1|60
+278430|60|WPHRSD||Raid|Rothide Handguards|68|4|132949|4|2|HAND|Hyjal Summit / Gharalis the Abyssal|||||||B||int=14,sta=19,armor=128,shadow_res=10,sd=12,heal=37|60
+278438|60|WPHS||Raid|Soulwake Gauntlets|68|4|133824|4|3|HAND|Hyjal Summit / Gharalis the Abyssal|||||||B||spi=14,sta=19,armor=271,critPct=1,sd=8,heal=24,int=9|60
+278464|60|WPHRSD||Raid|Gloves of Bitter Service|72|4|132955|4|2|HAND|Hyjal Summit / Nythus the Dreambound|||||||B||str=19,sta=15,armor=134,defense=10,hitPct=1.1,expertise=8|60
+278496|60|WPHS||Raid|Starbreaker Gauntlets|75|4|132964|4|3|HAND|Hyjal Summit / Bandalar|||||||B||str=23,sta=10,armor=298,critPct=1,int=15|60
 278508|60|WPHRCSMLD||Raid|Last Seer's Handwraps|65|4|132957|4|1|HAND|Hyjal Summit / Old Gloomlurker|||||||B||int=21,spi=10,sta=15,armor=63,sd=11,heal=33|60
-278510|60|WPHS||Raid|Thunderwake Handguards|65|4|132943|4|3|HAND|Hyjal Summit / Old Gloomlurker|||||||B||int=14,sta=18,armor=260,hitPct=1,sp=20|60
-278537|60|WP||Raid|Great-Horn Gauntlets|65|4|132965|4|4|HAND|Hyjal Summit / Sylvestris Dusksong|||||||B||str=21,sta=21,armor=461,hitPct=1|60
-278552|60|WPHRSD||Raid|Grips of Influence|65|4|7734215|4|2|HAND|Onyxia's Lair / Onyxia|||||||B||int=14,sta=17,armor=123,shadow_res=5|60
-278918|60|WPHS||Raid|Gemcutter's Grips|65|4|132951|4|3|HAND|Barrow Deeps / Amethrax|||||||B||str=21,sta=14,armor=260,arcane_res=10,critPct=1|60
-278938|60|WP||Raid|Venomclasp Gauntlets|65|4|132944|4|4|HAND|Barrow Deeps / Khalith the Dreadspinner|||||||B||sta=18,armor=461,critPct=1,sd=10,heal=31|60
+278510|60|WPHS||Raid|Thunderwake Handguards|65|4|132943|4|3|HAND|Hyjal Summit / Old Gloomlurker|||||||B||int=10,sta=18,armor=260,hitPct=1.4,sp=20|60
+278537|60|WP||Raid|Great-Horn Gauntlets|70|4|132965|4|4|HAND|Hyjal Summit / Sylvestris Dusksong|||||||B||str=22,sta=15,armor=495,hitPct=1.1,critPct=1|60
+278552|60|WPHRSD||Raid|Grips of Influence|68|4|7734215|4|2|HAND|Onyxia's Lair / Onyxia|||||||B||int=14,sta=8,armor=128,shadow_res=5,sp=18|60
+278918|60|WPHS||Raid|Gemcutter's Grips|65|4|132951|4|3|HAND|Barrow Deeps / Amethrax|||||||B||str=21,sta=12,armor=260,arcane_res=10,critPct=1|60
+278938|60|WP||Raid|Venomclasp Gauntlets|68|4|132944|4|4|HAND|Barrow Deeps / Khalith the Dreadspinner|||||||B||sta=19,armor=482,critPct=1,sd=11,heal=33|60
 278947|60|WPHRSD||Raid|Hands of the Ancestors|65|4|132941|4|2|HAND|Barrow Deeps / Elder Tangleclaw|||||||B||int=16,spi=16,armor=123,sd=18,heal=53|60
 279257|60|WPHS||Craft|Mourning Handguards|65|4|132945|4|3|HAND|Leatherworking 300|||||||E|Leatherworking|int=14,agi=21,sta=18,armor=260|60
 279264|60|WP||Craft|Heavy Thorium Gauntlets|65|4|132962|4|4|HAND|Blacksmithing 300|||||||E|Blacksmithing|str=21,sta=14,armor=461,defense=12|60
-279485|60|WPHRSD||Raid|Gloves of Unbound Thought|65|4|132993|4|2|HAND|Hyjal Summit / Ancient of Decay|||||||B||int=26,sta=14,armor=123,critPct=0.5,sp=12|60
+279485|60|WPHRSD||Raid|Gloves of Unbound Thought|65|4|132993|4|2|HAND|Hyjal Summit / Ancient of Decay|||||||B||int=20,sta=13,armor=123,critPct=1,sp=18|60
 279493|60|WP||Raid|Chillhowl's Dominion|75|4|132966|4|4|HAND|Barrow Deeps / Chillhowl|||||||B||str=24,sta=12,armor=529,defense=6|60
 ]],
     [11]=[[
@@ -6975,7 +6975,7 @@ local blocks = {
 18399|60|WPHRCSMLD||Quest|Ocean's Breeze|63|3|133370|4|0|FINGER|A Hero's Reward / Azshara|Prior quest #6824|||7486|||B||agi=7,str=4,sta=4,fire_res=15|0
 18403|60|WPHRCSMLD|A|Quest|Dragonslayer's Signet|65|4|133369|4|0|FINGER|Celebrating Good Times / Stormwind City|Prior quest #7495|Alliance||7496|||B||int=11,sta=11,fire_res=6,critPct=1,sp=7|0
 18403|60|WPHRCSMLD|H|Quest|Dragonslayer's Signet|65|4|133369|4|0|FINGER|For All To See / Orgrimmar|Prior quest #7490|Horde||7491|||B||int=11,sta=11,fire_res=6,critPct=1,sp=7|0
-18813|60|WPHRCSMLD||Raid|Ring of Binding|65|4|133355|4|0|FINGER|Onyxia's Lair / Onyxia|||||||B||armor=50,defense=4,fire_res=8,nature_res=8,frost_res=8,arcane_res=8,shadow_res=8|60
+18813|60|WPHRCSMLD||Raid|Ring of Binding|68|4|133355|4|0|FINGER|Onyxia's Lair / Onyxia|||||||B||armor=50,defense=6,fire_res=8,nature_res=8,frost_res=8,arcane_res=8,shadow_res=8,expertise=5|60
 20600|60|WPHRCSMLD||Quest|Malfurion's Signet Ring|72|4|133379|4|0|FINGER|Waking Legends|Prior quest #8446|||8447|||UB||sta=17,nature_res=20|60
 21179|60|WPHRCSMLD||Quest|Band of Earthen Wrath|62|3|133360|4|0|FINGER|Volunteer's Battlegear / Silithus|Prior quest #8800|||8548|||UB||int=8,mp5=3,critPct=1|0
 21182|60|WPHRCSMLD||Quest|Band of Earthen Might|66|3|133361|4|0|FINGER|Veteran's Battlegear / Silithus|Prior quest #8800|||8572|||UB||str=6,hitPct=1,critPct=1|0
@@ -6990,19 +6990,19 @@ local blocks = {
 275969|60|WPHRCSMLD||Quest|Initiate's Signet of Brilliance|63|3|133351|4|0|FINGER|A Ring of Gems / Winterspring|The Watchers 3000 / The Watchers - Friendly|||97235|||B||sta=6,critPct=1,sp=8|60
 275970|60|WPHRCSMLD||Quest|Initiate's Signet of Resolve|63|3|133353|4|0|FINGER|A Ring of Gems / Winterspring|The Watchers 3000 / The Watchers - Friendly|||97235|||B||spi=10,sta=10,sd=7,heal=22|60
 275971|60|WPHRCSMLD||Quest|Initiate's Signet of Vigilance|63|3|133352|4|0|FINGER|A Ring of Gems / Winterspring|The Watchers 3000 / The Watchers - Friendly|||97235|||B||sta=10,defense=6|60
-278269|60|WPHRCSMLD||Raid|Basaltus' Seal|65|4|133379|4|0|FINGER|Hyjal Summit / Time-Lost Battalion|||||||B||sta=18,defense=6|60
-278311|60|WPHRCSMLD||Raid|Ring of Last Light|65|4|133376|4|0|FINGER|Hyjal Summit / Anara Chillwind|||||||B||str=15,sta=10,critPct=1|60
-278395|60|WPHRCSMLD||Raid|Band of the Bound Wyrm|65|4|133383|4|0|FINGER|Hyjal Summit / Nythus the Dreambound|||||||B||sta=15,hitPct=1.2,sp=14|60
+278269|60|WPHRCSMLD||Raid|Basaltus' Seal|68|4|133379|4|0|FINGER|Hyjal Summit / Time-Lost Battalion|||||||B||sta=15,defense=6,str=9|60
+278311|60|WPHRCSMLD||Raid|Ring of Last Light|65|4|133376|4|0|FINGER|Hyjal Summit / Anara Chillwind|||||||B||str=12,sta=10,critPct=1,hitPct=0.8|60
+278395|60|WPHRCSMLD||Raid|Band of the Bound Wyrm|72|4|133383|4|0|FINGER|Hyjal Summit / Nythus the Dreambound|||||||B||sta=8,hitPct=1.3,sp=15|60
 278426|60|WPHRCSMLD||Raid|Gloomrunner's Ring|65|4|133350|4|0|FINGER|Hyjal Summit / Old Gloomlurker|||||||B||agi=13,sta=13,hitPct=1.5|60
-278433|60|WPHRCSMLD||Raid|Loop of Lingering Echoes|65|4|133381|4|0|FINGER|Hyjal Summit / Gharalis the Abyssal|||||||B||int=8,ap=48,rap=48,critPct=1|60
-278506|60|WPHRCSMLD||Raid|Ring of Root and Star|75|4|134413|4|0|FINGER|Hyjal Summit / Council of Thorns|||||||B||agi=7,str=11,sta=15,defense=4|60
+278433|60|WPHRCSMLD||Raid|Loop of Lingering Echoes|68|4|133381|4|0|FINGER|Hyjal Summit / Gharalis the Abyssal|||||||B||int=9,ap=38,rap=48,critPct=1|60
+278506|60|WPHRCSMLD||Raid|Ring of Root and Star|75|4|134413|4|0|FINGER|Hyjal Summit / Council of Thorns|||||||B||str=7,sta=15,defense=4,expertise=11|60
 278519|60|WPHRCSMLD||Raid|Votive Ring|65|4|133398|4|0|FINGER|Hyjal Summit / Bandalar|||||||B||int=10,spi=11,sta=10,sd=11,heal=33|60
-278547|60|WPHRCSMLD||Raid|Nighthunt Signet|65|4|133370|4|0|FINGER|Hyjal Summit / Sylvestris Dusksong|||||||B||int=12,agi=9,str=9,sta=10,sp=6|60
-278921|60|WPHRCSMLD||Raid|Ring of Violet Diamonds|65|4|133351|4|0|FINGER|Barrow Deeps / Amethrax|||||||B||str=16,sp=19|60
-278927|60|WPHRCSMLD||Raid|Purified Loop|65|4|133371|4|0|FINGER|Barrow Deeps / Well of Sorrow|||||||B||int=8,sta=13,defense=6|60
+278547|60|WPHRCSMLD||Raid|Nighthunt Signet|70|4|133370|4|0|FINGER|Hyjal Summit / Sylvestris Dusksong|||||||B||int=8,agi=9,str=9,sta=10,sp=14|60
+278921|60|WPHRCSMLD||Raid|Ring of Violet Diamonds|65|4|133351|4|0|FINGER|Barrow Deeps / Amethrax|||||||B||str=11,sp=19,int=10|60
+278927|60|WPHRCSMLD||Raid|Purified Loop|68|4|133371|4|0|FINGER|Barrow Deeps / Well of Sorrow|||||||B||int=8,sta=13,defense=6,holy=23|60
 279512|60|WPHRCSMLD||Raid|Ring of Feral Hunger|65|4|133366|4|0|FINGER|Barrow Deeps / Raid Trash|||||||B||int=10,str=13,sta=12,sp=13|60
 279518|60|WPHRCSMLD||Raid|Nordrassil's Ward|65|4|133406|4|0|FINGER|Hyjal Summit / Raid Trash|||||||B||str=8,sta=18,armor=80,defense=8|60
-280213|60|WPHRCSMLD||Raid|Darkened Apotheosis Signet|65|4|133387|4|0|FINGER|Hyjal Summit / The Wild King|||||||B||int=8,sta=9,sd=12,heal=37|60
+280213|60|WPHRCSMLD||Raid|Darkened Apotheosis Signet|72|4|133387|4|0|FINGER|Hyjal Summit / The Wild King|||||||B||int=9,sta=10,sd=13,heal=40|60
 ]],
     [13]=[[
 18834|1|W|H|PvP|Insignia of the Horde|1|3|133453|4|0|TRINKET|Sergeant Ba'sha|Corporal|Horde|WARRIOR||||UB|||0
@@ -7202,9 +7202,9 @@ local blocks = {
 18537|58|WPHRCSMLD||Dungeon|Counterattack Lodestone|63|3|135228|4|0|TRINKET|Dire Maul: North (Gordok Commons) / Gordok Tribute (chest)|||||||B|||58
 20071|58|WPHRCSMLD|A|Reputation|Talisman of Arathor|63|3|133438|4|0|TRINKET|Samuel Hawke / The League of Arathor|The League of Arathor - Friendly|Alliance|||||B||sta=12|58
 20072|58|WPHRCSMLD|H|Reputation|Defiler's Talisman|63|3|133438|4|0|TRINKET|Rutherford Twing / The Defilers|The Defilers - Friendly|Horde|||||B||sta=12|58
-22268|58|WPHRCSMLD||Dungeon|Draconic Infused Emblem|63|3|133442|4|0|TRINKET|Upper Blackrock Spire / General Drakkisath|||||||B||fire_res=15|58
+22268|58|WPHRCSMLD||Dungeon|Draconic Infused Emblem|63|3|133442|4|0|TRINKET|Upper Blackrock Spire / General Drakkisath|||||||BU||fire_res=15|58
 280032|58|WPHRCSMLD||Dungeon|Bolt's Charged Eyeball|63|3|133884|4|0|TRINKET|Shaper's Terrace / Vitrix|||||||B|||58
-17064|60|WPHRCSMLD||Raid|Shard of the Scale|65|4|134317|4|0|TRINKET|Onyxia's Lair / Onyxia|||||||B||mp5=10|60
+17064|60|WPHRCSMLD||Raid|Shard of the Scale|68|4|134317|4|0|TRINKET|Onyxia's Lair / Onyxia|||||||B||mp5=8|60
 18406|60|WPHRCSMLD|A|Quest|Onyxia Blood Talisman|65|4|136168|4|0|TRINKET|Celebrating Good Times / Stormwind City|Prior quest #7495|Alliance||7496|||B||fire_res=20|0
 18406|60|WPHRCSMLD|H|Quest|Onyxia Blood Talisman|65|4|136168|4|0|TRINKET|For All To See / Orgrimmar|Prior quest #7490|Horde||7491|||B||fire_res=20|0
 21180|60|WPHRCSMLD||Quest|Earthstrike|66|4|136006|4|0|TRINKET|Champion's Battlegear / Silithus|Prior quest #8800|||8573|||UB|||0
@@ -7218,7 +7218,7 @@ local blocks = {
 278208|60|WPHRCSMLD||Raid|Seed of Eternity|65|4|464030|4|0|TRINKET|Hyjal Summit / Bandalar|||||||B||sta=10,defense=10|60
 278304|60|WPHRCSMLD||Raid|Prism of Duality|65|4|236151|4|0|TRINKET|Hyjal Summit / Anara Chillwind|||||||B||hitPct=1.2|60
 278419|60|WPHRCSMLD||Raid|Old Gloomlurker Eye|65|4|132848|4|0|TRINKET|Hyjal Summit / Old Gloomlurker|||||||B||nature_res=15|60
-278939|60|WPHRCSMLD||Raid|The Hanging Thread|65|4|136113|4|0|TRINKET|Barrow Deeps / Khalith the Dreadspinner|||||||B||shadow_res=20,ap=30|60
+278939|60|WPHRCSMLD||Raid|The Hanging Thread|68|4|136113|4|0|TRINKET|Barrow Deeps / Khalith the Dreadspinner|||||||B||shadow_res=15,ap=30,sta=10|60
 ]],
     [15]=[[
 2570|1|WPHRCSMLD||Craft|Linen Cloak|6|1|133766|4|1|CLOAK|Tailoring 35||||||||Tailoring|armor=6|1
@@ -7697,8 +7697,8 @@ local blocks = {
 272063|58|WPHRCSMLD|H|Reputation|Darkspear Raider's Cloak|63|3|133772|4|1|CLOAK|Creeg Bothunk / Darkspear Raiders|Darkspear Raiders - Honored|Horde|||||B||int=16,spi=6,sta=8,armor=45|58
 280045|58|WPHRCSMLD||Dungeon|Regal Direhorn Drape|63|3|133770|4|1|CLOAK|Shaper's Terrace / Direhorn Matriarch|||||||B||sta=11,armor=45,ap=18,sp=12|58
 3475|60|WPHRCSMLD||Dungeon|Cloak of Flames|65|4|133760|4|1|CLOAK|Upper Blackrock Spire / Warchief Rend Blackhand|||||||E||armor=50,fire_res=7,hitPct=1|60
-17078|60|WPHRCSMLD||Raid|Sapphiron Drape|65|4|133768|4|1|CLOAK|Onyxia's Lair / Onyxia|||||||B||int=11,sta=9,armor=50,frost_res=6,arcane_res=6,critPct=0.5,sp=16|60
-18204|60|WPHRCSMLD||Raid|Eskhandar's Pelt|65|4|133759|4|1|CLOAK|Barrow Deeps / Chillhowl|||||||B||sta=15,armor=50,hitPct=1,critPct=1|60
+17078|60|WPHRCSMLD||Raid|Sapphiron Drape|68|4|133768|4|1|CLOAK|Onyxia's Lair / Onyxia|||||||B||int=11,sta=9,armor=52,frost_res=6,arcane_res=6,critPct=0.5,sp=18|60
+18204|60|WPHRCSMLD||Raid|Eskhandar's Pelt|65|4|133759|4|1|CLOAK|Barrow Deeps / Chillhowl|||||||B||sta=10,armor=50,hitPct=1,critPct=1,ap=16|60
 20068|60|WPHRCSMLD|H|Reputation|Deathguard's Cloak|65|4|133754|4|1|CLOAK|Rutherford Twing / The Defilers|The Defilers - Exalted|Horde|||||B||agi=5,sta=11,armor=50,ap=34|60
 20073|60|WPHRCSMLD|A|Reputation|Cloak of the Honor Guard|65|4|133754|4|1|CLOAK|Samuel Hawke / The League of Arathor|The League of Arathor - Exalted|Alliance|||||B||agi=5,sta=11,armor=50,ap=34|60
 21187|60|WPHRCSMLD||Quest|Earthweave Cloak|62|3|133759|4|1|CLOAK|Volunteer's Battlegear / Silithus|Prior quest #8800|||8548|||B||agi=15,armor=44,hitPct=1|0
@@ -7706,15 +7706,15 @@ local blocks = {
 272413|60|WPHRCSMLD||Vendor|Drape of Recovery|65|3|133758|4|1|CLOAK|Pix Xizzix|75 Tarnished Undermine Real|||||75|B||sta=8,mp5=4,armor=46,sd=10,heal=31|60
 272414|60|WPHRCSMLD||Vendor|Howler's Furs|65|3|133762|4|1|CLOAK|Pix Xizzix|75 Tarnished Undermine Real|||||75|B||sta=8,armor=46,ap=28,hitPct=1|60
 272415|60|WPHRCSMLD||Vendor|Stalwart Cloak|65|3|133768|4|1|CLOAK|Pix Xizzix|75 Tarnished Undermine Real|||||75|B||sta=14,armor=126,hitPct=1|60
-278215|60|WPHRCSMLD||Raid|Drape of the Black Thorn|65|4|133753|4|1|CLOAK|Hyjal Summit / Bandalar|||||||B||sta=18,armor=50,ap=14,critPct=1|60
-278259|60|WPHRCSMLD||Raid|Phantom Commander Cloak|65|4|7583589|4|1|CLOAK|Hyjal Summit / Time-Lost Battalion|||||||B||agi=22,armor=50,ap=10|60
-278270|60|WPHRCSMLD||Raid|Decayer's Drape|65|4|7583598|4|1|CLOAK|Hyjal Summit / Ancient of Decay|||||||B||sta=8,armor=50,hitPct=1|60
-278317|60|WPHRCSMLD||Raid|Shroud of Vitality|65|4|7699544|4|1|CLOAK|Hyjal Summit / Elder Minderel|||||||B||int=7,spi=14,sta=8,armor=50,sd=12,heal=35|60
-278412|60|WPHRCSMLD||Raid|Cloak of the Unerring|65|4|7699247|4|1|CLOAK|Hyjal Summit / Tracker Stillwind|||||||B||agi=7,str=15,sta=12,armor=50,hitPct=1|60
+278215|60|WPHRCSMLD||Raid|Drape of the Black Thorn|65|4|133753|4|1|CLOAK|Hyjal Summit / Bandalar|||||||B||sta=14,armor=50,ap=28,critPct=1|60
+278259|60|WPHRCSMLD||Raid|Phantom Commander Cloak|68|4|7583589|4|1|CLOAK|Hyjal Summit / Time-Lost Battalion|||||||B||agi=23,armor=52,ap=10|60
+278270|60|WPHRCSMLD||Raid|Decayer's Drape|65|4|7583598|4|1|CLOAK|Hyjal Summit / Ancient of Decay|||||||B||sta=8,armor=50,hitPct=1,penetration=5,sp=16|60
+278317|60|WPHRCSMLD||Raid|Shroud of Vitality|68|4|7699544|4|1|CLOAK|Hyjal Summit / Elder Minderel|||||||B||int=7,spi=15,sta=8,armor=52,sd=12,heal=37|60
+278412|60|WPHRCSMLD||Raid|Cloak of the Unerring|70|4|7699247|4|1|CLOAK|Hyjal Summit / Tracker Stillwind|||||||B||agi=7,str=16,sta=12,armor=54,hitPct=1|60
 278514|60|WPHRCSMLD||Raid|Shroud of Bygone Thrones|65|4|7672669|4|1|CLOAK|Hyjal Summit / Old Gloomlurker|||||||B||int=11,agi=11,str=11,sta=12,armor=50|60
-278539|60|WPHRCSMLD||Raid|Astral Veil|65|4|7672594|4|1|CLOAK|Hyjal Summit / Time-Lost Battalion|||||||B||int=10,sta=10,armor=50,hitPct=1.1,sp=18|60
-278550|60|WPHRCSMLD||Raid|Regent's Veil|65|4|7699053|4|1|CLOAK|Onyxia's Lair / Onyxia|||||||B||str=7,sta=20,armor=50,defense=4|60
-278962|60|WPHRCSMLD||Raid|Omenfur Pelt|65|4|7699435|4|1|CLOAK|Barrow Deeps / Elder Tangleclaw|||||||B||agi=18,sta=16,armor=50,hitPct=0.5|60
+278539|60|WPHRCSMLD||Raid|Astral Veil|68|4|7672594|4|1|CLOAK|Hyjal Summit / Time-Lost Battalion|||||||B||int=10,sta=10,armor=52,hitPct=1.1,sp=19|60
+278550|60|WPHRCSMLD||Raid|Regent's Veil|68|4|7699053|4|1|CLOAK|Onyxia's Lair / Onyxia|||||||B||str=7,sta=21,armor=52,defense=4,hitPct=1|60
+278962|60|WPHRCSMLD||Raid|Omenfur Pelt|65|4|7699435|4|1|CLOAK|Barrow Deeps / Elder Tangleclaw|||||||B||agi=18,sta=10,armor=50,hitPct=1.3|60
 279269|60|WPHRCSMLD||Craft|Fel Cape|65|4|133753|4|1|CLOAK|Tailoring 300|||||||E|Tailoring|sta=16,armor=50,critPct=1,shadow=15|60
 279270|60|SD||Craft|Cloak of Earth and Sky|65|4|133765|4|1|CLOAK|Tailoring 300|||SHAMAN,DRUID||||E|Tailoring|spi=14,sta=16,armor=50,fire=15,nature=15,arcane=15|60
 ]],
@@ -9159,10 +9159,10 @@ local blocks = {
 15221|60|WPHRML||World|Holy War Sword|65|2|135276|2|7|WEAPON|World drop / Auction House|Variable suffix, inspect the roll||||||ER||dps=38.6|60
 15258|60|WPH||World|Divine Warblade|65|2|135327|2|8|2HWEAPON|World drop / Auction House|Variable suffix, inspect the roll||||||ER||dps=50.6|60
 16345|60|WPHRML|H|PvP|High Warlord's Blade|78|4|135291|2|7|WEAPON|Sergeant Thunderhorn|Grand Marshal|Horde|||||B||sta=7,dps=59.5,ap=28,critPct=1|60
-17068|60|WPHRS||Raid|Deathbringer|65|4|132400|2|0|WEAPON|Onyxia's Lair / Onyxia|||||||B||dps=47.2|60
-17075|60|WPHRML||Raid|Vis'kag the Bloodletter|65|4|135316|2|7|WEAPON|Onyxia's Lair / Onyxia|||||||B||dps=47.3|60
-18203|60|WHRSD||Raid|Eskhandar's Right Claw|65|4|134297|2|13|WEAPONMAINHAND|Hyjal Summit / Sylvestris Dusksong|||||||B||dps=47|60
-18348|60|WP||Quest|Quel'Serrar|65|4|135271|2|7|WEAPONMAINHAND|The Forging of Quel'Serrar / Onyxia's Lair|Prior quest #7508||WARRIOR,PALADIN|7509|||UB||sta=11,dps=47.3|60
+17068|60|WPHRS||Raid|Deathbringer|70|4|132400|2|0|WEAPON|Onyxia's Lair / Onyxia|||||||B||dps=51.6|60
+17075|60|WPHRML||Raid|Vis'kag the Bloodletter|70|4|135316|2|7|WEAPON|Onyxia's Lair / Onyxia|||||||B||dps=51.5|60
+18203|60|WHRSD||Raid|Eskhandar's Right Claw|70|4|134297|2|13|WEAPONMAINHAND|Hyjal Summit / Sylvestris Dusksong|||||||B||dps=51.7|60
+18348|60|WP||Quest|Quel'Serrar|70|4|135271|2|7|WEAPONMAINHAND|The Forging of Quel'Serrar / Onyxia's Lair|Prior quest #7508||WARRIOR,PALADIN|7509|||UB||sta=13,dps=51.5|60
 18827|60|WPHRS|A|PvP|Grand Marshal's Handaxe|78|4|132418|2|0|WEAPON|Captain O'Neal|Grand Marshal|Alliance|||||B||sta=7,dps=59.5,ap=28,critPct=1|60
 18828|60|WPHRS|H|PvP|High Warlord's Cleaver|78|4|132393|2|0|WEAPON|Sergeant Thunderhorn|Grand Marshal|Horde|||||B||sta=7,dps=59.5,ap=28,critPct=1|60
 18830|60|WPHS|A|PvP|Grand Marshal's Sunderer|78|4|132401|2|1|2HWEAPON|Captain O'Neal|Grand Marshal|Alliance|||||B||str=26,sta=41,dps=77.4,critPct=1|60
@@ -9201,8 +9201,8 @@ local blocks = {
 23465|60|WPSD|H|PvP|High Warlord's Destroyer|78|4|133484|2|5|2HWEAPON|Sergeant Thunderhorn|Grand Marshal|Horde|||||B||int=27,sta=28,mp5=7,dps=77.4,sp=27|60
 23466|60|WRCSMLD|H|PvP|High Warlord's Spellblade|78|4|135662|2|15|WEAPONMAINHAND|Sergeant Thunderhorn|Grand Marshal|Horde|||||B||int=8,sta=14,dps=39.5,critPct=1,sp=106|60
 23467|60|WPHRML|H|PvP|High Warlord's Quickblade|78|4|135275|2|7|WEAPON|Sergeant Thunderhorn|Grand Marshal|Horde|||||B||sta=7,dps=59.4,ap=28,critPct=1|60
-228162|60|WRCSMLD||Raid|Deceit|65|4|135311|2|15|WEAPONMAINHAND|Onyxia's Lair / Onyxia|||||||B||sta=7,dps=47.2,dodge=1|60
-228166|60|WHCSMLD||Raid|Key to the Kingdom|65|4|237379|2|10|2HWEAPON|Onyxia's Lair / Onyxia|||||||B||int=20,spi=17,sta=27,dps=61.5|60
+228162|60|WRCSMLD||Raid|Deceit|70|4|135311|2|15|WEAPONMAINHAND|Onyxia's Lair / Onyxia|||||||B||sta=9,dps=51.3,dodge=1|60
+228166|60|WHCSMLD||Raid|Key to the Kingdom|70|4|237379|2|10|2HWEAPON|Onyxia's Lair / Onyxia|||||||B||int=23,spi=18,sta=22,dps=49.8,critPct=1|60
 272452|60|WPHRML|H|PvP|Premier High Warlord's Blade|65|4|135291|2|7|WEAPON|Sergeant Thunderhorn|12000 Honor Points|Horde|||||B||sta=2,dps=47.2,ap=24,critPct=1|60
 272592|60|WPHRS|H|PvP|Premier High Warlord's Cleaver|65|4|132393|2|0|WEAPON|Sergeant Thunderhorn|12000 Honor Points|Horde|||||B||sta=2,dps=47.2,ap=24,critPct=1|60
 272593|60|WPHS|H|PvP|Premier High Warlord's Battle Axe|65|4|132415|2|1|2HWEAPON|Sergeant Thunderhorn|22500 Honor Points|Horde|||||B||str=23,sta=35,dps=61.6,critPct=1|60
@@ -9231,31 +9231,31 @@ local blocks = {
 272857|60|WPRCSD|A|PvP|Premier Grand Marshal's Warhammer|65|4|133039|2|4|WEAPONMAINHAND|Captain O'Neal|10 Darkspear Islands Mark of Honor + 12000 Honor Points|Alliance|||||B||int=7,sta=12,mp5=5,dps=31.6,sd=58,heal=176|60
 272858|60|WPSD|A|PvP|Premier Grand Marshal's Demolisher|65|4|133060|2|5|2HWEAPON|Captain O'Neal|20 Alterac Valley Mark of Honor + 22500 Honor Points|Alliance|||||B||int=24,str=15,sta=25,dps=61.6,sp=24|60
 272859|60|WPHRML|A|PvP|Premier Grand Marshal's Swiftblade|65|4|135275|2|7|WEAPON|Captain O'Neal|10 Darkspear Islands Mark of Honor + 12000 Honor Points|Alliance|||||B||sta=2,dps=47.2,ap=24,critPct=1|60
-278202|60|WPHD||Raid|Dreampiercer|65|4|5199689|2|6|2HWEAPON|Hyjal Summit / Bandalar|||||||B||spi=14,str=21,sta=18,dps=61.5|60
-278209|60|WHRSD||Raid|Bandalar's Grasp|65|4|7957629|2|13|WEAPON|Hyjal Summit / Bandalar|||||||B||spi=10,sta=11,dps=47.3|60
-278217|60|WPHS||Raid|Wyr'raendor, the Rotcleaver|65|4|7957675|2|1|2HWEAPON|Hyjal Summit / Ancient of Decay|||||||B||str=27,sta=23,dps=61.5|60
-278218|60|WPHRML||Raid|Rumination|65|4|7957676|2|7|WEAPON|Hyjal Summit / Time-Lost Battalion|||||||B||dps=47.2,ap=20|60
-278220|60|WHRSD||Raid|Stormwraith's Talon|65|4|7816732|2|13|WEAPON|Hyjal Summit / Sylvestris Dusksong|||||||B||agi=6,sta=15,dps=47.1,critPct=0.5|60
-278221|60|WPHRML||Raid|Eventide Blade|65|4|7957676|2|7|WEAPONMAINHAND|Hyjal Summit / Anara Chillwind|||||||B||sta=10,dps=47,critPct=1|60
-278222|60|WPRCSD||Raid|Beastbreaker|65|4|7957558|2|4|WEAPON|Hyjal Summit / Elder Minderel|||||||B||sta=7,dps=47.1,ap=18|60
-278224|60|WPHRML||Raid|Yjn'raathma, Sword of the Still Wind|65|4|7957676|2|7|WEAPON|Hyjal Summit / Tracker Stillwind|||||||B||agi=10,sta=8,dps=47.3|60
-278227|60|WPHRS||Raid|Dreadmire Hatchet|65|4|7957674|2|0|WEAPON|Hyjal Summit / Old Gloomlurker|||||||B||str=11,sta=13,dps=47.2|60
-278228|60|WPHD||Raid|Halberd of Regret|65|4|7957673|2|6|2HWEAPON|Hyjal Summit / Gharalis the Abyssal|||||||B||agi=10,str=16,sta=30,dps=61.5,defense=10,shadow_res=12|60
-278229|60|WHCSMLD||Raid|Soulrip Staff|65|4|7957678|2|10|2HWEAPON|Hyjal Summit / Kathris the Haunted|||||||B||int=15,spi=31,sta=21,dps=61.5|60
-278461|60|WRCSMLD||Raid|Secare'alas, Edge of Shattering Skies|65|4|135674|2|15|WEAPON|Hyjal Summit / Nythus the Dreambound|||||||B||sta=8,dps=47.2,hitPct=1|60
-278477|60|WHCSMLD||Raid|Sorlandris, Branch of a Thousand Shapes|65|4|7957678|2|10|2HWEAPON|Hyjal Summit / The Wild King|||||||B||int=15,agi=24,str=15,sta=18,dps=61.3|60
-278551|60|WPRCSD||Raid|Matron's Call|65|4|133483|2|4|WEAPONMAINHAND|Onyxia's Lair / Onyxia|||||||B||spi=10,sta=11,dps=47.4|60
-278555|60|WPRCSD||Raid|Deepscar Knucklebreaker|65|4|8095489|2|4|WEAPON|Barrow Deeps / Chillhowl|||||||B||sta=13,dps=47.2,ap=18,critPct=0.5|60
-278614|60|WPHD||Raid|Strataspike|65|4|7816731|2|6|2HWEAPON|Barrow Deeps / Amethrax|||||||B||int=23,agi=24,sta=16,dps=61.5,critPct=1|60
-278661|60|WPH||Raid|Hexcalibur|65|4|7816780|2|8|2HWEAPON|Barrow Deeps / Well of Sorrow|||||||B||int=19,str=27,sta=19,dps=61.4|60
-278664|60|WHCSMLD||Raid|Gallowsbough|65|4|7816758|2|10|2HWEAPON|Barrow Deeps / Khalith the Dreadspinner|||||||B||int=31,spi=21,sta=22,dps=61.5|60
-278668|60|WHRSD||Raid|The Tangleclaw|65|4|134296|2|13|WEAPONMAINHAND|Barrow Deeps / Elder Tangleclaw|||||||B||int=8,sta=10,dps=47.3|60
-278669|60|WPHS||Raid|Blackmaw Chopper|65|4|7816778|2|1|2HWEAPON|Barrow Deeps / Elder Tangleclaw|||||||B||int=14,agi=31,sta=22,dps=61.4,hitPct=1.4|60
+278202|60|WPHD||Raid|Dreampiercer|70|4|5199689|2|6|2HWEAPON|Hyjal Summit / Bandalar|||||||B||spi=15,str=22,sta=19,dps=67|60
+278209|60|WHRSD||Raid|Bandalar's Grasp|70|4|7957629|2|13|WEAPON|Hyjal Summit / Bandalar|||||||B||sta=6,dps=34.2,hitPct=1.1|60
+278217|60|WPHS||Raid|Wyr'raendor, the Rotcleaver|70|4|7957675|2|1|2HWEAPON|Hyjal Summit / Ancient of Decay|||||||B||str=29,sta=24,dps=67|60
+278218|60|WPHRML||Raid|Rumination|70|4|7957676|2|7|WEAPON|Hyjal Summit / Time-Lost Battalion|||||||B||dps=51.6,ap=24|60
+278220|60|WHRSD||Raid|Stormwraith's Talon|70|4|7816732|2|13|WEAPON|Hyjal Summit / Sylvestris Dusksong|||||||B||agi=6,sta=11,dps=51.4,critPct=0.5,expertise=11|60
+278221|60|WPHRML||Raid|Eventide Blade|70|4|7957676|2|7|WEAPONMAINHAND|Hyjal Summit / Anara Chillwind|||||||B||dps=34.3,critPct=1|60
+278222|60|WPRCSD||Raid|Beastbreaker|70|4|7957558|2|4|WEAPON|Hyjal Summit / Elder Minderel|||||||B||sta=7,dps=51.6,ap=18|60
+278224|60|WPHRML||Raid|Yjn'raathma, Sword of the Still Wind|70|4|7957676|2|7|WEAPON|Hyjal Summit / Tracker Stillwind|||||||B||agi=7,sta=6,dps=51.5,hitPct=1.1|60
+278227|60|WPHRS||Raid|Dreadmire Hatchet|70|4|7957674|2|0|WEAPON|Hyjal Summit / Old Gloomlurker|||||||B||str=12,sta=7,dps=51.5|60
+278228|60|WPHD||Raid|Halberd of Regret|70|4|7957673|2|6|2HWEAPON|Hyjal Summit / Gharalis the Abyssal|||||||B||agi=10,str=17,sta=31,dps=66.9,defense=11,shadow_res=13|60
+278229|60|WHCSMLD||Raid|Soulrip Staff|70|4|7957678|2|10|2HWEAPON|Hyjal Summit / Kathris the Haunted|||||||B||int=19,sta=28,dps=49.8,critPct=2|60
+278461|60|WRCSMLD||Raid|Secare'alas, Edge of Shattering Skies|70|4|135674|2|15|WEAPON|Hyjal Summit / Nythus the Dreambound|||||||B||sta=8,dps=51.3,hitPct=1.3|60
+278477|60|WHCSMLD||Raid|Sorlandris, Branch of a Thousand Shapes|70|4|7957678|2|10|2HWEAPON|Hyjal Summit / The Wild King|||||||B||int=16,agi=25,str=17,sta=19,dps=67.2|60
+278551|60|WPRCSD||Raid|Matron's Call|70|4|133483|2|4|WEAPONMAINHAND|Onyxia's Lair / Onyxia|||||||B||spi=11,sta=9,dps=34.3,int=5|60
+278555|60|WPRCSD||Raid|Deepscar Knucklebreaker|70|4|8095489|2|4|WEAPON|Barrow Deeps / Chillhowl|||||||B||sta=5,dps=51.5,ap=18,critPct=0.5|60
+278614|60|WPHD||Raid|Strataspike|70|4|7816731|2|6|2HWEAPON|Barrow Deeps / Amethrax|||||||B||int=24,agi=25,sta=14,dps=67.1,critPct=1|60
+278661|60|WPH||Raid|Hexcalibur|70|4|7816780|2|8|2HWEAPON|Barrow Deeps / Well of Sorrow|||||||B||int=16,str=28,sta=20,dps=67.1,holy=13|60
+278664|60|WHCSMLD||Raid|Gallowsbough|70|4|7816758|2|10|2HWEAPON|Barrow Deeps / Khalith the Dreadspinner|||||||B||int=32,sta=24,dps=49.8,critPct=1.5|60
+278668|60|WHRSD||Raid|The Tangleclaw|70|4|134296|2|13|WEAPONMAINHAND|Barrow Deeps / Elder Tangleclaw|||||||B||int=8,sta=8,dps=34.2|60
+278669|60|WPHS||Raid|Blackmaw Chopper|70|4|7816778|2|1|2HWEAPON|Barrow Deeps / Elder Tangleclaw|||||||B||int=15,agi=32,sta=23,dps=67.1,hitPct=1.5|60
 279259|60|WPHRML||Craft|Ironwood Blade|65|4|135277|2|7|WEAPON|Blacksmithing 300|||||||E|Blacksmithing|str=8,sta=12,dps=47.3,hitPct=1|60
 279260|60|WPHS||Craft|Forest Defender's Axe|65|4|7957675|2|1|2HWEAPON|Blacksmithing 300|||||||E|Blacksmithing|str=18,sta=27,dps=61.5,sp=28|60
 279261|60|WPRCSD||Craft|Greenhammer|65|4|7957558|2|4|WEAPON|Blacksmithing 300|||||||E|Blacksmithing|agi=8,sta=12,dps=47.4,hitPct=1|60
 279513|60|WRCSMLD||Raid|Dream's Divide|62|4|135430|2|15|WEAPONMAINHAND|Hyjal Summit / Raid Trash|||||||E||int=7,sta=11,dps=44.7,hitPct=1|57
-280206|60|WPSD||Raid|Abysswalker Greathammer|65|4|7816733|2|5|2HWEAPON|Hyjal Summit / Gharalis the Abyssal|||||||B||str=26,sta=24,dps=61.5|60
+280206|60|WPSD||Raid|Abysswalker Greathammer|70|4|7816733|2|5|2HWEAPON|Hyjal Summit / Gharalis the Abyssal|||||||B||str=27,sta=25,dps=67.1|60
 ]],
     [17]=[[
 876|1|WPS||Vendor|Worn Wooden Buckler|1|1|134955|4|6|SHIELD|Brammold Deepmine|||||7||||armor=10|1
@@ -9786,9 +9786,9 @@ local blocks = {
 15687|60|WPS||World|Triumphant Shield|65|2|134948|4|6|SHIELD|World drop / Auction House|Variable suffix, inspect the roll||||||ER||armor=1975|60
 15942|60|WPHRCSMLD||World|Master's Rod|65|2|135144|4|0|HOLDABLE|World drop / Auction House|Variable suffix, inspect the roll||||||ER|||60
 15989|60|WPHRCSMLD||World|Eternal Rod|65|2|135151|4|0|HOLDABLE|World drop / Auction House|Variable suffix, inspect the roll||||||ER|||60
-17067|60|WPHRCSMLD||Raid|Ancient Cornerstone Grimoire|65|4|133739|4|0|HOLDABLE|Onyxia's Lair / Onyxia|||||||B||int=14,spi=7,sta=8,sp=20|60
+17067|60|WPHRCSMLD||Raid|Ancient Cornerstone Grimoire|70|4|133739|4|0|HOLDABLE|Onyxia's Lair / Onyxia|||||||B||int=14,spi=7,sta=8,sp=21|60
 18168|60|WPS||Craft|Force Reactive Disk|65|4|135741|4|6|SHIELD|Engineering 300|Engineering (300)||||||E|Engineering|sta=11,armor=2548|60
-18202|60|WHR||Raid|Eskhandar's Left Claw|65|4|134297|2|13|WEAPONOFFHAND|Hyjal Summit / Bandalar|||||||B||agi=8,str=7,dps=47|60
+18202|60|WHR||Raid|Eskhandar's Left Claw|70|4|134297|2|13|WEAPONOFFHAND|Hyjal Summit / Bandalar|||||||B||agi=9,str=7,dps=51.7|60
 18602|60|L||Quest|Tome of Sacrifice|60|3|133738|4|0|HOLDABLE|Suppression|Prior quest #7581||WARLOCK|7583|||UB||sta=12,shadow=13|0
 18825|60|WPS|A|PvP|Grand Marshal's Aegis|78|4|134951|4|6|SHIELD|Captain O'Neal|Grand Marshal|Alliance|||||B||str=10,sta=23,armor=2929|60
 18826|60|WPS|H|PvP|High Warlord's Shield Wall|78|4|134965|4|6|SHIELD|Sergeant Thunderhorn|Grand Marshal|Horde|||||B||str=10,sta=23,armor=2929|60
@@ -9809,11 +9809,11 @@ local blocks = {
 272845|60|WHR|A|PvP|Premier Grand Marshal's Left Hand Blade|65|4|132302|2|13|WEAPONOFFHAND|Captain O'Neal|10 Darkspear Islands Mark of Honor + 12000 Honor Points|Alliance|||||B||sta=2,dps=47.2,ap=24,critPct=1|60
 278157|60|WPHRCSMLD|A|PvP|Premier Grand Marshal's Tome of Restoration|65|4|133745|4|0|HOLDABLE|Captain O'Neal|10 Darkspear Islands Mark of Honor + 10500 Honor Points|Alliance|||||B||int=13,spi=13,sta=13,sd=9,heal=28|60
 278158|60|WPHRCSMLD|A|PvP|Premier Grand Marshal's Tome of Power|65|4|133744|4|0|HOLDABLE|Captain O'Neal|10 Darkspear Islands Mark of Honor + 10500 Honor Points|Alliance|||||B||int=14,sta=15,sp=18|60
-278216|60|WPS||Raid|Bulwark of Lost Seasons|65|4|7956963|4|6|SHIELD|Hyjal Summit / Ancient of Decay|||||||B||armor=2468,defense=12|60
-278405|60|WPHRCSMLD||Raid|Despair's End|65|4|136017|4|0|HOLDABLE|Hyjal Summit / Nythus the Dreambound|||||||B||int=13,sta=14,sd=11,heal=33|60
+278216|60|WPS||Raid|Bulwark of Lost Seasons|70|4|7956963|4|6|SHIELD|Hyjal Summit / Ancient of Decay|||||||B||armor=2645,defense=8,sta=13|60
+278405|60|WPHRCSMLD||Raid|Despair's End|70|4|136017|4|0|HOLDABLE|Hyjal Summit / Nythus the Dreambound|||||||B||int=13,sta=15,sd=11,heal=33|60
 278468|60|WPS|A|PvP|Premier Grand Marshal's Barricade|65|4|134951|4|6|SHIELD|Captain O'Neal|10 Darkspear Islands Mark of Honor + 10500 Honor Points|Alliance|||||B||int=9,sta=21,armor=2468,sd=6,heal=18|60
 278469|60|WPS|H|PvP|Premier High Warlord's Barricade|65|4|134965|4|6|SHIELD|Sergeant Thunderhorn|10500 Honor Points|Horde|||||B||int=9,sta=21,armor=2468,sd=6,heal=18|60
-278658|60|WPS||Raid|Crystalline Rampart|65|4|7869438|4|6|SHIELD|Barrow Deeps / Amethrax|||||||B||int=11,sta=14,armor=2468,hitPct=0.5,sp=18|60
+278658|60|WPS||Raid|Crystalline Rampart|70|4|7869438|4|6|SHIELD|Barrow Deeps / Amethrax|||||||B||int=11,sta=11,armor=2645,hitPct=1,sp=19|60
 278992|60|WPS||Raid|Barrow Bastion|65|4|7869438|4|6|SHIELD|Barrow Deeps / Raid Trash|||||||B||sta=15,armor=2468,defense=6,nature_res=10,dodge=1|60
 279262|60|WPS||Craft|Evergreen Shield|65|4|7956963|4|6|SHIELD|Blacksmithing 300|||||||E|Blacksmithing|sta=16,armor=2468,critPct=1,sd=8,heal=23|60
 ]],
@@ -10226,7 +10226,7 @@ local blocks = {
 23200|60|S||Dungeon|Totem of Sustaining|65|3|134918|4|9|RELIC|Scholomance / Instructor Malicia|||||||B|||60
 23201|60|P||Dungeon|Libram of Divinity|65|3|134916|4|7|RELIC|Scholomance / Instructor Malicia|||||||B|||60
 23203|60|P||World|Libram of Fervor|65|3|134917|4|7|RELIC|World drop / Auction House|||||||UE|||60
-228165|60|WHR||Raid|Dragonslayer's Javelin|65|4|135130|2|16|THROWN|Onyxia's Lair / Onyxia|||||||B||sta=8,dps=42.5,ap=12,critPct=0.5|60
+228165|60|WHR||Raid|Dragonslayer's Javelin|70|4|135130|2|16|THROWN|Onyxia's Lair / Onyxia|||||||B||sta=4,dps=46.3,ap=12,critPct=0.5|60
 228176|60|S||Craft|Totem of Thunder|65|3|134920|4|9|RELIC|Enchanting 300|Self-craft||||||B|Enchanting||60
 272427|60|D||Vendor|Howling Idol|65|3|134912|4|8|RELIC|Pix Xizzix|50 Tarnished Undermine Real|||||50|B|||60
 272428|60|D||Vendor|Enraged Idol|65|3|611424|4|8|RELIC|Pix Xizzix|50 Tarnished Undermine Real|||||50|B|||60
@@ -10244,14 +10244,14 @@ local blocks = {
 272841|60|WHR|A|PvP|Premier Grand Marshal's Bullseye|65|4|135500|2|2|RANGED|Captain O'Neal|10 Darkspear Islands Mark of Honor + 12000 Honor Points|Alliance|||||B||sta=6,dps=36.9,ap=32|60
 272842|60|WHR|A|PvP|Premier Grand Marshal's Repeater|65|4|135533|2|18|RANGEDRIGHT|Captain O'Neal|10 Darkspear Islands Mark of Honor + 12000 Honor Points|Alliance|||||B||sta=6,dps=36.9,ap=32|60
 272846|60|WHR|A|PvP|Premier Grand Marshal's Hand Cannon|65|4|135617|2|3|RANGEDRIGHT|Captain O'Neal|10 Darkspear Islands Mark of Honor + 12000 Honor Points|Alliance|||||B||sta=6,dps=36.9,ap=32|60
-278219|60|WHR||Raid|Featherstorm Longbow|65|4|7957680|2|2|RANGED|Hyjal Summit / Sylvestris Dusksong|||||||B||dps=36.7|60
-278226|60|CML||Raid|Wand of Forgotten Wails|65|4|7956964|2|19|RANGEDRIGHT|Hyjal Summit / Old Gloomlurker|||||||B||int=7,sta=5,dps=76.5,sp=13|60
-278260|60|WHR||Raid|Wraithfang Knives|65|4|135428|2|16|THROWN|Hyjal Summit / Time-Lost Battalion|||||||B||sta=7,dps=42.5,ap=10,hitPct=1|60
-278278|60|P||Raid|Libram of the Wild Sky|65|4|133734|4|7|RELIC|Hyjal Summit / Sylvestris Dusksong|||||||B|||60
-278305|60|CML||Raid|Wand of Pale Light|65|4|7956964|2|19|RANGEDRIGHT|Hyjal Summit / Anara Chillwind|||||||B||sta=10,dps=76.8,sd=7,heal=22|60
-278440|60|S||Raid|Totem of The Undergrove|65|4|136019|4|9|RELIC|Hyjal Summit / Gharalis the Abyssal|||||||B|||60
-278666|60|WHR||Raid|Crystalstring Hornbow|65|4|7816779|2|2|RANGED|Barrow Deeps / Chillhowl|||||||B||sta=6,dps=36.9,ap=14,hitPct=1|60
-278667|60|CML||Raid|Sorrow's Reflection|65|4|7816757|2|19|RANGEDRIGHT|Barrow Deeps / Well of Sorrow|||||||B||sta=4,dps=76.7,critPct=0.5,sd=7,heal=22|60
+278219|60|WHR||Raid|Featherstorm Longbow|70|4|7957680|2|2|RANGED|Hyjal Summit / Sylvestris Dusksong|||||||B||dps=40.2|60
+278226|60|CML||Raid|Wand of Forgotten Wails|70|4|7956964|2|19|RANGEDRIGHT|Hyjal Summit / Old Gloomlurker|||||||B||int=7,sta=5,dps=85.5,sp=14|60
+278260|60|WHR||Raid|Wraithfang Knives|70|4|135428|2|16|THROWN|Hyjal Summit / Time-Lost Battalion|||||||B||sta=7,dps=46.4,ap=10,hitPct=1.1|60
+278278|60|P||Raid|Libram of the Wild Sky|70|4|133734|4|7|RELIC|Hyjal Summit / Sylvestris Dusksong|||||||B|||60
+278305|60|CML||Raid|Wand of Pale Light|70|4|7956964|2|19|RANGEDRIGHT|Hyjal Summit / Anara Chillwind|||||||B||sta=11,dps=85.3,sd=8,heal=24|60
+278440|60|S||Raid|Totem of The Undergrove|68|4|136019|4|9|RELIC|Hyjal Summit / Gharalis the Abyssal|||||||B|||60
+278666|60|WHR||Raid|Crystalstring Hornbow|70|4|7816779|2|2|RANGED|Barrow Deeps / Chillhowl|||||||B||sta=6,dps=40.2,ap=14,hitPct=1.1|60
+278667|60|CML||Raid|Sorrow's Reflection|70|4|7816757|2|19|RANGEDRIGHT|Barrow Deeps / Well of Sorrow|||||||B||sta=4,dps=85.6,critPct=0.5,sd=8,heal=24|60
 278963|60|S||Raid|Totem of Elders|65|4|134920|4|9|RELIC|Barrow Deeps / Elder Tangleclaw|||||||B|||60
 279246|60|CML||Craft|Torch of Light|65|4|135432|2|19|RANGEDRIGHT|Enchanting 300|||||||E|Enchanting|spi=11,dps=76.8,sd=6,heal=17|60
 279247|60|P||Craft|Steadfast Libram|65|4|134915|4|7|RELIC|Enchanting 300|||||||E|Enchanting||60

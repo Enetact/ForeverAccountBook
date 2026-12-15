@@ -1,7 +1,7 @@
 -- Saved sets and goal comparisons. This module never equips or destroys anything.
 local _,ns=...
 -- A bounded per-session diagnostic log. Do not hook Blizzard's global handler.
-ns.build="3.1.0"
+ns.build="3.1.1"
 ns.issues={}
 function ns.Trap(section,fn,...)
     local ok,value=pcall(fn,...)
@@ -25,6 +25,16 @@ function ns.Guard(section,fn)
         return result
     end
 end
+-- Report the installed client separately from the interface this package targets.
+function ns.ClientBuild()
+    local version,build,_,interface=ns.Gear.read(GetBuildInfo)
+    if type(version)~="string" or not tonumber(build) or not tonumber(interface) then
+        return "WoW Forever   •   Target interface 16001"
+    end
+    local label="WoW "..version.."."..build.."   •   Interface "..interface
+    if tonumber(interface)~=16001 then label=label.."   •   Targets 16001" end
+    return label
+end
 function ns.Health(c)
     local rows={}
     local function line(name,note,kind,value)
@@ -33,7 +43,7 @@ function ns.Health(c)
     local d=ns.check
     local total=0
     for _,r in ipairs(ns.issues) do total=total+r.n end
-    line("Forever AccountBook  "..ns.build,"Local checks only. Click Check to run again outside combat.","Caught errors",total)
+    line("Forever AccountBook  "..ns.build,ns.ClientBuild(),"Caught errors",total)
     if d then
         line("Interface checks",d.note or "Rendered pages and filters without triggering row actions.","Page views",d.passed.." / "..d.total)
     end

@@ -1120,9 +1120,15 @@ local function mergeStats(out,t,caster)
         out.sp=out.sd;out.sd=nil;out.heal=nil
     end
 end
+-- The two published 71427 comparisons do not establish these caster weapon
+-- bonuses consistently. Never request an entire catalog from the game.
+local verifySpellBonus={
+    [228166]=true,[278209]=true,[278221]=true,[278229]=true,
+    [278551]=true,[278664]=true,[278668]=true,
+}
 local function readStats(ctx,v,meta,physical)
     local data={}
-    if physical then
+    if physical or (verifySpellBonus[v.id] and G.read(C.IsItemDataCachedByID,v.id)) then
         local fn=C.GetItemStats or GetItemStats
         if fn then mergeStats(data,G.read(fn,v.link or "item:"..v.id),ctx.caster) end
     end
@@ -1174,8 +1180,11 @@ local function evaluate(ctx,v,meta,slot,physical)
         (v.invType=="INVTYPE_WEAPON" or v.invType=="INVTYPE_WEAPONOFFHAND"))
     local random=v.random or (meta and meta.random)
     if random and source~="Game" then value=nil;title=nil end
-    if count==0 then value=nil end
+    local pendingSpell=verifySpellBonus[v.id] and ctx.caster and
+        not (stats.sp or (stats.sd and stats.heal))
+    if count==0 or pendingSpell then value=nil end
     return {points=value,stats=stats,source=source,summary=title,partial=partial,random=random,item=v,
+        pendingSpell=pendingSpell,
         dpsFactor=ctx.explain and dpsFactor or nil}
 end
 local blank={points=0,stats={},source="Empty"}
@@ -1247,6 +1256,7 @@ local function equipped(ctx,slot)
 end
 local function combine(a,b)
     local sum={stats={},partial=a.partial or b.partial,random=a.random or b.random,
+        pendingSpell=a.pendingSpell or b.pendingSpell,
         source=a.source==b.source and a.source or a.source.." + "..b.source}
     if a.points and b.points then sum.points=a.points+b.points end
     for k,n in pairs(a.stats) do sum.stats[k]=n end
@@ -1354,6 +1364,9 @@ local function choose(ctx,item,slot,two,source,where,rank,opts)
     elseif own and not ctx.active then extra[#extra+1]="Offline character. Verify training and restrictions on login." end
     if opts.unknown then extra[#extra+1]="Check armor type, proficiency and requirements before buying." end
     if old.partial or fresh.partial then extra[#extra+1]="Weapon DPS unavailable. Compare both weapon tooltips." end
+    if fresh.pendingSpell or old.pendingSpell then
+        extra[#extra+1]="Spell bonus unverified. Inspect the item tooltip, then reopen the comparison."
+    end
     if fresh.random or old.random then extra[#extra+1]="Random bonuses vary by item." end
     extra[#extra+1]=old.source.." to "..fresh.source.."  •  Estimate excludes procs and set bonuses."
     local d=opts.dungeon

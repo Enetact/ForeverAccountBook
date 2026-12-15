@@ -25,12 +25,14 @@ The guide filters known class, faction and race restrictions through the [quest 
 
 The December 13, 2026 snapshot targets WoW Forever 1.60.1.71346.
 
+The [December 14 hotfix](https://worldofwarcraft.blizzard.com/en-us/news/24315281) confirms that **Encrypted Twilight Texts** (8319) is unavailable. The Cenarion Circle list keeps **Secret Communication** (8318) as a one-time gain. Repeat **Still Believing** (8324) for a chance at a mailed recipe. The planner does not count it toward Cenarion Circle reputation.
+
 | Reference | Count |
 | --- | ---: |
 | Indexed factions | 53 |
 | Factions with signed quest changes | 50 |
-| Signed faction and quest pairs | 4,449 |
-| Quests contributing at least one change | 3,715 |
+| Signed faction and quest pairs | 4,448 |
+| Quests contributing at least one change | 3,714 |
 | Items with an explicit client rank requirement | 518 |
 
 A single quest can affect multiple factions. The additional existing catalog leads and selected reward guide entries are merged by faction and item ID. Recorded standings outside these references can still receive pins and progress history. The client may omit undiscovered or collapsed factions. Expand the faction in game and rescan the current character. A previously observed faction omitted from a later scan retains a **Last known** reading. A missing reputation record is never interpreted as Neutral.

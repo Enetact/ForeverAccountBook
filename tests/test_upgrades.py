@@ -304,6 +304,26 @@ def check_adapters():
             assert(#matches>=1,"Slot missing "..slot)
             for _,r in ipairs(matches) do assert(r.slot==slot) end
         end
+        local healer={class="PRIEST",level=60,gear={},faction="Horde",bookProfile="Holy|Pre-raid"}
+        local function spellWeapon()
+            return assert(find(ns.UpgradeRows(healer,5,16,"Raid"),278551))
+        end
+        local calls=0
+        C_Item.IsItemDataCachedByID=function() return false end
+        C_Item.GetItemStats=function(link)
+            calls=calls+1
+            assert(link=="item:278551")
+            return {ITEM_MOD_SPELL_HEALING_DONE_SHORT=184,ITEM_MOD_SPELL_DAMAGE_DONE_SHORT=61}
+        end
+        local pending=spellWeapon()
+        assert(calls==0 and not pending.score and not pending.gain and not pending.percent)
+        assert(pending.extra:find("Spell bonus unverified"))
+        C_Item.IsItemDataCachedByID=function(id) return id==278551 end
+        local resolved=spellWeapon()
+        assert(calls>0 and resolved.score>0 and not resolved.extra:find("Spell bonus unverified"))
+        assert(not ns.CatalogByID(278551).stats.heal)
+        C_Item.GetItemStats=nil
+        C_Item.IsItemDataCachedByID=nil
         local capped={class="WARRIOR",level=60,gear={},faction="Alliance"}
         local all=ns.UpgradeRows(capped,5)
         local found={}

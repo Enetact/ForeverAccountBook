@@ -12,7 +12,8 @@ for key, name, links in re.findall(r'^    \[(\d+)\]=\{name="([^"]+)",side="[^"]*
     for quest, delta in re.findall(r"(\d+)([+-]\d+)", links):
         entries.add((name, int(quest), int(delta)))
 assert len(faction_ids) == len(set(faction_ids.values())) == 53
-assert len(entries) == 4449
+assert len(entries) == 4448
+assert len({qid for _, qid, _ in entries}) == 3714
 assert len(re.findall(r"^\d+\|[4-8]\|\d+\|", data, re.M)) == 518
 
 lua = LuaRuntime(unpack_returned_tuples=True)
@@ -106,6 +107,16 @@ local low={reps={{id=87,name="Bloodsail Buccaneers",reaction=3,value=200,max=300
 R.capture(low,1);low.reps[1].absolute=-2850;low.reps[1].value=150;R.capture(low,2)
 R.open(low,87)
 assert(rows(67,4,low)[2].value=="-50")
+-- The one-time quest remains valid, but no repeatable reputation hand-in follows.
+assert(ns.CatalogByID(8319).name=="Alabaster Plate Pauldrons")
+assert(R.open(c,609))
+local circle=rows(67,2)
+assert(locate(circle,"questKey",8318).value=="+100")
+assert(not locate(circle,"questKey",8319) and not locate(circle,"questKey",8324))
+c.completed={8318}
+circle=rows(67,2)
+assert(not locate(circle,"questKey",8318) and not locate(circle,"questKey",8319))
+c.completed={}
 assert(R.open(c,21))
 local gain=locate(rows(67,2),"questKey",189)
 assert(gain and gain.value=="+100" and gain.extra:find("Bloodsail Buccaneers -500",1,true))
@@ -130,4 +141,4 @@ assert(many.repJournal[20128] and not many.repJournal[20129])
 for n=1,24 do assert(R.watch(many,20000+n,6)) end
 assert(not R.watch(many,20025,6) and R.watch(many,20001,7))
 """)
-print("Faction planner OK, 53 factions, 4,449 quest adjustments and 518 item requirements.")
+print("Faction planner OK, 53 factions, 4,448 quest adjustments and 518 item requirements.")

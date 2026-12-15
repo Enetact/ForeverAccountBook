@@ -1,5 +1,9 @@
 # In-game test record
 
+## December 15, 2026 compatibility review
+
+The active US Forever build and local ARM64 executable both report 1.60.1.71427. The [extracted UI comparison](https://github.com/Gethe/wow-ui-source/compare/733304ddcbc8d5253be566457fd2e95f59985d76...28a0b3411eda620d36866662e04400b8d27cdd2f) changed only version.txt. Two earlier FrameXML warnings referred to repeated AccountBook binding headers. The 3.1.1 manifest retains interface 16001. Tests exercise the binding XML, build display and item cache in simulation. A live 3.1.1 login remains unverified.
+
 ## 3.1 beta on December 14, 2026
 
 WoW Forever 1.60.1.71346 on Windows ARM64. The live checks used a stationary character outside combat with 34 quests in the log. No screenshots, account identifiers or saved data are included.

@@ -2,17 +2,19 @@
 
 The December 13, 2026 snapshot targets WoW Forever 1.60.1.71346. All data used in the game ships in `QuestData.lua`. The add-on does not access these reference sites.
 
+Blizzard’s [December 14 hotfix](https://worldofwarcraft.blizzard.com/en-us/news/24315281) confirms that **Encrypted Twilight Texts** (quest 8319) is unavailable for Cenarion Circle reputation. The compiler omits that quest and removes the obsolete second step from **Secret Communication** (8318). **True Believers** (8323) and **Still Believing** (8324) still use the same quest item. Still Believing can award a recipe by mail. The counts below reflect this correction to the December 13 data.
+
 | Coverage | Entries |
 | --- | ---: |
-| Quests, with every level from 1 through 60 represented | 6,864 |
+| Quests, with every level from 1 through 60 represented | 6,863 |
 | Quest IDs and titles matched to EG Link's recorded client data | 5,543 |
-| Quests in chains | 4,216 |
-| Directed connections between quests | 3,466 |
+| Quests in chains | 4,214 |
+| Directed connections between quests | 3,465 |
 | Quests with at least one item reward or choice | 2,596 |
 | Quests with a defined objective target | 3,857 |
 | Individual objective targets | 5,539 |
 | Quests with a recorded position for at least one objective | 1,478 |
-| Repeatable quests, including 87 daily and 13 weekly quests | 605 |
+| Repeatable quests, including 87 daily and 13 weekly quests | 604 |
 
 The reference includes event, seasonal, old and potentially unavailable entries. A matching recorded client entry means the game provided data for that quest. It does not guarantee the quest can be accepted on a particular realm, character or phase. Prioritize the current quest log, available quest markers and in-game text.
 
@@ -20,11 +22,11 @@ The reference includes event, seasonal, old and potentially unavailable entries.
 
 | Position | Forever observations | Classic fallback | Total |
 | --- | ---: | ---: | ---: |
-| Start | 3,375 | 1,093 | 4,468 |
-| Turn-in | 3,532 | 1,199 | 4,731 |
+| Start | 3,375 | 1,092 | 4,467 |
+| Turn-in | 3,532 | 1,198 | 4,730 |
 | Objective | 2,203 | 0 | 2,203 |
 
-The 11,402 position records cover 49 map IDs. Multiple quests can point to the same NPC. Coordinates are percentages of the specified UI map, with X first and Y second. Start, objective and turn-in points may lie in different zones. An empty field indicates missing or ambiguous evidence. No zone center or estimated spawn has been substituted.
+The 11,400 position records cover 49 map IDs. Multiple quests can point to the same NPC. Coordinates are percentages of the specified UI map, with X first and Y second. Start, objective and turn-in points may lie in different zones. An empty field indicates missing or ambiguous evidence. No zone center or estimated spawn has been substituted.
 
 * **EG Link** positions come from recorded quest offers, turn-ins, objective progress or matching NPC sightings. A point near a roaming NPC or a cluster of enemies represents one sighting. A recorded item pickup can occur far from its usual drop source.
 * **Polestar** positions use only trusted, player-recorded observations matching the quest, objective line, type and quantity. The snapshot contains 1,999 such points and 204 objective points from EG Link. The compiler gives priority to clusters in the quest zone and excludes isolated Polestar observations. Item pickups in an unrelated capital can reflect a visit to the auction house or bank, so the compiler skips those positions.
