@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 3.2.0
+
+### Meet Coach
+
+Open **Coach** beside Hub or type `/fabook coach` to plan your next session. Right-click Coach to customize the optional mini dashboard.
+
+- **Upgrade advisor** ranks improvements by gain, cost, travel and access. Right-click an item to see why it ranks there.
+- **Level coach** combines quest steps, gear reviews, gathering and optional group runs into a 15 to 120 minute itinerary.
+- **Quest lens** shows numbered map pins, gear rewards and linked quests. Preview a page on the World Map or follow an earlier quest.
+- **Gathering journal** remembers the spots you mark as hits or misses and builds a personal circuit from successful visits.
+- **Farm profits** compares wallet changes and estimated material values separately, including route trends and hourly rates.
+- **Run readiness** puts access concerns, supplies, quest prerequisites and relevant boss loot together for each wing.
+- **Build outlook** compares two specializations side by side and highlights future upgrades without changing your saved plan.
+- **Mini dashboard** lets you arrange up to six readouts per character. It starts off and hides in combat.
+
+### Other improvements
+
+- Equipment comparisons show small gains, quest requirements and clearer guidance for paired weapons. Resistance scoring avoids counting duplicate stat names twice.
+- Quest details open on Overview. Farm guides show minimum skill and distinguish the Deviate Fish circuit from the Oasis skill route.
+
+Existing character records are retained. Use `/fabook check` outside combat to run all 473 interface checks. This build was tested with simulated game data. Live verification of the new Coach views is pending.
+
 ## 3.2.0-beta.1
 
 - Open Coach for eight new tools. Rank upgrades by benefit and effort, then compare builds and upcoming level windows without changing your selected spec.

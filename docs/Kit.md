@@ -44,7 +44,7 @@ The day selector on **Changes** compares the first and last recorded daily balan
 
 ## Client checks
 
-1. With WoW closed, extract the single ForeverAccountBook folder into the Forever AddOns directory. Keep the existing WTF folder. Confirm 3.2.0-beta.1. Run `/fabook check` out of combat and expect 473 views. Inspect `/faberrors` afterward.
+1. With WoW closed, extract the single ForeverAccountBook folder into the Forever AddOns directory. Keep the existing WTF folder. Confirm 3.2.0. Run `/fabook check` out of combat and expect 473 views. Inspect `/faberrors` afterward.
 2. Toggle the bar and try both layouts, large text, drag, lock and reset. Switch to an alt in the book and compare the preview with the live readouts. Check that combat hides the strip and that it returns after combat.
 3. Test marker toggles outdoors with a known nearby destination. Pan and zoom the world map. Check minimap rotation, instance suppression and the Status page. Confirm other map controls still receive clicks.
 4. Open a bank containing an upgrade. Compare its location, right-click the candidate to simulate it and verify the equipped item is unchanged. Change talent group or spend a point normally and recheck the spec label. Compare a two-handed draft with its off-hand cost.

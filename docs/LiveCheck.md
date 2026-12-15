@@ -1,5 +1,9 @@
 # In-game test record
 
+## 3.2.0 verification scope
+
+The 3.2 beta passed the simulated 473-view interface check and the level, faction and profile matrix. The beta was installed locally and its files were verified against its archive. WoW was closed during stable release preparation. A fresh launch, a live upgrade and the [Coach in-game checks](Coach.md#in-game-checks) remain unverified for 3.2. Earlier client results below apply only to the versions named.
+
 ## December 15, 2026 compatibility review
 
 The active US Forever build and local ARM64 executable both report 1.60.1.71427. The [extracted UI comparison](https://github.com/Gethe/wow-ui-source/compare/733304ddcbc8d5253be566457fd2e95f59985d76...28a0b3411eda620d36866662e04400b8d27cdd2f) changed only version.txt. Two earlier FrameXML warnings referred to repeated AccountBook binding headers. The 3.1.1 manifest retains interface 16001. Tests exercise the binding XML, build display and item cache in simulation. An interface reload confirmed 3.1.1 in the active game session. A fresh client launch remains untested.

@@ -1,4 +1,4 @@
-# Coach · Forever AccountBook 3.2 beta
+# Coach · Forever AccountBook 3.2
 
 Open **Coach** beside **Hub** at the top left, or type `/fabook coach`. Right-click **Coach** to edit the mini dashboard. Check the selected character above the page list. **Current** returns to the character you are playing. Saved characters use their own snapshots.
 
@@ -38,7 +38,7 @@ Use `/fabook mini toggle` to switch the current player's display on or off. The 
 
 ## In-game checks
 
-1. Start WoW Forever with the beta enabled. Out of combat, run `/fabook check` and look for **473 / 473**. Inspect `/faberrors` for caught errors.
+1. Start WoW Forever with 3.2.0 enabled. Out of combat, run `/fabook check` and look for **473 / 473**. Inspect `/faberrors` for caught errors.
 2. Open each Coach page. Check normal and large text, narrow UI scales, empty searches, hover text and page changes. Compare **Current** with a saved alt.
 3. Compare one owned item, preview another spec and return to the original. Change talents when convenient and confirm the active label and gain estimates update.
 4. Find a logged quest with a waypoint. Preview the numbered page on the World Map, move, close the map and check the compass. Confirm the filter and branch buttons still work when a quest has no coordinates.
