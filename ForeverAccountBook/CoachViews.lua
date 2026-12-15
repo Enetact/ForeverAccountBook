@@ -67,7 +67,9 @@ local function make(u,f,narrow)
             if r then
                 local tint=r.accent or (r.gain and r.gain>0 and mint) or blue
                 u.color(b.rail,tint);u.color(b.iconBack,tint)
-                b.art:SetTexture(r.icon or ns.PageIcon(t))
+                -- Rewards can refer to a quest and its item on the same row.
+                local item=r.upgrade or r.raw
+                ns.PaintIcon(b.art,r.icon or ns.PageIcon(t),item and item.id or r.id,item and item.slot or r.slot)
                 local prefix=r.step and string.format("%02d   ",r.step) or ""
                 b.title:SetText(prefix..(r.name or ""));b.note:SetText(r.note or "")
                 b.kind:SetText(r.kind or "");b.value:SetText(r.value or "");u.paint(b.value,tint)

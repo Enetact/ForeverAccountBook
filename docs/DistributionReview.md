@@ -2,6 +2,10 @@
 
 Reviewed December 13, 2026 against version 3.0.0 for WoW Forever build 1.60.1.71346. The [MIT license](../LICENSE) covers original code. The [credits](../THIRD_PARTY_NOTICES.md) identify third-party material. The 3.1.0 decision is recorded below. A citation alone cannot establish whether a database was copied or independently checked.
 
+## 3.4.1 package review
+
+The addon now ships the project's original gallery icons. The [icon generator](../tools/icon_art.py) draws Icons.tga from pixel masks and writes IconData.lua with item, category and file ID mappings. The equipment mappings use the existing catalog. The generator reads no client textures. The update adds no third-party library, external database or account records. The existing data tables, license and notices are unchanged from 3.4.0.
+
 ## 3.4.0 package review
 
 Party Night and Raid Social add original Lua, short quiz questions, game rules and geometric silhouettes. Item questions use the existing atlas. The two original pixel art atlases can be rebuilt from `tools/hero_art.py` and `tools/landscape_art.py`. Live portraits use the client's own API. No third-party gameplay tables, bundled client art, libraries or player records were added. The licensing and notices from 3.3.0 remain in the package. The optional group protocol uses WoW's built-in addon messages.

@@ -1,4 +1,4 @@
--- Original pixel art. Only the two small atlases ship with the addon.
+-- Original pixel art. The gallery controls portraits, scenery and item icons.
 -- This module does not read SavedVariables until login and never sends a message.
 local _,ns=...
 local J,G,B=ns.Journey,ns.Gear,ns.Toolkit
@@ -120,11 +120,12 @@ local function makeCard()
     local f=CreateFrame("Frame","ForeverAccountBookWelcome",UIParent)
     f:Hide();f:SetSize(392,138);f:SetFrameStrata("MEDIUM");f:EnableMouse(false)
     f:SetPoint("TOP",UIParent,"TOP",0,-58)
-    ui.box(f,0,0,392,138,"f0c989");ui.box(f,1,1,390,136,"091521")
+    ui.box(f,0,0,392,138,"f0c989")
+    f.inset=ui.box(f,1,1,390,136,"091521","BORDER")
     art(f,4,4,384)
     f.player=ui.label(f,11,102,172,30,15,"ecf4f7")
     f.class=ui.label(f,182,102,199,30,12,"6ee0c6",nil,"RIGHT")
-    f.age=ui.box(f,4,133,384,2,"6ee0c6")
+    f.age=ui.box(f,4,133,384,2,"6ee0c6","ARTWORK")
     f:SetScript("OnHide",function(self)
         self:SetScript("OnUpdate",nil)
         self.who=nil
@@ -153,17 +154,18 @@ local function welcome(c)
 end
 local function create()
     local f=CreateFrame("Frame","ForeverAccountBookGallery",UIParent)
-    f:Hide();f:SetSize(528,432);f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true)
+    f:Hide();f:SetSize(528,476);f:SetFrameStrata("DIALOG");f:SetClampedToScreen(true)
     f:SetPoint("CENTER",UIParent,"CENTER",0,0);f:EnableMouse(true)
     if UISpecialFrames then table.insert(UISpecialFrames,"ForeverAccountBookGallery") end
     f:SetScript("OnHide",function() selected=nil end)
     local box,label,button=ui.box,ui.label,ui.button
-    box(f,0,0,528,432,"f0c989");box(f,2,2,524,428,"091521")
+    box(f,0,0,528,476,"f0c989")
+    f.inset=box(f,2,2,524,472,"091521","BORDER")
     label(f,14,6,200,28,17,"ecf4f7","Hero gallery")
     f.summary=label(f,215,6,264,28,12,"f0c989",nil,"RIGHT")
     f.close=button(f,489,7,30,25,"X",function() f:Hide() end)
     art(f,8,38,512)
-    box(f,8,167,512,40,"0d1e2c")
+    box(f,8,167,512,40,"0d1e2c","ARTWORK")
     f.player=label(f,18,169,228,35,17,"ecf4f7")
     f.class=label(f,247,169,260,35,13,"6ee0c6",nil,"RIGHT")
     f.skies={};f.swatches={}
@@ -175,7 +177,7 @@ local function create()
         end)
         local img=sprite(b,2,2,120,30);A.banner(img,i)
         b.title=label(b,0,32,124,24,12,"ecf4f7",name,"CENTER")
-        b.line=box(b,0,57,124,2,"f0c989")
+        b.line=box(b,0,57,124,2,"f0c989","BORDER")
         b:SetScript("OnEnter",function(self) ui.tip(self,name,"Pin this landscape across themes. Click it again to follow the theme.") end)
         b:SetScript("OnLeave",ui.hideTip)
         f.skies[i]=b
@@ -187,7 +189,7 @@ local function create()
         tint(sprite(b,0,0,124,30,"BACKGROUND",1),p.panel)
         tint(sprite(b,7,8,7,14),p.light);tint(sprite(b,14,8,7,14),p.accent)
         b.title=label(b,26,0,96,30,12,"ecf4f7",p.name)
-        b.line=box(b,0,30,124,2,"6ee0c6")
+        b.line=box(b,0,30,124,2,"6ee0c6","BORDER")
         f.swatches[i]=b
     end
     f.login=button(f,10,365,124,32,"",function() J.opts().loginArt=not J.setting("loginArt",true);A.refresh() end)
@@ -204,13 +206,30 @@ local function create()
             if c==who then ns.VisitCharacter(key,14,1);return end
         end
     end)
-    f.tip=label(f,10,399,508,26,12,"9fb9c7",nil,"CENTER")
+    f.icons=button(f,10,406,124,32,"",function()
+        ns.SetPixelIcons(not J.setting("pixelIcons",true))
+    end)
+    f.icons:SetScript("OnEnter",function(self)
+        ui.tip(self,"Item and menu icons","Switch between pixel art and WoW icons across AccountBook. Tooltips use the real items.")
+    end)
+    f.icons:SetScript("OnLeave",ui.hideTip)
+    label(f,145,406,155,32,13,"f0c989","Bags, gear and menus")
+    f.samples={}
+    local examples={[2]=3928,[3]=6149,[4]=8838}
+    for i,id in ipairs({133633,134400,134400,134400,132637,133784}) do
+        local item=examples[i]
+        local texture=sprite(f,302+(i-1)*37,406,32,32)
+        ns.PaintIcon(texture,item and G.icon(item) or id,item)
+        f.samples[i]=texture
+    end
+    f.tip=label(f,10,443,508,26,12,"9fb9c7",nil,"CENTER")
     return f
 end
 function A.refresh()
     local f=gallery
     if not f or not f:IsShown() or not selected then return end
-    scale(f,528,432);draw(f,selected)
+    scale(f,528,476);draw(f,selected)
+    f.icons.cap:SetText(J.setting("pixelIcons",true) and "Pixel icons" or "WoW icons")
     local p=A.palette()
     local num=A.scene()
     f.summary:SetText(p.name.."    /    "..realms[num]..(index(J.opts().landscape,4) and "  •  Pinned" or "  •  Auto"))

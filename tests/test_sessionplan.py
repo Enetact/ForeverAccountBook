@@ -78,7 +78,13 @@ local draw=H.toolbar(c,117,1,function(i,k,text,note,ico,fn) tiles[i]=fn end,
     function(label,fn) more=fn end,function(title,items) entries=items end,
     function(label,fn) return {name=label,action=fn} end)
 assert(draw.tab==117 and draw.owner==c and #tiles==4 and #H.rows(c,117,1,nil,draw)==s.count)
-more();assert(tab==117 and mode==3)
+assert(more==nil and ns.Planner.groups[117][3]=="Options")
+local function shortcut(m,expected)
+    local callback
+    H.toolbar(c,117,m,function() end,function(name,fn) assert(name==expected);callback=fn end,
+        function(_,items) entries=items end,function(label,fn) return {name=label,action=fn} end)
+    assert(callback);callback()
+end
 tiles[1]()
 for k,q in pairs({Gear=pre,Leveling=log,Completion=turn,Gold=gold,Reputation=rep,Dungeons=group,Attunements=access}) do
     row(entries,k).action()
@@ -95,8 +101,9 @@ rows[1].action();assert(tab==117 and mode==2)
 local inspect=S.rows(c,2)
 row(inspect,"Later • Test Hat").action();assert(ns.Insights.detail==hat and tab==35)
 row(inspect,"Rewards and choices").action();assert(tab==40 and mode==3 and Q.selected[c]==pre.id)
-row(inspect,"Move later").action();assert(S.snapshot(c).steps[2].q==pre)
-S.undo(c);assert(S.snapshot(c).steps[1].q==pre)
+shortcut(2,"Edit")
+row(entries,"Move later").action();assert(S.snapshot(c).steps[2].q==pre)
+shortcut(1,"Undo");assert(S.snapshot(c).steps[1].q==pre)
 shift=true;rows[2].action();shift=false
 assert(S.snapshot(c).steps[1].q==turn)
 rows[2].action("RightButton");s=S.snapshot(c)

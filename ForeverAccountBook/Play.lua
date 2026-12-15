@@ -393,7 +393,7 @@ function A.toolbar(c,t,m,tile,action)
     elseif t==71 then
         action("Filter",function() ns.RunFilterMenu(c,m) end)
     elseif t==73 then action("Add",function() ns.Navigate(73,3);ns.FillInput("") end)
-    elseif t==69 then action("Review",go(100))
+    elseif t==69 then action(ns.T("Tools"),go(100,1))
     elseif t==68 then action("Search",go(60))
     elseif t==66 or t==67 then action("Goals",go(66,2))
     elseif t==64 or t==65 then action("Plan",go(21,1))

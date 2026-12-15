@@ -104,7 +104,7 @@ function L.snapshot(c)
         local r=Q.row(v.title,note,v.stage,"",function(mouse)
             if mouse=="RightButton" then ns.QuestLens.open(c,id) else Q.open(c,id) end
         end,v.reward and v.reward.icon or 134332)
-        r.questKey=id;r.accent=v.turn and mint or v.gain and v.gain>0 and purple or blue
+        r.questKey=id;r.upgrade=v.reward;r.accent=v.turn and mint or v.gain and v.gain>0 and purple or blue
         r.extra=ns.Nav.format(v.p).."\nClick for details. Right-click for branches."
         reserve(s,r,v.cost)
     end

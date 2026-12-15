@@ -1,5 +1,11 @@
 # In-game test record
 
+## 3.4.1 UI verification
+
+The 3.4.1-beta.5 upgrade ran on WoW Forever 1.60.1.71427, interface 16001. After a UI reload, the addon rendered 473 of 473 page views and recorded zero caught errors. Manual checks covered the two bag layouts, Tools, Quick jump, shopping comparisons, the gallery above shopping cards, switching icon styles, the login card preview and the equipment score breakdown for an active Discipline priest. The client retained the saved palette and landscape.
+
+Clean installs and multiplayer scenarios used simulated clients. A fresh client launch, bank and auction visits, live groups and combat were outside this pass.
+
 ## 3.3.0 verification scope
 
 No live Forever client or raid was available for this release. The maintainer requested an automated release. The [Raid Night guide](RaidNight.md) records the remaining client checks. In particular, no real subgroup, saved-instance response, map artwork, combat transition, performance or UI placement has been verified for 3.3.0.

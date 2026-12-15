@@ -84,7 +84,8 @@ local function makePair(f,u)
                     local item=v and v.item
                     b.name:SetText(v and v.text or "Unknown");b.detail:SetText(v and v.detail or "No matching record")
                     u.paint(b.name,item and u.quality[item.quality] or v and ink or ash)
-                    b.icon:SetTexture(v and v.icon or 134400);u.visible(b.icon,v and v.icon)
+                    ns.PaintIcon(b.icon,v and v.icon or 134400,item and item.id,item and r.rawSlot)
+                    u.visible(b.icon,v and v.icon)
                     b.progress(v and v.progress,j==1 and jade or blue)
                     u.color(b.bg,n%2==1 and panel or "102433")
                 end

@@ -158,7 +158,7 @@ local function make(u,parent,live)
             local key=list[i]
             u.visible(b,key and not c.miniFold or false)
             if key and not c.miniFold then
-                local r=info(c,key);b.data=r;b.art:SetTexture(r.icon)
+                local r=info(c,key);b.data=r;ns.PaintIcon(b.art,r.icon)
                 b.nameText:SetText(r.name);b.value:SetText(r.value);u.paint(b.value,r.tint)
                 b.meter(not c.miniPlain and r.progress or nil,r.tint)
             end

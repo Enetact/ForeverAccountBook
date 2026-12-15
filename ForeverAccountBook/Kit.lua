@@ -126,7 +126,6 @@ function K.toolbar(c,t,m,tile,action,menu,entry)
         card(2,"MINIMAP",on(s.mini),s.miniDrawn.." visible now",1)
         card(3,"PREVIEW",s.points.." points",s.zone or "No outdoor map",3)
         card(4,"MAP STATUS","Check display","Client and map info",4)
-        action("Layers",go(91,2))
     elseif t==92 then
         local s=L.summary(c)
         local function slot()

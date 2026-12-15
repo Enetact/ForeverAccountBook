@@ -33,7 +33,7 @@ local function box(p,x,y,w,h,c,layer)
 end
 local function icon(p,x,y,n,id)
     local t=at(p:CreateTexture(nil,"ARTWORK"),p,x,y,n,n)
-    t:SetTexture(id or 134400)
+    if type(id)=="number" then ns.PaintIcon(t,id) else t:SetTexture(id or 134400) end
     return t
 end
 local function label(p,x,y,w,h,size,c,str,align)
@@ -59,7 +59,7 @@ local function button(p,x,y,w,h,caption,fn)
     return b
 end
 local function bar(p,x,y,w,h)
-    local back=box(p,x,y,w,h,line)
+    local back=box(p,x,y,w,h,line,"BORDER")
     local t=at(p:CreateTexture(nil,"ARTWORK"),p,x,y,w,h)
     return function(r,c)
         back:SetShown(r~=nil)
@@ -424,7 +424,8 @@ ensureWindow=function()
     win=f
     f:Hide()
     f:SetSize(W,H)
-    f:SetFrameStrata("DIALOG")
+    -- Keep the gallery and Quick jump dialogs above every dashboard child.
+    f:SetFrameStrata("HIGH")
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:EnableMouse(true)
@@ -491,7 +492,9 @@ ensureWindow=function()
     local function nav(key,index)
         local def=pages[key]
         local b=button(f,10,300+(index-1)*24.5,184,23.5,"",function() showPage(key) end)
-        icon(b,11,3,18,def[2]):SetTexCoord(.08,.92,.08,.92)
+        b.icon=icon(b,11,3,18)
+        b.icon:SetTexCoord(.08,.92,.08,.92)
+        ns.PaintIcon(b.icon,def[2])
         b.title=label(b,38,0,144,23,13,ash,def[1])
         b.on=box(b,0,0,3,23,jade)
         b.key=key
@@ -1189,7 +1192,8 @@ render=function()
             visible(b.icon,art);visible(b.iconName,art);visible(b.iconNote,art)
             visible(b.name,not art);visible(b.note,not art)
             if art then
-                b.icon:SetTexture(art)
+                local itemID=type(r.link)=="string" and tonumber(r.link:match("item:(%d+)")) or r.itemID
+                ns.PaintIcon(b.icon,art,itemID)
                 local tracked=r.id and J.tracked(c,r.id)
                 local favorite=r.id and c.bookFav and c.bookFav[r.id]
                 b.iconName:SetText((tracked and "[T] " or favorite and "[F] " or "")..r.name)
@@ -1232,7 +1236,7 @@ render=function()
             local v=r.item
             b:Show()
             color(b.bg,quality[v.quality] or line)
-            b.image:SetTexture(v.icon or 134400)
+            ns.PaintIcon(b.image,v.icon,v.id)
             b.quantity:SetText(fmt(v.count))
             b.owner:SetText(allOwners and r.owner or "")
         else b:Hide() end

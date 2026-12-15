@@ -77,7 +77,7 @@ local function equipment(p,u)
         local col=colors[r.status] or dim
         u.color(b.line,colors[r.status] or "274658")
         stripe(u,b,i,r.status=="Missing" and "372e26" or r.status=="Applied" and "12363d")
-        b.art:SetTexture(r.icon or 132637)
+        ns.PaintIcon(b.art,r.icon or 132637,r.id,r.item and r.slot)
         b.slot:SetText(r.name);b.effect:SetText(r.suggestion or "");u.paint(b.effect,col)
         b.status:SetText(r.status);u.paint(b.status,col)
         b.item:SetText(r.note);u.paint(b.item,u.quality[r.quality] or (r.item and ink or dim))
@@ -133,7 +133,7 @@ local function ledger(p,u)
         b.value=u.label(b,567,23,201,22,13,mint,nil,"RIGHT")
     end
     return function(b,r,i)
-        stripe(u,b,i);b.art:SetTexture(r.icon or 133785)
+        stripe(u,b,i);ns.PaintIcon(b.art,r.icon or 133785)
         b.title:SetText(r.name);b.note:SetText(r.note);b.kind:SetText(r.kind)
         b.value:SetText(r.value);u.paint(b.value,tostring(r.value):find("^%-") and red or mint)
     end

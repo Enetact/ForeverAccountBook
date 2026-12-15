@@ -416,7 +416,8 @@ local function toolbar(c,t,m,tile,action)
         card(2,"TEAMMATES",s.remember and "Recent groups" or "History off",s.remember and "Last 30 days" or "Enable in Privacy",132311,s.remember and 44 or 45,s.remember and 3 or 4)
         card(3,"YOUR GROUP","Role check","Plan a party",132341,45,3)
         card(4,"FIND A GROUP","Group finder","Browse and listings",132485,45,1)
-        action("Privacy",go(45,4));return
+        if t==44 then action("Privacy",go(45,4)) end
+        return
     end
     local p=c.fabPoint
     if t==41 or t==48 then

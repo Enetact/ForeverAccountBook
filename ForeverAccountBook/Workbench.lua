@@ -37,7 +37,7 @@ function ns.Workbench(f,ui)
             visible(b,v)
             if v then
                 b.text:SetText((v.on and "•   " or "")..v.name)
-                b.art:SetTexture(v.art or (v.on and 132272 or 134400))
+                ns.PaintIcon(b.art,v.art or (v.on and 132272 or 134400),v.itemID)
                 color(b.bg,v.on and "21594f" or "19354a")
                 paint(b.text,v.on and mint or ink)
             end
@@ -45,7 +45,7 @@ function ns.Workbench(f,ui)
         ui.hideTip();shade:Show()
     end
     ns.Explore.menu=menu
-    local function entry(name,fn,art,on) return {name=name,fn=fn,art=art,on=on} end
+    local function entry(name,fn,art,on,itemID) return {name=name,fn=fn,art=art,on=on,itemID=itemID} end
     local function switch(n,m) return function() go(n,m) end end
     function ns.RunFilterMenu(c,mode)
         local choices={}
@@ -61,7 +61,7 @@ function ns.Workbench(f,ui)
         local fav=c.bookFav and c.bookFav[r.id]
         local a=G.sources()[r.id]
         local entries={
-            entry("Compare item",function() I.open(c,r) end,G.icon(r.id)),
+            entry("Compare item",function() I.open(c,r) end,G.icon(r.id),nil,r.id),
             entry(J.tracked(c,r.id) and "Remove goal" or "Track item",function() I.track(c,r) end,132620),
             entry(fav and "Remove favorite" or "Save favorite",function() I.saved(c,r) end,133784),
             entry("Other sources",function() I.open(c,r);go(35,2) end,134269),
@@ -107,7 +107,7 @@ function ns.Workbench(f,ui)
                     I.set(c,k,n)
                     if P.mode==1 then P.mode=2 end
                     ui.reset()
-                end,v and (v.icon or G.icon(v.id)) or 132637,selected==n)
+                end,v and (v.icon or G.icon(v.id)) or 132637,selected==n,v and v.id)
             end
         else
             local values=({source=I.sources,order=I.orders,filter=I.show})[k]
@@ -142,10 +142,10 @@ function ns.Workbench(f,ui)
         b:SetScript("OnLeave",ui.hideTip)
         f.tools[i]=b
     end
-    local function tile(i,k,v,subtitle,id,fn,tint)
+    local function tile(i,k,v,subtitle,id,fn,tint,itemID,slot)
         local b=f.tools[i]
         b.kicker:SetText(k);b.main:SetText(v);b.sub:SetText(subtitle)
-        b.art:SetTexture(id or 134400)
+        ns.PaintIcon(b.art,id,itemID,slot)
         b.launch=fn
         color(b.bg,i==1 and "153947" or "132c3d")
         color(b.rail,tint or mint);paint(b.kicker,tint or mint)
@@ -179,7 +179,6 @@ function ns.Workbench(f,ui)
         elseif t==6 then action("Guide",switch(38,4))
         elseif t==19 then action("Guide",switch(38,4))
         elseif t==22 then action("Gold",switch(42))
-        elseif t==11 then action("Undo",function() I.undo(c);ui.draw() end)
         elseif t==14 then action("Slot",function() I.find(c,P.slot) end)
         elseif t==15 then action("Spec",switch(28,3))
         elseif t==16 then action("Filters",switch(34,3))
@@ -207,7 +206,7 @@ function ns.Workbench(f,ui)
             end
         elseif t==26 then
             local slot=I.pref(c,"slot");local v=inv.worn[slot]
-            tile(1,"SLOT   +",G.labels[slot] or "Every slot",v and G.title(v) or "Choose equipment",v and (v.icon or G.icon(v.id)) or 132637,function() choose(c,"slot") end)
+            tile(1,"SLOT   +",G.labels[slot] or "Every slot",v and G.title(v) or "Choose equipment",v and (v.icon or G.icon(v.id)) or 132637,function() choose(c,"slot") end,nil,v and v.id,slot)
             if P.mode==3 then
                 local profile,automatic=G.upgradeProfile(c)
                 tile(2,"LEVEL",tostring(c.level or "?"),"Review requirements",136244,switch(9),gold)
@@ -221,8 +220,8 @@ function ns.Workbench(f,ui)
         elseif t==35 and I.detail then
             local r=I.detail
             local replacing,_,old=I.replacement(c,r)
-            tile(1,"EQUIPPED",replacing,r.oldScore and string.format("%.2f points",r.oldScore) or "Unscored",old and old.icon or 132637,switch(14))
-            tile(2,"CANDIDATE",r.name,r.score and string.format("%.2f points",r.score) or "Inspect item",G.icon(r.id),function() ns.ItemMenu(c,r) end,gold)
+            tile(1,"EQUIPPED",replacing,r.oldScore and string.format("%.2f points",r.oldScore) or "Unscored",old and old.icon or 132637,switch(14),nil,old and old.id,r.slot)
+            tile(2,"CANDIDATE",r.name,r.score and string.format("%.2f points",r.score) or "Inspect item",G.icon(r.id),function() ns.ItemMenu(c,r) end,gold,r.id,r.slot)
             local _,verdict=I.acquisition(c,r)
             tile(3,"DIFFERENCE",r.gain and G.formatGain(r.gain).." points" or "Review",verdict or "Partial data",132272,switch(28),verdict=="Potential" and gold or r.gain and r.gain<0 and "ff9982" or mint)
             tile(4,"SHORTLIST",J.tracked(c,r.id) and "Tracked" or "Track item","Toggle goal",132620,function() I.track(c,r);ui.draw() end,"d8b2ff")
