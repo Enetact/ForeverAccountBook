@@ -2,7 +2,7 @@
 
 ## 3.2.0 verification scope
 
-The 3.2 beta passed the simulated 473-view interface check and the level, faction and profile matrix. The beta was installed locally and its files were verified against its archive. WoW was closed during stable release preparation. A fresh launch, a live upgrade and the [Coach in-game checks](Coach.md#in-game-checks) remain unverified for 3.2. Earlier client results below apply only to the versions named.
+The 3.2 beta passed the simulated 473-view interface check and the level, faction and profile matrix. The beta was installed locally and its files were verified against its archive. A fresh launch, a live upgrade and the [Coach in-game checks](Coach.md#in-game-checks) remain unverified for 3.2. Earlier client results below apply only to the versions named.
 
 ## December 15, 2026 compatibility review
 
