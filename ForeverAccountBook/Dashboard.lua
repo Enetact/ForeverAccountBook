@@ -444,9 +444,13 @@ ensureWindow=function()
     box(f,0,0,W,2,gold)
     box(f,204,2,1,H-2,line)
     box(f,0,H-2,W,2,line)
-    icon(f,14,6,42,MARK)
-    label(f,65,3,137,23,14,gold,"Forever")
-    label(f,65,24,135,23,17,ink,"AccountBook")
+    if ns.Art then
+        f.crest=ns.Art.crest(f)
+    else
+        icon(f,14,6,42,MARK)
+        label(f,65,3,137,23,14,gold,"Forever")
+        label(f,65,24,135,23,17,ink,"AccountBook")
+    end
     f.hub=button(f,10,56,44,26,"Hub",function(_,mouse) ns.Navigate(mouse=="RightButton" and 81 or 112,1) end)
     f.coach=button(f,57,56,61,26,"Coach",function(_,mouse) ns.Navigate(mouse=="RightButton" and 126 or 120,1) end)
     f.coach:SetScript("OnEnter",function(self) tip(self,"Coach","Plan a session, compare upgrades and explore the quest map. Right-click for the mini dashboard.") end)
@@ -572,6 +576,7 @@ ensureWindow=function()
         local x=222+(i-1)*198
         box(f,x,77,190,88,panel)
         local c={}
+        if ns.Art then ns.Art.decorate(f,c,x,i) end
         c.title=label(f,x+11,84,167,17,11,i==1 and gold or jade,cardNames[i])
         c.value=label(f,x+11,102,168,28,18,ink)
         c.note=label(f,x+11,132,171,19,11,ash)
@@ -1016,6 +1021,7 @@ render=function()
     if not c then return end
     local started=ns.StartTimer()
     local f=win
+    if f.crest then ns.Art.dismiss();ns.Art.updateCrest(f.crest,c);ns.Art.panorama(f) end
     f.player:SetText(c.name)
     f.class:SetText("Lv "..fmt(c.level).."   •   "..fmt(c.class))
     f.head:SetText(tab==13 and "Forever AccountBook" or T(pages[tab][1]))
@@ -1297,6 +1303,12 @@ function ns.ApplyOptions()
     ns.QuestTracker.refresh()
     ns.FieldBar.refresh()
     ns.MiniDash.refresh()
+    if ns.Art then
+        ns.Art.refresh()
+        ns.RaidNight.refresh()
+        ns.RaidSocial.refresh()
+        if ns.PullSummary.refreshArt then ns.PullSummary.refreshArt() end
+    end
     render()
 end
 -- Render every screen and filter in one non-yielding pass. No row action,
@@ -1406,6 +1418,7 @@ if ns.RaidNight then
 end
 ns.QuickJump.install(fieldUI,open)
 ns.RewardChoices.install(fieldUI)
+if ns.Art then ns.Art.install({at=at,box=box,label=label,button=button,tip=tip,hideTip=hideTip}) end
 ns.InstallCompanion({at=at,box=box,label=label,button=button,paint=paint,visible=visible})
 local watcher=CreateFrame("Frame")
 for _,event in ipairs({"PLAYER_ENTERING_WORLD","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do
@@ -1447,7 +1460,8 @@ SlashCmdList.FOREVERACCOUNTBOOK=ns.Guard("Slash command",function(msg)
     if not options() or not current() then print("Forever AccountBook is waiting for character data."); return end
     local cmd,arg=msg:lower():match("^%s*(%S*)%s*(.-)%s*$")
     local o=options()
-    if cmd=="reset" then
+    if cmd=="gallery" or cmd=="art" or cmd=="portrait" then ns.Art.open(current())
+    elseif cmd=="reset" then
         o.x,o.y,o.scale,o.angle,o.hidden=nil,nil,nil,nil,nil
         applyScale(); place(); showPage(1)
     elseif cmd=="minimap" then o.hidden=not o.hidden; minimap(); place()

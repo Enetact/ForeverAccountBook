@@ -17,7 +17,8 @@ function ns.NewDoll(parent,ui)
     f.status=label(f,245,25,294,18,12,ash,"","CENTER")
     f.bar=bar(f,252,47,280,3)
     f.fallback=at(CreateFrame("Frame",nil,f),f,246,54,292,200)
-    f.portrait=icon(f.fallback,96,26,100,ui.mark)
+    if ns.Art then f.sky=at(f.fallback:CreateTexture(nil,"BACKGROUND"),f.fallback,0,35,292,73) end
+    f.portrait=icon(f.fallback,82,7,128,ui.mark)
     f.caption=label(f.fallback,0,141,292,24,13,ash,"","CENTER")
     local function rotate(dir)
         if f.model and f.model.SetFacing then
@@ -54,7 +55,9 @@ function ns.NewDoll(parent,ui)
         ui.visible(f.fallback,not shown)
         if not shown then
             local tc=CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[c.class]
-            if tc then
+            if f.sky then
+                ns.Art.banner(f.sky);ns.Art.hero(f.portrait,c)
+            elseif tc then
                 f.portrait:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CharacterCreate-Classes")
                 f.portrait:SetTexCoord(tc[1],tc[2],tc[3],tc[4])
             else

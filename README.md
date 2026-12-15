@@ -18,6 +18,10 @@ Look for **Forever AccountBook** on [CurseForge](https://www.curseforge.com/wow/
 
 WoW stores the last observed records locally in `ForeverAccountBookDB`. An unvisited bank is unknown. When updating, leave the `WTF` folder intact.
 
+## Hero gallery in 3.4
+
+Click the character portrait or type **`/fabook gallery`**. Pick one of eight palettes, pin a pixel landscape and preview the login card. Switch to the game portrait for your current character. [Explore the artwork and controls](docs/HeroGallery.md).
+
 ## Party Night and Raid Social in 3.4
 
 Open **`/fabook party`** or **`/fabook raidnight`** anywhere. Start a journal before entering a dungeon or raid. The previous group roster shortcut is now **`/fabook members`**.

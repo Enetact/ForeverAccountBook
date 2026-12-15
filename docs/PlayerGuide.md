@@ -4,6 +4,10 @@ A self-contained WoW Forever add-on for equipment planning, dungeon loot, quest 
 
 [Back to the project](../README.md) · [Gallery](Gallery.md) · [Commands](#commands) · [Gear](#find-upgrades) · [Quest routes](#pick-a-quest-and-get-directions) · [Account records](#what-the-journal-records)
 
+## Hero gallery and groups in 3.4
+
+Select the portrait by the AccountBook title to open the [Hero gallery](HeroGallery.md). Open the journal with `/fabook party` or `/fabook raidnight` anywhere. Start with the current group and link the visit on arrival. Try [Raid Social](RaidSocial.md) for optional multiplayer games. Death Roll is points-only.
+
 ## Raid Night in 3.3
 
 Open [Raid Night](RaidNight.md) with `/fabook raidnight`. Choose Tonight to start a private night. The original `/fabook raid` opens raid preparation.
@@ -221,6 +225,7 @@ Both `/accountbook` and `/fabook` support these commands.
 | `/fabook way 42.5 61.8 Fishing spot` | Follow coordinates on the current map. Optionally put a map ID first |
 | `/fabook here Camp`, `/fabook places` and `/fabook clear` | Save a spot, view places or stop the local arrow |
 | `/fabook gold`, `/fabook farmlog`, `/fabook goldrank` | Choose a farm, time it and compare results |
+| `/fabook gallery`, `/fabook art` | Preview your portrait, choose account colors, pin scenery and control the login card |
 | `/fabook party`, `/fabook raidnight` | Open your journal anywhere, including before entering an instance |
 | `/fabook party games`, `/fabook raidnight games`, `/fabook social` | Open [group games](RaidSocial.md), join a table or play locally |
 | `/fabook pulls` | Review personal encounter history |
@@ -272,7 +277,7 @@ Direct page shortcuts include `bags`, `bank`, `gear`, `money`, `quests`, `keys`,
 
 ## Data and compatibility
 
-Version 3.4.0 targets Forever 1.60.1, interface 16001. Navigation and common controls support English, German, Spanish, French and Brazilian Portuguese. Some instructions, plan names and data descriptions remain in English. The add-on uses game-localized names when the APIs provide them. The game persists `ForeverAccountBookDB` as account-wide SavedVariables on logout or UI reload. Each character is keyed by its game GUID. Different WoW accounts and installations maintain independent records. No external service or helper is needed. No data is transmitted. Avoid sharing SavedVariables files publicly.
+Version 3.4.0 targets Forever 1.60.1, interface 16001. Navigation and common controls support English, German, Spanish, French and Brazilian Portuguese. Some instructions, plan names and data descriptions remain in English. The add-on uses game-localized names when the APIs provide them. The game persists `ForeverAccountBookDB` as account-wide SavedVariables on logout or UI reload. Each character is keyed by its game GUID. Different WoW accounts and installations maintain independent records. No external service or helper is needed. Optional Raid Social sync shares version and game messages within the current group. Individual votes go to the host. The journal, inventory and portraits remain local. Avoid sharing SavedVariables files publicly.
 
 The add-on favors last observed values when data is unavailable. It waits until combat ends to collect again. Unavailable values, unvisited banks and characters that have never logged in cannot be reconstructed. Some fields vary by client build and unlocks. If the window is off-screen, run `/fabook reset`.
 

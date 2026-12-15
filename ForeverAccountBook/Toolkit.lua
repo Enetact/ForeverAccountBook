@@ -27,13 +27,22 @@ local themes={
     {"Harbor","Deep blue panels with sea glass and gold.",134269},
     {"Moonwell","Violet panels with lilac and honey.",136096,"161126","211a33","31254a","281e3e","513f71","503878","423161","30264a","302441","41305f","533b70","c1b3da","d1afff","ffda8c"},
     {"Canopy","Dark greens with spring leaves and pale amber.",134185,"091b19","102925","17372e","112f2b","345549","235646","234e3d","173c32","18372e","214b3b","305c41","afcdbb","9ae6ad","ffdc96"},
-    {"Hearth","Walnut panels with apricot and pale gold.",135805,"201414","2e1e1b","422c25","38231f","674739","6a4030","573623","442b20","37251f","553627","663f27","d7bba9","ffb993","ffe298"}
+    {"Hearth","Walnut panels with apricot and pale gold.",135805,"201414","2e1e1b","422c25","38231f","674739","6a4030","573623","442b20","37251f","553627","663f27","d7bba9","ffb993","ffe298"},
+    {"Sunspire","Sapphire, amber and the last light over the keep.",135920,"0e162b","172442","21345a","1c2b49","435d85","374f7a","2f436c","223658","1a2d50","2c4063","375382","b5c9eb","83dfff","ffd17c"},
+    {"Feywild","Emerald woods, luminous mint and fireflies.",136085,"071d20","0c272b","10373b","102d33","285a60","246057","18524e","163e42","123139","1b4645","235947","b1d9d3","6cf4d0","ffe88f"},
+    {"Astral","Midnight indigo, icy blue and amethyst.",136096,"120f28","1b1838","312650","241e45","584380","513889","402d69","342758","2b2354","45367b","574189","c9bbee","88e5ff","ddadff"},
+    {"Cinder","Black stone and the glow of a molten forge.",135805,"1b101b","2d1928","412031","321d2a","714056","773345","66283b","4b2435","38202e","54263d","713a44","efb8bd","ffbc72","ff9268"}
 }
 for _,theme in ipairs(themes) do
     for i,k in ipairs(keys) do theme[k]=theme[i+3] or k end
 end
-local function theme() return themes[J.setting("theme",1)] or themes[1] end
+B.defaultTheme=5
+local function theme() return themes[J.setting("theme",B.defaultTheme)] or themes[B.defaultTheme] end
 function B.shade(h) return theme()[h] or h end
+function B.swatch(i)
+    local v=themes[i] or theme()
+    return v[1],v["091521"],v["122a39"],v["6ee0c6"],v["f0c989"]
+end
 local function appearance(c,m)
     local list={}
     if m==1 then
@@ -44,9 +53,12 @@ local function appearance(c,m)
             r.swatches={v["0d1e2c"],v["1c4250"],v["6ee0c6"],v["f0c989"]}
             list[#list+1]=r
         end
-        list[5]=row("Text and scale","Adjust readability, panel size and transparency.","Preferences","Open",go(59,2),134063)
-        list[6]=row("Floating displays","Control quest, dungeon and navigation overlays.","Preferences","Open",go(59,3),134269)
-        list[7]=row("Language","Choose a language for navigation labels.","Settings","Open",go(24),133741)
+        if ns.Art then
+            table.insert(list,5,row("Hero gallery","View portraits, choose a landscape and set the login card.","Appearance","Open",function() ns.Art.open(c) end,135996))
+        end
+        list[#list+1]=row("Text and scale","Adjust readability, panel size and transparency.","Preferences","Open",go(59,2),134063)
+        list[#list+1]=row("Floating displays","Control quest, dungeon and navigation overlays.","Preferences","Open",go(59,3),134269)
+        list[#list+1]=row("Language","Choose a language for navigation labels.","Settings","Open",go(24),133741)
         return list,"Themes apply immediately across your account. Equipment quality colors stay the same."
     elseif m==2 then return I.rows(c,34,1)
     elseif m==3 then

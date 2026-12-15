@@ -19,6 +19,9 @@ local function theme()
     local themes=ns.SocialCards and ns.SocialCards.themes
     if room and not room.closed and themes then return themes[room.theme] end
 end
+local function palette()
+    return ns.Art and ns.Art.palette and ns.Art.palette()
+end
 local function context(v)
     return v.t.name.."   •   "..stamp(v.at)..(v.e.size and "   •   "..v.e.size.." players" or "")
 end
@@ -59,7 +62,7 @@ local function showChart(f,a)
             b.result:SetText(v.result)
             b.time:SetText(duration(v.seconds))
             b.meter(v.seconds and v.seconds/longest,hue(v))
-            u.color(b.bg,i==1 and blue or navy)
+            u.color(b.bg,i==1 and blue or f.palette and f.palette.base or navy)
             u.paint(b.result,hue(v))
             point(b,v.e.name,context(v).."\n"..compare(v).."\nClick to review this pull.")
         end
@@ -111,20 +114,33 @@ draw=function(f,index)
     local a=P.detail(f.list,index)
     f.index=index
     f.theme=theme()
-    local style=f.theme
-    local accent=style and string.format("%02x%02x%02x",math.floor(style.r*255),math.floor(style.g*255),math.floor(style.b*255)) or gold
+    local style,p=f.theme,palette()
+    f.palette=p
+    if p then u.color(f.base,p.base) end
+    local accent=style and string.format("%02x%02x%02x",math.floor(style.r*255),math.floor(style.g*255),math.floor(style.b*255)) or p and p.light or gold
     u.color(f.rail,accent)
     u.paint(f.chart,accent)
     u.paint(f.observed,accent)
     f.toggle.cap:SetText(f.owner and f.owner.pullAuto and "Auto recap on" or "Auto recap off")
-    u.color(f.toggle.bg,f.owner and f.owner.pullAuto and "1c5148" or panel)
+    u.color(f.toggle.bg,f.owner and f.owner.pullAuto and "1c5148" or p and p.panel or panel)
     u.visible(f.body,a);u.visible(f.blank,not a)
     u.visible(f.older,f.list[index+1]);u.visible(f.newer,index>1)
     u.visible(f.filterButton,a);u.visible(f.latest,index>1 or f.filter)
     f.filterButton.cap:SetText(f.filter and "All bosses" or "This boss")
+    -- The illustration gives way to the chart once a pull is observed.
+    if not a and ns.Art and ns.Art.banner then
+        f.landscape=f.landscape or u.at(f:CreateTexture(nil,"BORDER"),f,7,8,512,128)
+        f.scene=ns.Art.scene and ns.Art.scene()
+        ns.Art.banner(f.landscape,f.scene);f.landscape:Show()
+    elseif f.landscape then f.landscape:Hide() end
     if not a then
         f.hint:SetText("Optional window after combat. Notes are private.")
         return
+    end
+    if p then
+        u.color(f.header.bg,p.panel);u.color(f.input,p.panel)
+        for _,b in ipairs(f.metrics) do u.color(b.bg,p.panel) end
+        for i,b in ipairs(f.stats) do u.color(b.bg,i%2==0 and p.base or p.panel) end
     end
     local v=a.current
     local e=v.e
@@ -163,9 +179,9 @@ end
 local function make(parent)
     local f=u.at(CreateFrame("Frame",nil,parent),parent,0,0,526,335)
     panels[parent]=f
-    u.box(f,0,0,526,335,navy)
+    f.base=u.box(f,0,0,526,335,navy)
     f.rail=u.box(f,0,0,526,2,gold)
-    f.blank=u.label(f,26,62,474,144,15,dim,"Waiting for an encounter\n\nYour recorded boss pulls, personal observations and private notes appear here after combat. You can review prior visits on this character.","CENTER")
+    f.blank=u.label(f,26,ns.Art and ns.Art.banner and 140 or 62,474,127,15,dim,"Waiting for an encounter\n\nYour recorded boss pulls, personal observations and private notes appear here after combat. You can review prior visits on this character.","CENTER")
     f.blank:SetWordWrap(true)
     local body=u.at(CreateFrame("Frame",nil,f),f,0,3,526,296)
     f.body=body
@@ -210,7 +226,7 @@ local function make(parent)
     end
     f.previous=u.button(body,3,213,258,25,"",jump);tip(f.previous)
     f.prevWeek=u.button(body,265,213,258,25,"",jump);tip(f.prevWeek)
-    u.box(body,3,242,427,25,panel)
+    f.input=u.box(body,3,242,427,25,panel)
     f.placeholder=u.label(body,10,242,410,25,12,dim,"Private note for this pull")
     f.edit=u.at(CreateFrame("EditBox",nil,body),body,10,242,410,25)
     f.edit:SetFontObject(GameFontHighlight);f.edit:SetAutoFocus(false);f.edit:SetMaxLetters(160)
@@ -247,13 +263,16 @@ function P.render(parent,showLatest)
     local c=J.player()
     local current=c and J.sessions[c] and J.sessions[c].run
     local first=c and c.visits and c.visits[1]
+    local p=palette()
     -- Network changes can redraw the host frequently. History only needs
     -- rebuilding after an observed encounter, visit or character change.
     if showLatest or f.owner~=c or not f.list or f.visitKey~=current or f.first~=first or f.revision~=P.revision then
         if f.owner~=c then f.edit:SetText("");f.saved=nil end
         f.owner,f.visitKey,f.first,f.revision=c,current,first,P.revision
         latest(f)
-    elseif f.theme~=theme() or f.auto~=(c and c.pullAuto) or f.current and f.current.e.pullNote~=f.saved then
+    elseif (f.palette and f.palette.index)~=(p and p.index) or f.theme~=theme() or f.auto~=(c and c.pullAuto)
+        or not f.current and ns.Art and ns.Art.scene and f.scene~=ns.Art.scene()
+        or f.current and f.current.e.pullNote~=f.saved then
         draw(f,f.index)
     end
     f.auto=c and c.pullAuto
@@ -268,6 +287,18 @@ function P.close()
     if window then window:Hide() end
     for _,f in pairs(panels) do f:Hide() end
 end
+local function decorate()
+    local p=palette()
+    if p then u.color(window.base,p.panel);u.paint(window.title,p.light) end
+    if ns.Art and ns.Art.hero then ns.Art.hero(window.hero,J.player()) end
+    scale()
+end
+function P.refreshArt()
+    if not window or not window:IsShown() or P.locked() then return end
+    decorate()
+    -- Keep the active pull and any draft note through appearance changes.
+    P.render(window.host)
+end
 function P.open()
     if not u or P.locked() or not J.player() then return end
     if not window then
@@ -279,12 +310,13 @@ function P.open()
         window:SetScript("OnDragStop",function(f) f:StopMovingOrSizing() end)
         window:SetScript("OnHide",function(f) f:StopMovingOrSizing() end)
         if UISpecialFrames then table.insert(UISpecialFrames,"ForeverAccountBookPullRecap") end
-        u.box(window,0,0,538,379,navy)
-        u.label(window,12,3,455,30,15,gold,"AccountBook    /    Pull recap")
+        window.base=u.box(window,0,0,538,379,navy)
+        window.hero=u.icon(window,7,3,30,"Interface\\AddOns\\ForeverAccountBook\\Mark")
+        window.title=u.label(window,44,3,436,30,15,gold,"AccountBook    /    Pull recap")
         window.close=u.button(window,492,4,40,27,"×",function() window:Hide() end)
         window.host=u.at(CreateFrame("Frame",nil,window),window,6,37,526,335)
     end
-    scale()
+    decorate()
     window:Show()
     return P.render(window.host,true)
 end
