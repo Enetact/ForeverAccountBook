@@ -964,7 +964,8 @@ local function listing(c,owners,context)
         row("Upgrade details","Compare weighted stats with equipped gear.","Hub","/fabook why",nil,113)
         row("Shopping list","Combine supplies, prices and personal extras.","Hub","/fabook shop",nil,114)
         row("Run companion","Review bosses, objectives and observed loot.","Hub","/fabook companion",nil,115)
-        row("Raid Night","Open Run companion, then Options and Raid Night.","Hub","/fabook raidnight",nil,115)
+        row("Raid Night","Open the journal anywhere. Use /fabook party for a party.","Hub","/fabook raidnight",nil,115)
+        row("Group games","Lobby and standings. Use /fabook pulls for a recap.","Hub","/fabook social",nil,115)
         row("Inbox","Review alerts and set quiet hours.","Hub","/fabook notices",nil,116)
         row("Quest session","Plan your next hour, compare rewards and edit the order.","Hub","/fabook hour",nil,117)
         row("Gather routes","Level a gathering profession or compare routes at skill 300.","Hub","/fabook gatherroute",nil,118)
@@ -1395,6 +1396,8 @@ ns.FieldBar.install(fieldUI)
 ns.MiniDash.install(fieldUI,function() return win and win:IsShown() end)
 ns.Splits.install(fieldUI)
 ns.RunCompanion.install(fieldUI)
+if ns.PullSummary then ns.PullSummary.install(fieldUI) end
+if ns.RaidSocial then ns.RaidSocial.install(fieldUI,function() if win then win:Hide() end;ns.RaidNight.hide() end) end
 if ns.RaidNight then
     ns.RaidNight.install(fieldUI,function()
         if win then win:Hide() end
@@ -1409,6 +1412,33 @@ for _,event in ipairs({"PLAYER_ENTERING_WORLD","UI_SCALE_CHANGED","DISPLAY_SIZE_
     ns.Trap("Display event",watcher.RegisterEvent,watcher,event)
 end
 watcher:SetScript("OnEvent",function() minimap(); place(); applyScale() end)
+-- Defer navigation only. Never replay a note, a game action or a start command.
+local deferred=CreateFrame("Frame")
+local function openGroup(cmd,line)
+    local arg=line:lower()
+    if cmd=="social" or cmd=="games" or cmd=="raidsocial" then ns.RaidSocial.open(arg)
+    elseif cmd=="pulls" or arg=="pulls" then ns.PullSummary.open()
+    elseif arg=="social" or arg=="games" or arg=="table" then ns.RaidSocial.open(arg=="table" and "table" or "")
+    else ns.RaidNight.command(J.player(),line,cmd=="party") end
+end
+local function groupCommand(cmd,line)
+    deferred:SetScript("OnUpdate",nil)
+    if not ns.RaidNight.paused() and not ns.RaidSocial.paused() then openGroup(cmd,line);return end
+    if line~="" and line~="social" and line~="games" and line~="table" and line~="pulls" then
+        print("Forever AccountBook   •   Try that command again after combat.");return
+    end
+    local who=J.player()
+    print("Forever AccountBook   •   Opening after combat.")
+    local elapsed=0
+    deferred:SetScript("OnUpdate",function(self,dt)
+        elapsed=elapsed+dt
+        if elapsed<.25 then return end
+        elapsed=0
+        if J.player()~=who then self:SetScript("OnUpdate",nil);return end
+        if ns.RaidNight.paused() or ns.RaidSocial.paused() then return end
+        self:SetScript("OnUpdate",nil);ns.Trap("Open group",openGroup,cmd,line)
+    end)
+end
 SLASH_FOREVERACCOUNTBOOK1="/accountbook"
 SLASH_FOREVERACCOUNTBOOK2="/fabook"
 SlashCmdList.FOREVERACCOUNTBOOK=ns.Guard("Slash command",function(msg)
@@ -1421,8 +1451,9 @@ SlashCmdList.FOREVERACCOUNTBOOK=ns.Guard("Slash command",function(msg)
         o.x,o.y,o.scale,o.angle,o.hidden=nil,nil,nil,nil,nil
         applyScale(); place(); showPage(1)
     elseif cmd=="minimap" then o.hidden=not o.hidden; minimap(); place()
-    elseif cmd=="raidnight" or (cmd=="raid" and arg~="") then
-        ns.RaidNight.command(J.player(),msg:match("^ *[^ ]+ *(.-) *$"))
+    elseif cmd=="social" or cmd=="games" or cmd=="raidsocial" or cmd=="pulls" or cmd=="party" or
+        cmd=="raidnight" or (cmd=="raid" and arg~="") then
+        groupCommand(cmd,msg:match("^%s*%S+%s*(.-)%s*$") or "")
     elseif cmd=="harvest" then ns.Harvest.command(current(),arg)
     elseif cmd=="mini" and arg=="toggle" then ns.MiniDash.toggle(ns.Journey.player())
     elseif ns.Coach.commands[cmd] then ns.Navigate(ns.Coach.commands[cmd],1)
@@ -1522,7 +1553,7 @@ SlashCmdList.FOREVERACCOUNTBOOK=ns.Guard("Slash command",function(msg)
           nextup=107,dungeons=108,levelingpath=109,farmstats=110,bagatlas=111,
           hub=112,activitymap=112,why=113,shop=114,companion=115,notices=116,hour=117,questsession=117}
         local sub={recipes={21,1},materials={21,2},shopping={21,3},mail={22,1},auctions={22,2},storage={22,3},economy={22,4}}
-        local guide={nearby={38,2},questgear={38,3},attune={38,4},places={41,2},compass={41,4},party={44,2},
+        local guide={nearby={38,2},questgear={38,3},attune={38,4},places={41,2},compass={41,4},members={44,2},groupmembers={44,2},
             recent={44,3},listings={45,2},groupplan={45,3},privacy={45,4},goldrank={43,4},nextstop={47,2}}
         if guide[cmd] then ns.Navigate(guide[cmd][1],guide[cmd][2]);return end
         if sub[cmd] then ns.Navigate(sub[cmd][1],sub[cmd][2]);return end

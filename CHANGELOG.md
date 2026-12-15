@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 3.4.0
+
+### Party Night and Raid Social
+
+- Open **/fabook party** or **/fabook raidnight** from town, the open world or an instance. Start a group journal, then link your visit when you arrive. **/fabook members** opens the original People roster.
+- Meet at **/fabook social** or **/fabook party games**. Choose Local to play alone or count invited guests’ native rolls. Enable sync to discover participating players in your party or raid. Choose a host and join as a player or spectator.
+- Try 15 dice games, ten Bingo modes, trivia, item guessing, scavenger hunts, predictions and award ballots. Customize theme colors, objectives and round timers. Points are just for fun.
+- Compare tonight’s results, personal luck and opt-in rivalries. Save a yearbook postcard or share a quote with the group.
+- Open **/fabook pulls** for an encounter chart, previous visits, personal observations and private notes. Automatic recaps are optional.
+
+Group discovery, saved social stats and sharing start off. Sync uses in-game addon messages. Individual ballots go to the host. Roll results depend on the system messages that reach the host. Play between pulls and pause for loot rolls.
+
+Tested with simulated Lua 5.1 clients in groups of 2, 5, 10, 20 and 40. Live rendering, chat delivery, combat transitions and real group behavior remain unverified. Local play is available when the realm restricts communication.
+
 ## 3.3.0
 
 ### Raid Night

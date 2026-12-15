@@ -60,13 +60,14 @@ function R.input(c,cmd,raw)
     else return false,"Unknown raid command." end
     return true,"Saved."
 end
-function R.command(c,line)
+function R.command(c,line,party)
     if R.paused() then return end
     if c~=J.player() then c=J.player() end
     if not c then return end
+    R.prefer(c,party)
     local cmd,text=(line or ""):match("^ *([^ ]*) *(.-) *$")
     cmd=cmd:lower()
-    if cmd=="" then R.go(c);return end
+    if cmd=="" then R.go(c,not R.active(c) and 1 or nil);return end
     if shortcuts[cmd] then R.go(c,shortcuts[cmd]);return end
     if not commandModes[cmd] then R.go(c,1);done(false,"Choose a section or enter a note in the bottom bar.");return end
     local ok,msg,mode=R.input(c,cmd,text)
@@ -77,25 +78,48 @@ local function overview(c,n)
     local a={}
     local function add(...) table.insert(a,row(...)) end
     local t=R.live(c)
+    local party=R.party(c)
+    local kind,count=R.group()
     if not n then
         if t then
             add(t.name,"Start now. Right-click if you joined late.","Live","Join",function(mouse)
                 done(R.start(c,t.name,mouse=="RightButton"))
             end)
+        elseif kind then
+            add("Start with current group","Private notebook • link an instance later on Tonight.",
+                kind=="party" and "Party" or "Raid",count and count.." players" or "Start",function()
+                    if not R.group() or R.live(c) then return done(false,"Group or location changed. Refresh to start.") end
+                    done(R.start(c))
+                end,134414)
+        end
+        if party then
+            add("Another dungeon","Type a name below for a private notebook.","Custom","Name",function() R.edit("start") end)
+            add("Past nights","Your seven-day recap and archived nights.","History","Review",go(c,13),134939)
         end
         for _,d in ipairs(ns.LootData) do
-            if d.raid then
-                add(d.name,d.players.." players  •  Click to start a night. Right-click for readiness.","Atlas","Start",function(mouse)
+            if party and not d.raid or not party and d.raid then
+                add(d.name,d.players.." players  •  "..(d.min and "Lv "..d.min.."–"..d.max.."  •  " or "").."Right-click for readiness.","Atlas","Start",function(mouse)
                     if mouse=="RightButton" then ns.Readiness.open(c,d) else done(R.start(c,d.name)) end
                 end,134269)
             end
         end
-        add("Another raid","Type a raid name below for a private notebook.","Custom","Name",function() R.edit("start") end)
-        add("Past nights","Your seven-day recap and archived nights.","History","Review",go(c,13),134939)
+        if not party then
+            add("Another raid","Type a raid name below for a private notebook.","Custom","Name",function() R.edit("start") end)
+            add("Past nights","Your seven-day recap and archived nights.","History","Review",go(c,13),134939)
+        end
     else
         local live=R.linked(c,n)
-        if t and not live then
-            add("Link current visit",t.name.."  •  Confirm it belongs to this night.","Visit","Confirm",function() done(R.attach(c,n)) end)
+        if t and not live and R.matches(c,n) then
+            local desc=n.liveStart and party and "Revisit • marks this night partial." or "Confirm it belongs to this night."
+            add("Link current visit",t.name.."  •  "..desc,"Visit","Confirm",function()
+                if t~=R.live(c) then return done(false,"Visit changed. Refresh before linking.") end
+                done(R.attach(c,n))
+            end)
+        elseif t and not live then
+            add("Different instance",t.name.."  •  Your current notebook stays separate.","Unlinked","Review",go(c,15))
+        elseif n.openGroup then
+            add("Current group",kind and "In the open world. Link a visit after entering an instance." or "Waiting for a group. Notes stay available.",
+                "Private",count and count.." players" or "Notebook",go(c,2),134414)
         end
         add("Catch me up",n.duty or "Review your group, observed kills and duties.","Group",n.group or "Open",go(c,2),134414)
         local left=R.allowance(n)
@@ -110,17 +134,17 @@ local function overview(c,n)
     add("Run companion HUD","Optional live display. Hide it at any time in Run companion.","Display",
         c.companionHUD and "On" or "Off",function() ns.RunCompanion.toggle(c);R.changed() end,134269)
     add("AccountBook","Return to the main dashboard.","Home","Open",nav(1))
-    return a,n and "Your night stays open until you archive it." or "Choose a raid above or enter a custom name. Only you need the addon."
+    return a,n and "Your night stays open until you archive it." or "Choose a group, instance or custom name. Only you need the addon."
 end
 local function catch(c,n)
     local a={}
     local g=n.group
     local last=n.away and n.away.group or n.previous
     local seats=R.seats(c)
-    local subtitle=seats and "Observed subgroup" or n.manual and "Entered by you" or "Last observation. Enter a number below if needed."
+    local subtitle=seats and (seats.party and "Party size including you" or "Observed subgroup") or n.manual and "Entered by you" or "Last observation. Enter a number below if needed."
     local count=0
     if n.away then for k in pairs(n.kills) do if not n.away.seen[k] then count=count+1 end end end
-    a[1]=row(last and g and last~=g and ("Group "..last.." → "..g) or g and "Group "..g or "Group unknown",
+    a[1]=row(seats and seats.party and ("Party  •  "..seats[1].." / 5") or last and g and last~=g and ("Group "..last.." → "..g) or g and "Group "..g or "Group unknown",
         subtitle,"Group",seats and "Live" or "Manual",function() R.edit("group") end)
     a[2]=row(n.away and "Back from break" or "Step away",
         n.away and (count.." new recorded kills since "..timeText(n.away.at)) or "Bookmark your current group and recorded kills.",
@@ -135,7 +159,7 @@ local function catch(c,n)
     a[3]=row(n.duty or "My assignment","Enter a private duty. Right-click to clear.","Personal","Edit",function(mouse)
         if mouse=="RightButton" then n.duty=nil;R.changed() else R.edit("duty") end
     end,134344)
-    a[4]=row(n.meeting or "Meeting point","Open raid maps and your private landmarks.","Location","Map",go(c,16),134269)
+    a[4]=row(n.meeting or "Meeting point","Open instance maps and your private landmarks.","Location","Map",go(c,16),134269)
     local d=R.wing(n)
     if d then
         for _,b in ipairs(d.bosses) do
@@ -195,12 +219,13 @@ function R.mark(c,d,floor,x,y)
     if R.paused() or c~=J.player() or not n or d~=R.wing(n) or not floor or not x or not y or
         not (x>=0 and x<=100 and y>=0 and y<=100) then return false end
     if #n.marks>=8 then return false end
+    if ns.RaidSocial then ns.RaidSocial.milestone("landmark") end
     table.insert(n.marks,{x=x,y=y,floor=floor,label=n.meeting or "Landmark "..(#n.marks+1),at=J.clock()})
     return true
 end
 local function field(c,n)
     local d=R.wing(n)
-    local rows={row(n.meeting or "New meeting place","Set a label below, then Alt-click the raid map. Right-click clears the label.","Note","Edit",
+    local rows={row(n.meeting or "New meeting place","Set a label below, then Alt-click the map. Right-click clears the label.","Note","Edit",
         function(mouse) if mouse=="RightButton" then n.meeting=nil;R.changed() else R.edit("meet") end end,134269)}
     if d then
         table.insert(rows,row("Open "..d.name,"Alt-click a location on an available map to pin it.","Map",#n.marks.." / 8",
@@ -220,7 +245,7 @@ local function field(c,n)
 end
 local function calendar(c)
     local b=R.book(c)
-    local a={row("Plan a raid","Enter hours from now and a title. Example: 48 Hyjal Summit.","Calendar","Add",
+    local a={row(R.party(c) and "Plan a dungeon" or "Plan a raid","Enter hours from now and a title, such as 48 Gnomeregan.","Calendar","Add",
         function() R.edit("plan") end,134376)}
     for i,v in ipairs(b.calendar) do
         local left=v.at-J.clock()
@@ -243,7 +268,7 @@ function R.rows(c,m)
     if m==10 or m==13 or m==11 or m==14 then return R.storyRows(c,n,m) end
     if not n and m==7 and R.book(c).history[1] then return R.packingRows(c,R.book(c).history[1],7) end
     if not n then
-        return {row("Choose a raid on Tonight","Start a night to use "..tabs[m]..".","Setup","Choose",go(c,1))},
+        return {row("Start on Tonight","Start a night to use "..tabs[m]..".","Setup","Choose",go(c,1))},
             "No night in progress."
     end
     if m==2 then return catch(c,n) end

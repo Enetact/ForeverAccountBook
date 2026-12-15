@@ -2,7 +2,7 @@
 ## Title: Forever AccountBook
 ## Notes: Compare upgrades, map quests, plan supplies and track dungeon visits, gold and inventory across your characters.
 ## Author: Forever AccountBook contributors
-## Version: 3.3.0
+## Version: 3.4.0
 ## IconTexture: Interface\AddOns\ForeverAccountBook\Mark
 ## SavedVariables: ForeverAccountBookDB
 ## DefaultState: enabled
@@ -111,4 +111,13 @@ RaidPacking.lua
 RaidStories.lua
 RaidPages.lua
 RaidViews.lua
+RollGames.lua
+SocialCards.lua
+SocialCardViews.lua
+PullSummary.lua
+PullViews.lua
+SocialStats.lua
+SocialRoom.lua
+SocialNetwork.lua
+SocialViews.lua
 Dashboard.lua

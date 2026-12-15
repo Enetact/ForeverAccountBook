@@ -32,14 +32,36 @@ function R.book(c)
     return c.raidNight
 end
 function R.active(c) return c and c.raidNight and c.raidNight.active end
+local atlas,preference={},setmetatable({},{__mode="k"})
+local aliases={["the barrow deeps"]="Barrow Deeps",deadmines="The Deadmines",
+    ["the stockades"]="The Stockade",["sunken temple"]="The Temple of Atal'Hakkar"}
+for _,d in ipairs(ns.LootData or {}) do
+    atlas[d.name]=d;aliases[d.name:lower()]=d.name
+end
 local function canon(zone)
-    if zone=="The Barrow Deeps" then return "Barrow Deeps" end
-    return zone
+    return type(zone)=="string" and aliases[zone:lower()] or zone
 end
 function R.wing(n)
-    if n then
-        for _,d in ipairs(ns.LootData or {}) do if d.raid and d.name==canon(n.zone) then return d end end
-    end
+    if n and not n.openGroup then return atlas[canon(n.zone)] end
+end
+-- A party or raid roster can exist anywhere. Group membership alone is
+-- never evidence for assigning kills, loot or lockouts to this journal.
+function R.group()
+    local count=G.read(GetNumGroupMembers)
+    if type(count)~="number" or count<2 or count>40 or count%1~=0 then count=nil end
+    if G.read(IsInRaid) or (count and count>5) then return "raid",count end
+    if count or G.read(IsInGroup) then return "party",count end
+end
+function R.prefer(c,party) preference[c]=party or nil end
+function R.party(c)
+    local n=R.active(c)
+    if n then return n.kind=="party" end
+    local inside,kind=G.read(IsInInstance)
+    if inside and (kind=="party" or kind=="raid") then return kind=="party" end
+    return preference[c] or R.group()=="party"
+end
+function R.title(c)
+    return R.party(c) and "Party Night" or "Raid Night"
 end
 function R.status(c,n,boss)
     return n.kills[boss] and "Seen" or n.reported[boss] and "Reported" or "Unknown"
@@ -71,7 +93,7 @@ function R.live(c)
     if c~=J.player() then return end
     local inside,kind=G.read(IsInInstance)
     local t=J.sessions[c] and J.sessions[c].run
-    if inside and kind=="raid" and t and t.name==G.read(GetInstanceInfo) then return t end
+    if inside and (kind=="raid" or kind=="party") and t and t.name==G.read(GetInstanceInfo) then return t,kind end
 end
 function R.linked(c,n)
     local a=linked[c]
@@ -92,6 +114,7 @@ local function lockKey(zone)
     end
 end
 local function conflict(c,n)
+    if n.kind=="party" then return false end
     local now=J.clock()
     if n.reset and n.reset<=now then return true end
     local reset=resetAt(c,n.zone)
@@ -102,9 +125,15 @@ function R.seats(c) return roster[c] end
 function R.scanGroup(c)
     roster[c]=nil
     local n=R.active(c)
-    if not n or R.paused() or not R.linked(c,n) then return end
-    local total=G.read(GetNumGroupMembers)
-    if type(total)~="number" or total<1 or total>40 then return end
+    if not n or R.paused() or c~=J.player() then return end
+    local kind,total=R.group()
+    if not total then return end
+    if kind=="party" then
+        roster[c]={[1]=total,mine=1,party=true}
+        if n.group~=1 then n.previous=n.group;n.group=1 end
+        n.manual=nil
+        return
+    end
     local mine=G.read(UnitInRaid,"player")
     local seats={}
     for i=1,total do
@@ -144,7 +173,12 @@ local function capture(n,a)
 end
 function R.observe(c,flags)
     local a=linked[c]
-    if not a then return end
+    if not a then
+        local n=R.active(c)
+        if n and n.openGroup and c==J.player() and not R.paused() and R.group() and not R.live(c)
+            and (not flags or flags.all or flags.gear or flags.bags or flags.wallet or flags.player) then R.packUpdate(c,n) end
+        return
+    end
     local n=a.night
     if R.active(c)~=n or conflict(c,n) then linked[c]=nil;roster[c]=nil;return end
     if not R.linked(c,n) then
@@ -152,7 +186,7 @@ function R.observe(c,flags)
         roster[c]=nil
         return
     end
-    if not R.paused() and (not flags or flags.lockouts or flags.all) then
+    if n.kind~="party" and not R.paused() and (not flags or flags.lockouts or flags.all) then
         local lock=lockKey(n.zone)
         if lock and n.lock and lock~=n.lock then linked[c]=nil;roster[c]=nil;return end
         n.lock=n.lock or lock
@@ -162,46 +196,67 @@ function R.observe(c,flags)
     if R.paused() then return end
     if not flags or flags.all or flags.gear or flags.bags or flags.wallet or flags.player then R.packUpdate(c,n) end
 end
+local function matches(zone,name)
+    local area=canon(name)
+    if zone==area then return true end
+    -- Some instance APIs report only the complex. A selected wing still
+    -- needs a deliberate confirmation in the journal.
+    return atlas[zone] and ((area=="Scarlet Monastery" or area=="Dire Maul") and zone:find(area..":",1,true)==1
+        or area=="Blackrock Spire" and (zone=="Lower Blackrock Spire" or zone=="Upper Blackrock Spire"))
+end
+function R.matches(c,n)
+    local t,kind=R.live(c)
+    return t and n and (n.openGroup or ((n.kind or "raid")==kind and matches(n.zone,t.name))) or false
+end
 function R.attach(c,n)
-    local t=R.live(c)
-    if not n or not t or R.active(c)~=n or canon(t.name)~=n.zone or R.paused() then
-        return false,"Enter the matching raid on this character first."
+    local t,kind=R.live(c)
+    if not n or not t or R.active(c)~=n or not R.matches(c,n) or R.paused() then
+        return false,"Enter the matching instance on this character first."
     end
     if R.linked(c,n) then return true,"Visit already linked." end
     if visitOwner[t] then return false,"This visit has already been recorded. Start with a fresh visit." end
-    local lock=lockKey(n.zone)
+    local zone=n.openGroup and canon(t.name) or n.zone
+    local lock=kind=="raid" and lockKey(zone) or nil
     if conflict(c,n) or (lock and n.lock and lock~=n.lock) or (n.liveStart and J.clock()-n.liveStart>43200) then
         return false,"Different lockout or night. Archive this night and start a new one."
     end
     if n.liveStart then
-        if (not lock or not n.lock) and (not n.reset or not resetAt(c,n.zone)) then
+        if kind=="raid" and (not lock or not n.lock) and (not n.reset or not resetAt(c,zone)) then
             return false,"Cannot verify this revisit. Keep it separate and start another night."
         end
         n.gap=true;n.partial=true
     end
+    if n.openGroup then
+        n.origin=n.zone;n.zone=zone;n.openGroup=nil;n.kind=kind
+    end
     n.liveStart=t.start;n.lock=n.lock or lock
-    n.reset=n.reset or resetAt(c,n.zone)
+    if kind=="raid" then n.reset=n.reset or resetAt(c,n.zone) end
     local a={night=n,visit=t,offset=#n.receipts}
     linked[c]=a
     visitOwner[t]=n.id
     capture(n,a);R.scanGroup(c);R.packUpdate(c,n)
-    return true,"Linked this raid visit."
+    return true,kind=="party" and "Linked this dungeon visit." or "Linked this raid visit."
 end
 function R.start(c,zone,late)
     if not c or c~=J.player() or R.paused() then return false,"Choose your current character outside combat." end
     local b=R.book(c)
     if b.active then return false,"Archive your current night before starting another." end
-    local t=R.live(c)
+    local t,liveKind=R.live(c)
+    local openGroup=not zone and not t and R.group()
+    if openGroup then zone=(openGroup=="party" and "Party" or "Raid").." in "..(G.read(GetRealZoneText) or c.zone or "the world") end
     zone=canon(R.clean(zone or (t and t.name),100))
-    if zone=="" then return false,"Choose a raid or enter its name." end
+    if zone=="" then return false,"Join a group, choose an instance or enter a name." end
     if t and zone==canon(t.name) and visitOwner[t] then
         return false,"This visit was archived. Leave and re-enter before linking another."
     end
     b.serial=b.serial+1
-    local n={id=b.serial,zone=zone,started=J.clock(),partial=late or false,reported={},kills={},tasks={},receipts={},marks={}}
+    local kind=openGroup or (t and canon(t.name)==zone and liveKind) or
+        (atlas[zone] and (atlas[zone].raid and "raid" or "party")) or (R.party(c) and "party" or "raid")
+    local n={id=b.serial,zone=zone,kind=kind,openGroup=openGroup and true or nil,started=J.clock(),partial=late or false,
+        reported={},kills={},tasks={},receipts={},marks={}}
     b.active=n
     R.packStart(c,n)
-    if t and canon(t.name)==zone then R.attach(c,n) end
+    if t and canon(t.name)==zone then R.attach(c,n) else R.scanGroup(c) end
     return true,"Started "..zone.."."
 end
 local function snapshot(c,n)
@@ -233,6 +288,6 @@ function R.hud(c)
     local n=R.active(c)
     if not n or not R.linked(c,n) then return end
     local left=R.allowance(n)
-    return "Raid Night"..(n.group and ("   •   G"..n.group) or "")..
+    return R.title(c)..(n.group and ("   •   G"..n.group) or "")..
         (left and ("   •   "..left.." left") or "").."   •   "..R.openTasks(n).." open"
 end

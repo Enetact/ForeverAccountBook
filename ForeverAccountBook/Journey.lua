@@ -220,6 +220,9 @@ local function record(frame,event,a,b,arg3,arg4,success,classFile)
         if t then
             local before=t.receipts and #t.receipts or 0
             ns.Encounters.record(c,t,event,a,b,arg3,arg4,success,classFile)
+            if ns.RaidSocial and before<#(t.receipts or {}) then ns.RaidSocial.milestone("loot") end
+            if ns.RaidSocial and event=="BOSS_KILL" then ns.RaidSocial.milestone("kill") end
+            if ns.PullSummary then ns.Trap("Pull recap",ns.PullSummary.observe,c,t,event) end
             if ns.RaidNight and ns.RaidNight.active(c) and
                 (event~="ENCOUNTER_LOOT_RECEIVED" or before~=#(t.receipts or {}) or t.receiptsLimited) then
                 ns.Trap("Raid journal",ns.RaidNight.observe,c,{event=true})

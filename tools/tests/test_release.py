@@ -106,6 +106,20 @@ class PublicationTests(unittest.TestCase):
                     publish.reserve("v3.0.1", "3.0.1", "abc")
                 run.assert_not_called()
 
+    def test_draft_visibility_delay_only_retries_verification(self):
+        for outcomes in ((ValueError("pending"), None), (ValueError("assets"),) * 5):
+            with patch.object(publish, "releases", return_value=[]), patch.object(publish, "cli") as run, \
+                    patch.object(publish.time, "sleep") as pause, \
+                    patch.object(publish, "verify_draft", side_effect=outcomes) as read:
+                if len(outcomes) == 5:
+                    with self.assertRaisesRegex(ValueError, "assets"):
+                        publish.reserve("v3.4.0", "3.4.0", "abc")
+                else:
+                    publish.reserve("v3.4.0", "3.4.0", "abc")
+                self.assertEqual(read.call_count, len(outcomes))
+                self.assertEqual(pause.call_count, len(outcomes) - 1)
+                run.assert_called_once()
+
     def test_no_publication_if_receipt_unconfirmed(self):
         for info in ({"state": "pending"}, {"state": "uploaded", "fileId": 4123, "projectId": 1}):
             receipt = Mock()
