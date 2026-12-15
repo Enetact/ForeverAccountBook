@@ -55,6 +55,8 @@ local function identity()
     c.class, c.race = text(class) or c.class, text(get(UnitRace,"player")) or c.race
     local _,raceToken=get(UnitRace,"player")
     c.raceToken=text(raceToken) or c.raceToken
+    local variant=number(get(UnitSex,"player"))
+    if variant==2 or variant==3 then c.sex=variant end
     c.faction = text(get(UnitFactionGroup,"player")) or c.faction
     local level = number(get(UnitLevel,"player"))
     if level and level > 0 then c.level = level end

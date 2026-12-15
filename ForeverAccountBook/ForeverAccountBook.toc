@@ -120,4 +120,6 @@ SocialStats.lua
 SocialRoom.lua
 SocialNetwork.lua
 SocialViews.lua
+Heroes.lua
+Art.lua
 Dashboard.lua

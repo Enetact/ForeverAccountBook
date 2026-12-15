@@ -46,13 +46,15 @@ local function button(p,x,y,w,h)
 end
 local function config(b,caption,fn,info,color)
     b:Show();b.cap:SetText(caption);b.fn=fn;b.tip=info;b.head=nil
-    u.color(b.bg,color or panel);u.paint(b.cap,fn and ink or muted)
+    u.color(b.bg,color or f and f.palette and f.palette.panel or panel);u.paint(b.cap,fn and ink or muted)
 end
 local function wire(b,title,subtitle,tag,ico,color,fn,tip,ratio)
     b:Show();b.fn=fn;b.tip=tip or (subtitle.."    "..(tag or ""));b.head=title
     b.title:SetText(title);b.note:SetText(subtitle);b.value:SetText(tag or "")
     b.icon:SetTexture(ico or 134400)
-    u.paint(b.title,color or ink);u.color(b.bg,fn and panel or "102535")
+    if color==f.tint then b.title:SetTextColor(f.style.r,f.style.g,f.style.b)
+    else u.paint(b.title,color or ink) end
+    u.color(b.bg,fn and (f.palette and f.palette.panel or panel) or "102535")
     if b.meter then b.meter(ratio,f.tint) end
 end
 local function makeRow(p,x,y,w,small)
@@ -71,10 +73,10 @@ local function create()
     a:RegisterForDrag("LeftButton");a:SetScript("OnDragStart",function() if valid() then a:StartMoving() end end)
     a:SetScript("OnDragStop",function() a:StopMovingOrSizing() end)
     if UISpecialFrames then table.insert(UISpecialFrames,"ForeverAccountBookRaidSocial") end
-    u.box(a,0,0,988,636,dark);u.box(a,0,0,179,636,"0c2030")
+    a.base=u.box(a,0,0,988,636,dark);a.sidebar=u.box(a,0,0,179,636,"0c2030")
     a.trim=u.box(a,0,0,988,3,gold)
-    u.icon(a,13,16,36,"Interface\\AddOns\\ForeverAccountBook\\Mark")
-    u.label(a,56,9,116,20,12,gold,"AccountBook")
+    a.hero=u.icon(a,10,13,40,"Interface\\AddOns\\ForeverAccountBook\\Mark")
+    a.wordmark=u.label(a,56,9,116,20,12,gold,"AccountBook")
     a.brand=u.label(a,56,28,117,28,17,ink)
     a.nav={}
     for i,v in ipairs(pages) do
@@ -92,11 +94,15 @@ local function create()
     a.net=u.label(a,655,11,257,28,13,jade,nil,"RIGHT")
     a.exit=button(a,933,12,39,32);config(a.exit,"×",function() a:Hide() end)
     a.banner=u.box(a,195,74,777,61,panel)
+    if ns.Art and ns.Art.banner and ns.Art.paint then
+        a.landscape=u.at(a:CreateTexture(nil,"BORDER"),a,728,74,240,60)
+        a.shade=u.at(a:CreateTexture(nil,"BORDER",nil,1),a,728,74,240,60)
+    end
     a.mark=u.icon(a,206,83,43,134400)
     a.subtitle=u.label(a,261,78,445,26,15,gold)
     a.hint=u.label(a,261,104,455,24,12,ink)
-    a.score=u.label(a,723,80,237,23,15,jade,nil,"RIGHT")
-    a.time=u.label(a,723,104,237,22,12,muted,nil,"RIGHT")
+    a.score=u.label(a,733,80,227,23,15,jade,nil,"RIGHT")
+    a.time=u.label(a,733,104,227,22,12,muted,nil,"RIGHT")
     a.rows={};a.side={}
     for i=1,6 do
         a.rows[i]=makeRow(a,195,145+(i-1)*56,526)
@@ -121,17 +127,12 @@ local function create()
     a.art=u.at(CreateFrame("Frame",nil,a),a,195,145,526,335)
     local art=a.art
     u.box(art,0,0,526,335,"112536")
-    art.border=u.box(art,5,5,516,325,gold);u.box(art,7,7,512,321,"0c1c2e")
-    for j=1,27 do
-        local h=8+math.floor(29*math.abs(math.sin(j*.62)))
-        u.box(art,7+(j-1)*19,328-h,19,h,"1b3d4c")
-        u.box(art,7+(j-1)*19,328-h,19,2,"54908e")
-    end
+    art.border=u.box(art,5,5,516,325,gold);art.base=u.box(art,7,7,512,321,"0c1c2e")
     art.icon=u.icon(art,238,18,50,132485)
     art.title=u.label(art,13,72,500,31,20,gold,nil,"CENTER")
     art.stamp=u.label(art,17,103,492,27,13,muted,nil,"CENTER")
-    art.trophy=u.label(art,17,132,492,105,15,ink,nil,"CENTER");art.trophy:SetWordWrap(true)
-    art.quote=u.label(art,19,235,488,53,13,jade,nil,"CENTER");art.quote:SetWordWrap(true)
+    art.trophy=u.label(art,17,140,492,97,15,ink,nil,"CENTER");art.trophy:SetWordWrap(true)
+    art.quote=u.label(art,19,238,488,53,13,jade,nil,"CENTER");art.quote:SetWordWrap(true)
     a.blank=u.label(a,213,185,490,166,15,muted,nil,"CENTER");a.blank:SetWordWrap(true)
     a.small=u.label(a,738,188,227,170,13,muted,nil,"CENTER");a.small:SetWordWrap(true)
     a.prev=button(a,195,483,33,28);a.next=button(a,688,483,33,28)
@@ -430,7 +431,8 @@ local function luck(r,p)
         if b.winning and b.winning[i] and (not win or b.winning[i]>b.winning[win]) then win=i end
     end
     for i,a in ipairs(chart.bars) do
-        a.fill:SetHeight(math.max(1,hist[i]/top*135));a.fill:SetShown(hist[i]>0);u.color(a.fill,i==10 and gold or f.tint)
+        a.fill:SetHeight(math.max(1,hist[i]/top*135));a.fill:SetShown(hist[i]>0)
+        if i==10 then u.color(a.fill,gold) else a.fill:SetColorTexture(f.style.r,f.style.g,f.style.b) end
         a.count:SetText(hist[i])
     end
     chart.help:SetText("1–100 rolls   •   "..b.n100.." results   /   Low "..(b.min100 or "—").."   /   High "..(b.max100 or "—"))
@@ -496,6 +498,14 @@ local function yearbook(r,p)
     local v=f.details
     local theme=C.themes[v and v.theme or r and r.theme or S.options().theme] or C.themes[1]
     local art=f.art;art:Show()
+    if f.palette then u.color(art.base,f.palette.base) end
+    if ns.Art and ns.Art.banner and ns.Art.paint then
+        if not art.landscape then
+            art.landscape=u.at(art:CreateTexture(nil,"BORDER"),art,7,7,512,128)
+            art.shade=u.at(art:CreateTexture(nil,"BORDER",nil,1),art,7,69,512,66)
+        end
+        ns.Art.banner(art.landscape);ns.Art.paint(art.shade,"base",.85)
+    end
     local stats=not v and r and r.shared or b
     local victories=v and v.bosses or stats.kills or 0
     local total=v and v.attempts or stats.attempts or 0
@@ -588,10 +598,22 @@ local views={lobby,games,tablePage,themes,standings,luck,rivals,history,awards,y
 function S.refresh()
     if not valid() then return end
     local p,o,r=S.prefs(),S.options(),S.room
+    -- The local palette frames the room. The host's colors still identify the game.
+    local art=ns.Art
+    f.palette=art and art.palette and art.palette()
+    if f.palette then
+        u.color(f.base,f.palette.base);u.color(f.sidebar,f.palette.panel)
+        u.color(f.banner,f.palette.panel);u.paint(f.wordmark,f.palette.light)
+    end
+    if art and art.hero then art.hero(f.hero,f.owner) end
+    if f.landscape and art and art.banner and art.paint then
+        art.banner(f.landscape);art.paint(f.shade,"base",.81)
+    end
     f:SetScale(math.min(1.2,J.opts().scale or 1,(UIParent:GetWidth()-12)/988,(UIParent:GetHeight()-12)/636))
     local preview=f.page==2 or f.page==4 or not r or not r.game
     f.theme=C.themes[preview and o.theme or r.theme] or C.themes[1]
-    f.tint=rgb(C.cardStyle({theme=preview and o.theme or r.theme,color=preview and o.color or not preview and r.color}))
+    local style=C.cardStyle({theme=preview and o.theme or r.theme,color=preview and o.color or not preview and r.color})
+    f.style,f.tint=style,rgb(style)
     local themeName=(preview and o.themeName or not preview and r.style) or f.theme.name
     local connected=0;for _ in pairs(S.peers) do connected=connected+1 end
     f.net:SetText(p.enabled and (S.channel and (S.delivery and not S.delivery() and "Sync restricted" or connected.." peers   •   "..S.channel) or "Waiting for a group") or "Local only")
@@ -600,9 +622,12 @@ function S.refresh()
     f.title:SetText(pages[f.page].."    /    "..themeName)
     f.detail:SetText(r and (r.closed and "Closed • leave to start a new table" or r.replaying and "Catching up with the host…" or
         "Host  "..r.host.."    /    "..#S.lineup(r).." playing    /    "..r.games.." games") or "Play solo or join friends in your group.")
-    f.mark:SetTexture(f.theme.icon);u.color(f.trim,f.tint);u.paint(f.subtitle,f.tint)
+    -- A custom color can also be a dashboard swatch. Keep the game ink literal.
+    f.mark:SetTexture(f.theme.icon);f.trim:SetColorTexture(style.r,style.g,style.b)
+    f.subtitle:SetTextColor(style.r,style.g,style.b)
     for i,b in ipairs(f.nav) do
-        b.line:SetShown(i==f.page);u.color(b.line,f.tint);u.paint(b.title,i==f.page and ink or muted);u.color(b.bg,i==f.page and accent or "0c2030")
+        b.line:SetShown(i==f.page);b.line:SetColorTexture(style.r,style.g,style.b);u.paint(b.title,i==f.page and ink or muted)
+        u.color(b.bg,i==f.page and accent or f.palette and f.palette.panel or "0c2030")
     end
     f.list={};f.aside={};f.tag="";f.sideTag="";f.empty="Start a table and play a game to see results.";f.emptySide="No entries yet."
     f.head=pages[f.page];f.note=f.theme.hint;f.help="Use the mouse wheel or arrows to turn pages. Hover a row for details."

@@ -72,9 +72,9 @@ local function create()
     f:SetScript("OnDragStop",function() f:StopMovingOrSizing() end)
     f:SetScript("OnMouseWheel",ns.Guard("Raid pages",function(_,delta) flip(f,delta>0 and -1 or 1) end))
     if UISpecialFrames then table.insert(UISpecialFrames,"ForeverAccountBookRaidNight") end
-    u.box(f,0,0,W,H,navy);u.box(f,0,0,174,H,sea);u.box(f,0,0,W,3,gold)
-    u.icon(f,11,14,35,"Interface\\AddOns\\ForeverAccountBook\\Mark")
-    u.label(f,53,9,119,21,12,gold,"AccountBook")
+    f.base=u.box(f,0,0,W,H,navy);f.sidebar=u.box(f,0,0,174,H,sea);f.trim=u.box(f,0,0,W,3,gold)
+    f.hero=u.icon(f,8,11,40,"Interface\\AddOns\\ForeverAccountBook\\Mark")
+    f.brand=u.label(f,53,9,119,21,12,gold,"AccountBook")
     f.heading=u.label(f,53,29,118,23,16,ink,"Raid Night")
     f.nav={}
     for i,name in ipairs(R.tabs) do
@@ -97,10 +97,10 @@ local function create()
     f.exit=u.button(f,849,14,36,31,"×",function() f:Hide() end)
     f.banner=u.box(f,190,67,694,57,panel)
     f.emblem=u.icon(f,200,75,40,133739)
-    f.title=u.label(f,252,70,327,27,16,mint)
-    f.context=u.label(f,252,96,351,22,12,ink)
-    f.stat=u.label(f,581,72,288,24,14,gold,nil,"RIGHT")
-    f.info=u.label(f,612,96,257,22,12,dim,nil,"RIGHT")
+    f.title=u.label(f,252,70,188,27,16,mint)
+    f.context=u.label(f,252,96,188,22,12,ink)
+    f.stat=u.label(f,636,72,233,24,14,gold,nil,"RIGHT")
+    f.info=u.label(f,636,96,233,22,12,dim,nil,"RIGHT")
     f.seats={}
     for i=1,8 do
         local x=476+(i-1)*50
@@ -178,7 +178,13 @@ local function mountain(f)
     end
     return sky
 end
-local function banner(f,c,n,rows)
+local function banner(f,c,n,rows,palette)
+    local art=ns.Art
+    if art and art.hero then art.hero(f.hero,c) end
+    if palette then
+        u.color(f.base,palette.base);u.color(f.sidebar,palette.panel);u.color(f.trim,palette.accent)
+        u.paint(f.brand,palette.light);u.paint(f.stat,palette.light)
+    end
     local m=f.mode
     local archive=m==10 and R.archiveView(c)
     n=archive or n
@@ -196,8 +202,13 @@ local function banner(f,c,n,rows)
     f.context:SetText(card and card.code or n and date("%d %b   •   %H:%M",n.started) or "Private to this character")
     f.emblem:SetTexture(m==10 and rows[1] and rows[1].icon or icons[m])
     u.paint(f.title,tint(m))
-    u.color(f.banner,(m==10 or m==11) and "293049" or "123040")
-    if m==10 or m==11 then f.landscape=f.landscape or mountain(f);f.landscape:Show()
+    u.color(f.banner,palette and palette.panel or (m==10 or m==11) and "293049" or "123040")
+    -- Keep the subgroup counts clear and reserve the art's own column elsewhere.
+    if not seats and art and art.banner then
+        f.landscape=f.landscape or u.at(f:CreateTexture(nil,"BORDER"),f,448,73,180,45)
+        art.banner(f.landscape);f.landscape:Show()
+    elseif m==10 or m==11 then
+        f.landscape=f.landscape or mountain(f);f.landscape:Show()
     elseif f.landscape then f.landscape:Hide() end
     u.visible(f.stat,not seats);u.visible(f.info,not seats)
     f.stat:SetText(card and card.lines.." lines" or n and (R.winCount(n).." wins recorded"..(left and "    /    "..left.." left" or "")) or title)
@@ -233,9 +244,10 @@ function R.refresh()
     f.footer:SetText(R.message or n and n.limited and "Visit history limit reached. Some entries may be missing." or
         "Click note type to cycle   •   Private notes are saved on this device   •   Esc closes")
     u.paint(f.footer,R.message and gold or dim)
-    banner(f,c,n,rows)
+    local palette=ns.Art and ns.Art.palette and ns.Art.palette()
+    banner(f,c,n,rows,palette)
     for i,v in ipairs(f.nav) do
-        u.color(v.bg,i==m and "214554" or sea)
+        u.color(v.bg,i==m and "214554" or palette and palette.panel or sea)
         u.paint(v.title,i==m and tint(i) or ink)
         u.visible(v.rail,i==m)
     end
@@ -244,7 +256,7 @@ function R.refresh()
         b.record=r;u.visible(b,r)
         if r then
             local color=r.accent or tint(m)
-            u.color(b.bg,i%2==1 and panel or sea);u.color(b.rail,color)
+            u.color(b.bg,i%2==1 and (palette and palette.panel or panel) or sea);u.color(b.rail,color)
             b.title:SetText(r.name or "");b.note:SetText(r.note or "")
             b.kind:SetText(r.kind or "");b.value:SetText(r.value or "")
             b.icon:SetTexture(r.icon or icons[m]);u.paint(b.value,color)

@@ -5,7 +5,7 @@ ns.RollGames=G
 G.modes={
     {name="High Roll",hint="Highest wins. Only tied leaders roll again."},
     {name="Low Roll",hint="Lowest wins. Only tied leaders roll again."},
-    {name="Death Roll",hint="The last roll sets the cap. A 1 eliminates you and resets the cap."},
+    {name="Death Roll",hint="Points only. Each roll sets the cap. A 1 eliminates you and resets it."},
     {name="Closest Number",hint="Land nearest the target shown before the first roll."},
     {name="Without Going Over",hint="Get as close as possible without exceeding the target."},
     {name="Blackjack 21",hint="Roll 1–10, hit again or stand. Closest to 21 without busting wins."},

@@ -7,7 +7,10 @@
 - [ ] After merge, tag the reviewed commit. Verify the tag run's ZIP, SHA-256 and notes before approving publication.
 - [ ] Match the receipt to the approved ZIP and CurseForge file ID. Verify GitHub release assets and check CurseForge moderation separately. For an uncertain upload, follow the recovery steps in the publishing guide.
 
-## 3.4 group checks
+## 3.4 appearance and group checks
+
+- [ ] Check the login card on a fresh character and a returning alt. Verify Sunspire on fresh settings, preservation of a saved theme, no replay on zoning or UI reload, immediate dismissal in combat and a working opt-out.
+- [ ] Compare pixel and live portraits. Verify dashboard, equipment and group windows under all theme options, small screens and high contrast. Confirm saved characters use their own images.
 
 - [ ] Type `/fabook party` in town and try the journal with sync off. In a party, start with the current group, enter a dungeon and link the visit deliberately. Repeat with a raid. Verify `/fabook members` opens the former group roster.
 - [ ] Use two or more real clients to exercise discovery, observing, hosted rolls, guest trivia, private ballots, custom Bingo, reconnects and transfer. Confirm behavior with disabled discovery, a different version, a non-English game client and unsupported chat channels.

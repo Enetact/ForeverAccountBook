@@ -125,7 +125,8 @@ def smoke(root, path):
                          "test_raidnight.py", "test_raidloot.py", "test_raidpacking.py", "test_raidstories.py",
                          "test_rollgames.py", "test_socialcards.py", "test_pullsummary.py",
                          "test_socialnetwork.py", "test_socialviews.py", "test_partynight.py",
-                         "test_socialrecovery.py", "test_socialstats.py"):
+                         "test_socialrecovery.py", "test_socialstats.py", "test_gallery.py",
+                         "test_heroes.py", "test_themeviews.py"):
             shutil.copyfile(root / "tests" / filename, tests / filename)
         for test in sorted(tests.glob("*.py")):
             subprocess.run([sys.executable, "-B", str(test)], cwd=install, check=True)

@@ -4,7 +4,7 @@ Reviewed December 13, 2026 against version 3.0.0 for WoW Forever build 1.60.1.71
 
 ## 3.4.0 package review
 
-Party Night and Raid Social add original Lua, short quiz questions, game rules and geometric silhouettes. Item questions use the existing atlas. No third-party gameplay tables, bundled client art, libraries or player records were added. The licensing and notices from 3.3.0 remain in the package. The optional group protocol uses WoW's built-in addon messages.
+Party Night and Raid Social add original Lua, short quiz questions, game rules and geometric silhouettes. Item questions use the existing atlas. The two original pixel art atlases can be rebuilt from `tools/hero_art.py` and `tools/landscape_art.py`. Live portraits use the client's own API. No third-party gameplay tables, bundled client art, libraries or player records were added. The licensing and notices from 3.3.0 remain in the package. The optional group protocol uses WoW's built-in addon messages.
 
 ## 3.3.0 package review
 

@@ -22,7 +22,7 @@ Use **Tools** for all 12 new pages. Click **Search** in the left sidebar from an
 | `/fabook gather` | Review spots and plan a circuit on one map. |
 | `/fabook mark herb Peacebloom` | Record a place at your current coordinates. Also try ore, fish, skin, chest or landmark. |
 | `/fabook paths` | Find training goals, useful materials and known recipes. |
-| `/fabook theme` | Preview color swatches and switch between Harbor, Moonwell, Canopy and Hearth. |
+| `/fabook theme` | Choose Harbor, Moonwell, Canopy, Hearth, Sunspire, Feywild, Astral or Cinder. Use `/fabook gallery` for landscape previews and portrait options. |
 
 ## Take a quest out into the world
 
