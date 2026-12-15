@@ -217,7 +217,15 @@ local function record(frame,event,a,b,arg3,arg4,success,classFile)
     elseif event=="PLAYER_DEAD" then s.deaths=s.deaths+1;if t then t.deaths=t.deaths+1 end
     elseif event=="PLAYER_REGEN_ENABLED" then J.flush()
     elseif ns.Encounters then
-        if t then ns.Encounters.record(c,t,event,a,b,arg3,arg4,success,classFile) end
+        if t then
+            local before=t.receipts and #t.receipts or 0
+            ns.Encounters.record(c,t,event,a,b,arg3,arg4,success,classFile)
+            if ns.RaidNight and ns.RaidNight.active(c) and
+                (event~="ENCOUNTER_LOOT_RECEIVED" or before~=#(t.receipts or {}) or t.receiptsLimited) then
+                ns.Trap("Raid journal",ns.RaidNight.observe,c,{event=true})
+                if not ns.RaidNight.paused() then ns.Trap("Raid journal display",ns.RaidNight.refresh) end
+            end
+        end
     elseif t and (event=="BOSS_KILL" or event=="ENCOUNTER_END") then
         if issecretvalue and (issecretvalue(b) or issecretvalue(success)) then return end
         if type(b)=="string" and (event=="BOSS_KILL" or success==1) and not t.bosses[b] then

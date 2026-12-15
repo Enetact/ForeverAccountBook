@@ -70,6 +70,9 @@ function ns.NewDoll(parent,ui)
         local y=wide and ((i-1)%7)*46 or 254
         local w=wide and 236 or 96
         local b=button(f,x,y,w,wide and 43 or 65,"",function(self,mouse)
+            if ns.RaidNight and f.char==ns.Journey.player() and G.read(IsAltKeyDown) and self.r.worn then
+                return ns.RaidNight.itemStory(f.char,ns.RaidNight.active(f.char),self.r.worn.id)
+            end
             P.slot=self.slot
             if IsShiftKeyDown and IsShiftKeyDown() then return ns.Insights.find(f.char,self.slot) end
             if mouse=="RightButton" and self.r.target then P.pin(f.char,self.r.target) end
@@ -92,6 +95,9 @@ function ns.NewDoll(parent,ui)
             if r.target then body=body.."  •  "..r.state.."\n"..G.source(r.target).."\n"..G.delta(r.worn,r.target) end
             if pick then body=body.."\nSuggested  •  "..pick.name.."  ("..G.formatGain(pick.gain)..")" end
             body=body.."\nShift-click for all sources in this slot."
+            if ns.RaidNight and f.char==ns.Journey.player() and r.worn then
+                body=body.."\nAlt-click for personal raid memories of this item."
+            end
             ui.tip(self,G.labels[self.slot],body,v and (v.link or "item:"..v.id))
         end)
         b:SetScript("OnLeave",ui.hideTip)

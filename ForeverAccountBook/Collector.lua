@@ -454,6 +454,7 @@ local function capture(flags)
     c.updated = now
     if ns.Journey then trap("Progress",ns.Journey.observe,c,now,flags,recent) end
     if ns.Cashflow then trap("Gold ledger",ns.Cashflow.capture,c,now,flags,recent) end
+    if ns.RaidNight and ns.RaidNight.active(c) then trap("Raid observations",ns.RaidNight.observe,c,flags) end
     if ns.Activity then trap("Leveling",ns.Activity.capture,c,now) end
     if ns.Play then trap("Session baseline",ns.Play.capture,c,now,flags) end
     if ns.Guide and c.guideWatch and (all or flags.quests or flags.completed or flags.player) then trap("Quest directions",ns.Guide.update,c) end

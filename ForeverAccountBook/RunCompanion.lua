@@ -286,6 +286,10 @@ local function options(c,s)
     end
     add("Run companion HUD","Live visits only. Hides in combat. Drag the title to move.","Display",
         s.enabled and "On" or "Off",function() R.toggle(c) end,134269)
+    if ns.RaidNight then
+        add("Raid Night","Open your logged-in character's wishlist, journal and errands.","Raid","Open",
+            function() ns.RaidNight.go(J.player()) end,133741)
+    end
     add("Reset HUD position","Return the companion to its starting position.","Display","Reset",function()
         c.companionX=nil;c.companionY=nil
         if R.refresh then R.refresh() end
@@ -376,6 +380,10 @@ function R.install(u)
         f.drops=u.button(f,155,95,145,34,"",show(3))
         f.questText=u.label(f.objectives,3,2,139,30,12,sky,nil,"CENTER")
         f.itemText=u.label(f.drops,3,2,139,30,12,gold,nil,"CENTER")
+        if ns.RaidNight then
+            f.raid=u.button(f,6,133,294,30,"",function() ns.RaidNight.go(J.player()) end)
+            f.raid:Hide()
+        end
         return f
     end
     local function repaint()
@@ -395,6 +403,15 @@ function R.install(u)
             hud.owner=c;hud.px=c.companionX;hud.py=c.companionY
         end
         hud.title:SetText(s.title)
+        if hud.raid then
+            local show=kind=="raid"
+            hud:SetHeight(show and 164 or 136)
+            hud.raid:SetShown(show)
+            if show then
+                hud.raid.cap:SetText(ns.RaidNight.hud(c) or "Open Raid Night")
+                u.paint(hud.raid.cap,mint)
+            end
+        end
         hud.clock:SetText(S.format(s.elapsed))
         hud.count:SetText(s.unknown and (s.observed.." observed") or (s.kills.." / "..s.total.." bosses"))
         hud.focus:SetText(s.unknown and "Awaiting a unique wing match" or

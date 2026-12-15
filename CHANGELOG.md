@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 3.3.0
+
+### Raid Night
+
+Open **Run companion → Options → Raid Night** or type `/fabook raidnight`. Choose a raid on Tonight. The original `/fabook raid` shortcut still opens raid preparation.
+
+- **Catch up** after a break with an anonymous subgroup display, private duties, observed encounters and a separate label for reported clears. Keep meeting notes and Alt-click an available raid map to add a personal landmark.
+- **Loot and Wishlist** let you rank drops, mark soft reserves, compare two builds and count personal wins. Review saved outfits, enhancement options and other wishes before deciding. You handle every roll.
+- **Supplies and Costs** compare starting stock with the latest scan, suggest packing quantities from previous nights and separate estimated restocking from wallet changes. Compare equipment and saved alt lockouts.
+- **Leaving** keeps track of loans, town errands, quest links and reminders for next time. Open Calendar to plan a future night.
+- **Postcard and Museum** preserve private memories and item stories. Alt-click worn gear on your character’s paper doll to open its history. Recap summarizes seven days across characters.
+- **Bingo and Friends** add optional themed cards, handoff notes and private thank-you reminders. Give friends the same bingo code for the same squares. Marks stay local.
+
+Raid Night is opt-in and hides in combat. The new features were tested in simulated Lua 5.1 clients, including 10-, 20- and 40-player rosters. Live raid behavior and in-game rendering remain unverified. Missing client information can limit subgroup, lockout and map details.
+
 ## 3.2.0
 
 ### Meet Coach
