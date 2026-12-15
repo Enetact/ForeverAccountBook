@@ -18,6 +18,10 @@ World of Warcraft and its game content belong to Blizzard Entertainment, Inc. Fo
 
 The 42 scouting circuits in `GatherData.lua` use original, approximate waypoints. Region and training references include [WoW Professions](https://www.wow-professions.com/forever/mining-leveling-guide), [Almost Gaming’s Devilsaur guide](https://www.almostgaming.com/forever/devilsaur-leather-skinning-guide/) and [Forever Fishing](https://foreverfishing.co/fish/stonescale-eel/?at=azshara).
 
+## Build 71427 corrections
+
+The [Blizzard hotfix notes](https://worldofwarcraft.blizzard.com/en-us/news/24315281) identify the raid reward changes, Silithus quest availability and unique-equipped restriction. Selected numeric item facts were checked against [wow.gg’s December comparison](https://wow.gg/guides/wow-forever-item-buffs-december-2026) and the [MaxDPS build comparison and linked item tooltips](https://maxdps.com/forever/patch-notes/1-60-1-71427). The catalog uses its own item and stat format. See the project’s equipment guide for the conversion rules and limitations.
+
 ## Loot and gear references
 
 [Forever Quest Log](https://foreverquestlog.com/dungeons/), [TimeSaver](https://timesaver.gg/tools/wow-forever/dungeon-loot), [Forever Compass](https://wowforevercompass.com/dungeon-loot/) and Method inform the dungeon and raid references. [Forever Quest Log's credits and database terms](https://foreverquestlog.com/data-sources/) name NorgannonDB by Maro and its Collector contributors, Questie contributors, Shagu, Exehn (ForeverDungeonJournal), CMaNGOS, tyler3497 (forever-quests), advocaite (TrinityCore Forever), wago.tools and Blizzard. Forever Quest Log publishes its database files under GPL-3.0.

@@ -28,6 +28,14 @@ for item_id in ids:
     assert 0 <= item.requiredLevel <= item.level and item.ilvl >= 1, item_id
 
 lua.execute(r"""
+assert(ns.ClientBuild():find("Target interface 16001"))
+GetBuildInfo=function() return "1.60.1","71427","Dec 14 2026",16001 end
+assert(ns.ClientBuild()=="WoW 1.60.1.71427   •   Interface 16001")
+GetBuildInfo=function() return "1.60.2",72000,"",16002 end
+assert(ns.ClientBuild():find("16002   •   Targets 16001"))
+GetBuildInfo=function() error("Game metadata unavailable") end
+assert(ns.ClientBuild():find("Target interface 16001"))
+GetBuildInfo=nil
 local get,find=ns.CatalogByID,ns.CatalogItems
 local function has(t,id)
     for _,v in ipairs(t) do if v.id==id then return v end end
@@ -41,6 +49,19 @@ assert(get(274749).source=="Reputation" and get(274749).extra:find("Honored"))
 assert(get(272406).cost==75 and not get(272406).price)
 assert(get(851).price==2023 and not get(851).cost)
 assert(not get(226775).side)
+-- Forever 71427. Test changed base stats, removed bonuses, unique and class gates.
+local plate=get(278296)
+assert(plate.ilvl==70 and plate.stats.armor==792 and plate.stats.int==32)
+assert(plate.stats.sd==17 and plate.stats.heal==51 and not plate.stats.sp)
+assert(get(278317).stats.heal==37 and get(278317).stats.sd==12)
+assert(get(17067).stats.sp==21 and get(280206).stats.dps==67.1)
+assert(get(278657).stats.haste==10 and not get(278657).stats.mp5)
+assert(get(278297).stats.expertise==11 and not get(278297).stats.hitPct)
+assert(get(278450).stats.sd==12 and get(278450).stats.heal==35)
+assert(get(278475).stats.spi==-5 and get(278312).stats.int==23)
+assert(get(22268).unique and get(273902).stats.agi==22 and get(273933).stats.hitPct==0.9)
+assert(get(280918).class=="PRIEST" and get(280924).class=="PRIEST")
+assert(not has(find({class="ROGUE",level=60},60,1,"Quest"),280924))
 assert(get(9824).random and get(278206).source=="Raid" and get(273043).source=="Dungeon")
 local priest={class="PRIEST",level=60,faction="Horde"}
 assert(not has(find(priest,51,5,"Craft"),14136))

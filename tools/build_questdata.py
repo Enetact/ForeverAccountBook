@@ -31,6 +31,10 @@ def clean(s):
 
 quests = catalog("eq.html")
 quests = {k:q for k,q in quests.items() if q["reqlevel"]<=60 and q["level"]<=60 and q["name"] and not q["name"].startswith("NYI ")}
+# Forever hotfix on December 14, 2026. Only the repeatable Cenarion Circle
+# quest is unavailable. Filter before building reciprocal chain links.
+# https://worldofwarcraft.blizzard.com/en-us/news/24315281
+quests.pop(8319, None)
 zones = {k:v["name"] for k,v in catalog("qzones.json").items() if v["kind"] in ("city","zone")}
 zoneid = {name:k for k,name in zones.items()}
 area = {q["zone_id"]:zoneid[q["zone"]] for q in quests.values() if q["zone"] in zoneid}
@@ -192,6 +196,10 @@ for i,lst in parents.items():
 for i,lst in children.items():
     for j in lst:
         if i not in parents[j]:parents[j].append(i)
+
+# Secret Communication may retain a stale 1-of-2 hint after the exclusion.
+if 8318 in quests and not parents[8318] and not children[8318]:
+    quests[8318]["step"] = quests[8318]["steps"] = None
 
 stats=Counter()
 lines=[]

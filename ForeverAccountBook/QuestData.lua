@@ -3488,8 +3488,7 @@ local raw=[==[
 8315|The Calling|60|58|Silithus|||F|raid|||8314|8316,8376,8377,8378,8379,8380,8381,8382|Geologist Larksbane|15183|1451,49.7,37.3,C|npcs|Geologist Larksbane|15183|1451,49.7,37.3,C|npcs|||1100|29850|Cenarion Circle +200|||Crystal Unlocking Mechanism~item~20465~1~~1|||4|5|
 8316|Armaments of War|60|58|Silithus||WARRIOR|F|raid|||8315||Geologist Larksbane|15183|1451,49.7,37.3,C|npcs|Geologist Larksbane|15183|1451,49.7,37.3,C|npcs|20699,20710||725||Cenarion Circle +100||||||5|5|
 8317|Kitchen Assistance|57|54|Silithus|||F|normal|||8313||Calandrath|15174|1451,51.9,39.2,C|npcs|Calandrath|15174|1451,51.9,39.2,C|npcs|||3000|17000|Cenarion Circle +50|||Smoked Desert Dumplings~item~20452~10~~1||Cooking|3|3|
-8318|Secret Communication|60|57|Silithus|||F|normal||||8319|Bor Wildmane|15306|1451,48.6,37.8,C|npcs|Bor Wildmane|15306|1451,48.6,37.8,C|npcs|||725|28800|Cenarion Circle +100|||Encrypted Twilight Text~item~20404~10~~1|||1|2|
-8319|Encrypted Twilight Texts|60|57|Silithus|||R|normal|||8318||Bor Wildmane|15306|1451,48.6,37.8,C|npcs|Bor Wildmane|15306|1451,48.6,37.8,C|npcs|||||Cenarion Circle +100||||||2|2|
+8318|Secret Communication|60|57|Silithus|||F|normal|||||Bor Wildmane|15306|1451,48.6,37.8,C|npcs|Bor Wildmane|15306|1451,48.6,37.8,C|npcs|||725|28800|Cenarion Circle +100|||Encrypted Twilight Text~item~20404~10~~1|||||
 8320|Twilight Geolords|60|60|Silithus|||F|normal||||8321|Huum Wildmane|15270|1451,48.6,37.9,C|npcs|Huum Wildmane|15270|1451,48.6,37.9,C|npcs|||725|24300|Cenarion Circle +100|||Twilight Geolord~monster~11881~10~~1|||1|2|
 8321|Vyral the Vile|60|60|Silithus|||F|normal|||8320||Huum Wildmane|15270|1451,48.6,37.9,C|npcs|Huum Wildmane|15270|1451,48.6,37.9,C|npcs||20650,20649|725|9000|Cenarion Circle +150|||Vyral's Signet Ring~item~20466~1~~1|||2|2|
 8322|Rotten Eggs|60|30|Unassigned|Horde||EF|pvp||||8409|Darkcaller Yanka|15197||npcs|||||||180||Horde +25|||Rotten Eggs~item~20605~1~~1||Seasonal|1|2|

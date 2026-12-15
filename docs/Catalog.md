@@ -2,6 +2,16 @@
 
 Forever AccountBook includes a WoW Forever 1.60.1.71346 snapshot dated December 13, 2026. It works entirely inside the add-on. The equipment catalog supplements the [dungeon and raid atlas](Atlas.md) and the [specialization plans](BiS.md). The upgrade view combines these references with what the character has seen.
 
+## December 15 corrections for build 71427
+
+[Blizzard’s hotfixes](https://worldofwarcraft.blizzard.com/en-us/news/24315281) changed most first-phase raid rewards. This update revises **212 existing IDs** across 203 raid, five crafted, three quest and one dungeon item. It changes 145 item levels and 35 weapon DPS values. All acquisition rows and planning levels are retained. Draconic Infused Emblem is unique-equipped and the two Conviction quest headpieces are restricted to priests.
+
+The [wow.gg changes](https://wow.gg/guides/wow-forever-item-buffs-december-2026) and [MaxDPS build report](https://maxdps.com/forever/patch-notes/1-60-1-71427) share 211 IDs in the catalog. The only reported change to Gharalis’ Nightmare affects undead targets and does not enter the general stat score. Wildstalker’s Spaulders and the Emblem were checked separately. Use exact item IDs to distinguish crafted ranks. The [Frozen Shoulderpads](https://maxdps.com/forever/items/frozen-shoulderpads) and [Gorget of Remorse](https://maxdps.com/forever/items/gorget-of-remorse) tooltip values resolve different reported intellect and spirit values.
+
+For these level 60 rows, the catalog stores hit and crit percentages using 10 and 14 rating points per percent respectively. Expertise and haste stay in rating points. Healing totals include the shared spell component only once. School-specific effects remain separate. Encounter-only effects, target-type bonuses and temporary procs do not contribute to general scores. DPS is rounded to one decimal.
+
+Spell bonuses on seven caster weapons could not be reconciled across the change reports and tooltips. These are item IDs 228166, 278209, 278221, 278229, 278551, 278664 and 278668. Caster and healer comparisons use cached game stats where available and withhold the score when the bonus is unknown. Inspect the tooltip and reopen the list. The comparison does not request uncached items in bulk.
+
 ## Coverage
 
 The catalog contains **9,931 distinct equipment IDs** and **10,226 item and source associations**. At least one record exists at each suggested character level from 1 through 60. A single item can have multiple quest routes. Numbers describe this reference snapshot and do not predict how many upgrades a given character will see.

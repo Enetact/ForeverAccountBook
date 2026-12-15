@@ -2,6 +2,10 @@
 
 Reviewed December 13, 2026 against version 3.0.0 for WoW Forever build 1.60.1.71346. The [MIT license](../LICENSE) covers original code. The [credits](../THIRD_PARTY_NOTICES.md) identify third-party material. The 3.1.0 decision is recorded below. A citation alone cannot establish whether a database was copied or independently checked.
 
+## 3.1.1 package review on December 15, 2026
+
+The update corrects individual game facts in the shipped catalog and removes an unavailable quest and its reputation link. The [equipment guide](Catalog.md) describes the stat conversions and the [credits](../THIRD_PARTY_NOTICES.md) identify the references. No external guides, images, executable dependencies or database files were added to the archive. Earlier decisions are recorded below.
+
 ## 3.1.0 package review on December 14, 2026
 
 On December 14, 2026 the maintainer confirmed that the existing data files are cleared for redistribution in 3.1.0. The historical source questions below remain for future provenance work. This confirmation applies to this release and does not change upstream licenses.
@@ -19,6 +23,6 @@ The uncompressed bytes of LootData, QuestData, MapData, BisData, Catalog, Enchan
 
 ## What the package preserves
 
-[Quest data](QuestData.md) identifies pinned inputs. The 6,864 packed quests include 7,089 EG Link position fields, 2,292 pfQuest fallbacks, 1,999 Polestar objective positions and 22 EverlookDB turn-ins. These counts refer to positions, so a quest can contribute several. `QuestData.lua` embeds the [pfQuest MIT notice](https://github.com/shagu/pfQuest/blob/104f35678ca39ab1fb78b655f815cc7016f5e0c8/LICENSE). It and `Renown.lua` credit [EG Link](https://github.com/JIVESCORP/eg-link-output-wowf/blob/43c4fad7a951768df74451aa78a1afc411db26d8/README.md) and describe adaptations under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[Quest data](QuestData.md) identifies pinned inputs. In 3.0.0 the 6,864 packed quests include 7,089 EG Link position fields, 2,292 pfQuest fallbacks, 1,999 Polestar objective positions and 22 EverlookDB turn-ins. These counts refer to positions, so a quest can contribute several. `QuestData.lua` embeds the [pfQuest MIT notice](https://github.com/shagu/pfQuest/blob/104f35678ca39ab1fb78b655f815cc7016f5e0c8/LICENSE). It and `Renown.lua` credit [EG Link](https://github.com/JIVESCORP/eg-link-output-wowf/blob/43c4fad7a951768df74451aa78a1afc411db26d8/README.md) and describe adaptations under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Keep 3.0.0 unchanged. For later releases, inspect the ZIP for both root notices inside `ForeverAccountBook/` and the embedded credits. Record each input revision or digest, transformation, distribution basis and any replacement in the release review. Apply the [CurseForge moderation policy](https://support.curseforge.com/support/solutions/articles/9000197279-moderation-policies) and [Blizzard addon policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534). Offline tests can check package contents. They cannot determine redistribution rights.

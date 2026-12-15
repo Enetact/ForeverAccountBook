@@ -22,7 +22,10 @@ from xml.etree import ElementTree as ET
 bindings=ET.parse(src/"Bindings.xml").getroot()
 assert bindings.tag=="Bindings" and len(bindings)==3
 for b,target in zip(bindings,["JUMP","BOARD","BOOK"]):
-    assert b.tag=="Binding" and b.attrib=={"name":"FABOOK_"+target,"header":"FOREVERACCOUNTBOOK"}
+    attrs={"name":"FABOOK_"+target}
+    if target=="JUMP":
+        attrs["header"]="FOREVERACCOUNTBOOK"
+    assert b.tag=="Binding" and b.attrib==attrs
     assert b.text.strip()=='ForeverAccountBookBinding("'+target+'")'
 assert set(files)=={f.name for f in src.iterdir()}, "Only game files belong in the add-on folder"
 data={}

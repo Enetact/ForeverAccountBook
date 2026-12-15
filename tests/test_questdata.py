@@ -26,7 +26,7 @@ local function point(p)
     assert(not maps[p.map] or maps[p.map]==p.zone)
     maps[p.map]=p.zone
 end
-assert(#list==6864 and not index[99999999])
+assert(#list==6863 and not index[99999999])
 assert(not index[7].class and not index[7].race and rawget(index[7],"objectives")==nil)
 local starts,ends,classicS,classicF,items,tasks,pins,chains,edges,observed,repeats=0,0,0,0,0,0,0,0,0,0,0
 for i,id in ipairs(list) do
@@ -64,9 +64,19 @@ for i,id in ipairs(list) do
     end
 end
 for i=1,60 do assert(levels[i]) end
-assert(starts==4468 and ends==4731 and classicS==1093 and classicF==1199)
+assert(starts==4467 and ends==4730 and classicS==1092 and classicF==1198)
 assert(tasks==5539 and pins==2203 and items==2596)
-assert(chains==4216 and edges==3466 and observed==5543 and repeats==605)
+assert(chains==4214 and edges==3465 and observed==5543 and repeats==604)
+-- Preserve all valid Twilight Text objectives and the unrelated recipe-mail repeatable.
+assert(not index[8319] and not contains(list,8319))
+local secret=index[8318]
+assert(secret.name=="Secret Communication" and not secret.repeatable)
+assert(#secret.children==0 and not secret.next and not secret.step and not secret.steps)
+assert(index[8323].next==8324 and index[8324].prev==8323 and index[8324].repeatable)
+for _,id in ipairs({8318,8323,8324}) do
+    local task=index[id].objectives[1]
+    assert(task.kind=="item" and task.id==20404 and task.count==10)
+end
 assert(index[7].start.map==1429 and index[7].starter=="Marshal McBride")
 assert(index[7].objectives[1].id==6 and index[7].objectives[1].count==10 and index[7].objectives[1].map==1429)
 assert(index[92460].name=="Coming of Age" and index[92460].start.map==2521)
@@ -82,5 +92,5 @@ assert(index[792].classes.PRIEST and not index[792].class and not index[792].cla
 assert(index[79090].cadence=="daily" and index[8193].cadence=="weekly" and index[171].event)
 assert(index[1036].repReq:find("Booty Bay",1,true))
 """)
-print("Quest reference OK, 6,864 quests, 3,466 chain edges and 11,402 position records.")
+print("Quest reference OK, 6,863 quests, 3,465 chain edges and 11,400 position records.")
 
