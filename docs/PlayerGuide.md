@@ -2,7 +2,9 @@
 
 A self-contained WoW Forever add-on for equipment planning, dungeon loot, quest and reputation progress, crafting, shopping lists and account history. Version 3.4.0 targets the Forever 1.60.1 client. Open **Account** for your journal, **Planner** for equipment, **Guide** for quest routes, gold and groups, and **More** for the slot finder, runs and reminders.
 
-[Back to the project](../README.md) · [Gallery](Gallery.md) · [Commands](#commands) · [Gear](#find-upgrades) · [Quest routes](#pick-a-quest-and-get-directions) · [Account records](#what-the-journal-records)
+[Back to the project](../README.md) · [Illustrated how-to guide](Gallery.md) · [Commands](#commands) · [Gear](#find-upgrades) · [Quest routes](#pick-a-quest-and-get-directions) · [Account records](#what-the-journal-records)
+
+**First visit?** [Start with the Journal](Gallery.md#account-overview), [compare two items](Gallery.md#compare-gear) or [run your first group game](Gallery.md#host-a-game). Each walkthrough pairs a screenshot with the commands and clicks to try.
 
 ## Hero gallery and groups in 3.4
 
