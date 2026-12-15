@@ -180,7 +180,7 @@ local function attach(r,v)
 end
 local function changeLine(p,id)
     local d=delta(p,id)
-    return "Bags "..(count(p.first,id) or "?").." → "..(count(p.last,id) or "?").."   •   Net "..(d and string.format("%+d",d) or "?")
+    return "Bags "..(count(p.first,id) or "?").." to "..(count(p.last,id) or "?").."   •   Net "..(d and string.format("%+d",d) or "?")
 end
 
 -- Manual Shopping quantities are *targets*, not quantities still to buy. Share available
@@ -293,7 +293,7 @@ local function costs(c,n)
     end
     local net=not c.cashPaused and p.net or nil
     put(row("Wallet change",c.cashPaused and "Gold tracking paused." or
-        J.money(p.first.wallet).." → "..J.money(p.last.wallet),"Net",J.money(net),page(104,1),133785))
+        J.money(p.first.wallet).." to "..J.money(p.last.wallet),"Net",J.money(net),page(104,1),133785))
     local activity=p.activity or spending(c,p)
     if not c.cashPaused and activity.observed then
         local income,spent,total,vendor=activity.income,activity.spent,activity.count,activity.vendor
@@ -304,7 +304,7 @@ local function costs(c,n)
     local a,b=p.first.durability,p.last.durability
     local function pct(x) return x and math.floor(100*x).."%" or "?" end
     local quote=activity.repair
-    put(row("Repair check","Lowest durability "..pct(a).." → "..pct(b),"Quote",J.money(quote),page(23,1),132485,
+    put(row("Repair check","Lowest durability "..pct(a).." to "..pct(b),"Quote",J.money(quote),page(23,1),132485,
         "Last merchant repair quote in this time window. Check a repair vendor for current prices."))
     local subtotal,unknown,loss,list=0,0,0,{}
     for _,v in ipairs(ordered(p)) do
@@ -375,7 +375,7 @@ local function outfits(c,n,p)
         local actual=last[slot]
         if (target or not set) and target~=actual then
             changed=changed+1
-            local r=row(G.labels[slot],label(target).." → "..label(actual),set and "Set differs" or "Changed",
+            local r=row(G.labels[slot],label(target).." to "..label(actual),set and "Set differs" or "Changed",
                 (p.frozen or n.closed) and "Inspect" or "Remind",function()
                     if p.frozen or n.closed then return ns.Navigate(14,1) end
                     local key=slot==15 and not set and start[15] and "gear:15" or "outfit:"..slot

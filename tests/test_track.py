@@ -132,6 +132,8 @@ c.visits={visit(now-400,30,100),visit(now-1600,50,80)}
 cmd("splits");clean()
 local splits=f.trackPages[102]
 assert(splits:visible() and splits.cards[1].record.delta==-20 and splits.cards[2].record.delta==20)
+assert(splits.cards[1].lane.layer=="BORDER" and splits.cards[1].ahead.layer=="ARTWORK")
+assert(splits.cards[2].behind.layer=="ARTWORK" and splits.cards[2].center.layer=="ARTWORK")
 click(splits.cards[2],"RightButton");assert(c.splitGoal.seconds==100)
 click(f.tools[4]);assert(c.splitHUD);click(f.tools[4]);assert(not c.splitHUD)
 for i=1,5 do click(f.trackNav[i]);clean() end

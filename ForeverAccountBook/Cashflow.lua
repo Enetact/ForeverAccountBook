@@ -247,7 +247,7 @@ local function changes(c,a)
     if active then rows[1]=row("Show all contexts","Selected   •   "..labels[active],"Filter","Clear",function() selected[c]=nil;return true end,134063) end
     for _,x in ipairs(a.rows) do
         if not active or x.kind==active then
-            local r=balance(row(stamp(x.at),"Wallet   "..J.money(x.balance-x.delta).."   →   "..J.money(x.balance),
+            local r=balance(row(stamp(x.at),"Wallet   "..J.money(x.balance-x.delta).."   to   "..J.money(x.balance),
                 labels[x.kind],signed(x.delta),details(c,x.kind),icons[x.kind]),x.delta)
             r.extra="Observed change between two fresh balances. Multiple events may have been combined.\nClick to filter by context."
             rows[#rows+1]=r

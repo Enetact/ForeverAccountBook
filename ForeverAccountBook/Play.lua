@@ -158,7 +158,7 @@ local function session(c,m)
             local x,y=a[i],b[i]
             if (x and x.id)~=(y and y.id) or (x and y and x.link and y.link and x.link~=y.link) then
                 local v=y or x
-                local r=row(G.labels[i] or ("Slot "..i),G.title(x).."   →   "..G.title(y),"Equipment",not y and "Removed" or not x and "Added" or "Changed",go(14),v.icon or G.icon(v.id))
+                local r=row(G.labels[i] or ("Slot "..i),G.title(x).."   to   "..G.title(y),"Equipment",not y and "Removed" or not x and "Added" or "Changed",go(14),v.icon or G.icon(v.id))
                 r.link=v.link;list[#list+1]=r
             end
         end
@@ -173,7 +173,7 @@ local function session(c,m)
                 local n=delta(a,b)
                 if n and n~=0 then
                     local fn=key=="reps" and function() ns.Renown.open(c,v.id or v.name) end or go(dest)
-                    list[#list+1]=row(v.name,b.."   →   "..a,key=="skills" and "Skill" or "Standing",signed(n),fn,key=="skills" and 134708 or 132486)
+                    list[#list+1]=row(v.name,b.."   to   "..a,key=="skills" and "Skill" or "Standing",signed(n),fn,key=="skills" and 134708 or 132486)
                 end
             end
         end

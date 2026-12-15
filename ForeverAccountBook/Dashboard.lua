@@ -25,8 +25,9 @@ local function at(o,p,x,y,w,h)
     o:SetSize(w,h)
     return o
 end
-local function box(p,x,y,w,h,c)
-    local t=at(p:CreateTexture(nil,"BACKGROUND"),p,x,y,w,h)
+-- Explicit layers keep signed bars above the track when WoW batches textures.
+local function box(p,x,y,w,h,c,layer)
+    local t=at(p:CreateTexture(nil,layer or "BACKGROUND"),p,x,y,w,h)
     color(t,c)
     return t
 end

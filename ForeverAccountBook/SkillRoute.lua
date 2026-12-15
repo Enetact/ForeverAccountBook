@@ -285,7 +285,7 @@ local function row(name,note,kind,value,action,icon)
 end
 local function go(m) return function() ns.Navigate(93,m) end end
 local function span(p)
-    return (p.rank or "?").." → "..(p.goal or "?")
+    return (p.rank or "?").." to "..(p.goal or "?")
 end
 local function header(p)
     local hint=p.stop or ("Model through "..p.through)
@@ -352,7 +352,7 @@ local function stepRows(p)
     for _,g in ipairs(p.groups) do
         local v=g.v
         local band=colors[g.order]
-        local r=row(v.r.name,g.casts.." casts   •   "..band.."   •   "..g.state,g.first.." → "..g.last,money(g.cash),
+        local r=row(v.r.name,g.casts.." casts   •   "..band.."   •   "..g.state,g.first.." to "..g.last,money(g.cash),
             function(mouse) T.open(p.c,mouse=="RightButton" and p.name or v.r.key) end,v.r.icon)
         local lines={"Reference color  •  "..band.." until rank "..v.bands[g.order],
             "Assumes "..p.n.." attempts per rank. Recheck actual skill after each gain."}

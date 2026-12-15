@@ -252,7 +252,7 @@ local function outfit(c,a)
     for _,r in ipairs(a.rows) do
         local slot=r.slot
         r.kind=r.status
-        r.note=(not c.gear and "Unknown" or title(r.worn)).."  →  "..title(r.proposed)
+        r.note=(not c.gear and "Unknown" or title(r.worn)).."  to  "..title(r.proposed)
         r.value=r.changed and r.gain and signed(r.gain).." pts" or r.status
         local v=r.proposed or r.worn
         if v then r.id=v.id;r.icon=v.icon;r.quality=v.quality;r.link=v.link or "item:"..v.id end
@@ -279,7 +279,7 @@ local function stats(c,a)
         "Estimate",compareText(a),visit(28,2),
         "Click for weights. Uses current talents and weights, including when comparing future equipment."..
         "\nAn unchanged slot cancels in the difference even when its stats are unknown. Procs, set bonuses and stat caps are outside this estimate.")
-    out[2]=row(full and "Outfit scores" or "Partial scores",string.format("Worn %.2f  →  Draft %.2f",a.was,a.score),
+    out[2]=row(full and "Outfit scores" or "Partial scores",string.format("Worn %.2f  to  Draft %.2f",a.was,a.score),
         "Incomplete",a.incomplete,visit(92,1),"Each side includes only its scorable items. Incomplete totals cannot establish a net gain.")
     if not a.gain and a.changed>a.unresolved then
         out[#out+1]=row("Comparable changes",(a.changed-a.unresolved).." of "..a.changed.." changes have both scores.",
@@ -295,7 +295,7 @@ local function stats(c,a)
         local x,y=a.old[k] or 0,a.new[k] or 0
         if x~=0 or y~=0 then
             local weight=a.weights[k] or 0
-            local r=row(ns.StatLabel(k),string.format("%.2f  →  %.2f  •  Base weight %.2f",x,y,weight),
+            local r=row(ns.StatLabel(k),string.format("%.2f  to  %.2f  •  Base weight %.2f",x,y,weight),
                 full and "Item stats" or "Partial",signed(y-x),visit(28,2),
                 "Recognized item stats only. Weapon DPS depends on role and slot. Off-hand DPS uses half its applicable weight.")
             r.left=x;r.right=y;r.delta=y-x;r.keywords=k
@@ -307,7 +307,7 @@ local function stats(c,a)
         return x.name<y.name
     end)
     for _,r in ipairs(totals) do table.insert(out,r) end
-    return out,"Worn → draft. Recognized gear stats only. Check procs, enchants and set bonuses separately."
+    return out,"Worn to draft. Recognized gear stats only. Check procs, enchants and set bonuses separately."
 end
 local function controls(c,a)
     local rows={

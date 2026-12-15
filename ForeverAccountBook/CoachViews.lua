@@ -49,9 +49,9 @@ local function make(u,f,narrow)
         b.meter=u.bar(b,64,46,span,3)
         b.left=u.bar(b,64,43,span,3)
         b.right=u.bar(b,64,48,span,3)
-        b.track=u.box(b,64,46,span,3,"284252")
-        b.mid=u.box(b,63+span/2,43,2,8,dim)
-        b.delta=u.box(b,64,46,1,3,mint)
+        b.track=u.box(b,64,46,span,3,"284252","BORDER")
+        b.mid=u.box(b,63+span/2,43,2,8,dim,"ARTWORK")
+        b.delta=u.box(b,64,46,1,3,mint,"ARTWORK")
         b.delta:ClearAllPoints()
         b.checks={}
         for k=1,10 do b.checks[k]=u.box(b,64+(k-1)*21,46,18,3,mint) end

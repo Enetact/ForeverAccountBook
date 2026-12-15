@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- See gains and losses on the charts in Upgrade details, Run splits and Farm profits. Before and after values now use the word “to” so the game font can display them.
+- Quest rewards with an estimated gain show **Potential** until the quest is in your log. Finder and comparison views flag unknown quest levels and let you review the source.
+- Quest details use singular wording for one reward and explain how to return from a World Map preview.
+
 ## 3.4.0
 
 ### Hero gallery, Party Night and Raid Social

@@ -163,6 +163,16 @@ assert(s.ahead and s.verdict=="Future" and s.item.level==57 and s.warning)
 reconcile(c,s)
 R.future(c);assert(not R.summary(c).ahead and not find(R.rows(c,1),15854))
 assert(#R.rows(c,4)>=8 and not alt.pathQuest)
+-- A catalog stat gain cannot establish that an unverified quest is available.
+local priest={class="PRIEST",faction="Horde",level=31,talents={tree=1,points={22,0,0}},
+    bookProfile="Shadow|Phase 1",gear={item(7,5,"CHEST",4,1,{int=1})},active={}}
+R.open(priest,{id=19129,slot=5,source="Quest",questID=7702})
+local robe=R.summary(priest)
+assert(robe.profile=="Discipline" and robe.item.id==19129 and robe.gain>0)
+assert(robe.verdict=="Potential" and robe.warning:find("Quest level unknown"))
+priest.active={{id=7702}}
+local logged=R.summary(priest)
+assert(logged.verdict=="Upgrade" and logged.gain==robe.gain and not logged.warning)
 -- Exercise every saved role and phase with identical linear inputs. Include
 -- zero-weight and negative contributions. No trace on ordinary rows.
 local profiles=0

@@ -131,21 +131,25 @@ local function fits(c,r,filter)
     if filter=="Tracked" then return J.tracked(c,r.id) or (c.bookFav and c.bookFav[r.id]) end
     return filter=="Everything" or r.verdict~="Downgrade"
 end
-local function sourceNote(c,r,fallback)
+function I.acquisition(c,r,fallback)
     local note=r.note or r.where or fallback or ""
+    local verdict=r.verdict
     if r.source=="Quest" and r.questID and ns.GearCompare then
-        local gate,name=ns.GearCompare.questAccess(c,r)
-        if gate then return gate.."   •   "..(note~="" and note or name or "Quest") end
+        local gate,name,inLog=ns.GearCompare.questAccess(c,r)
+        if gate then
+            -- Access can change while the scored candidate is cached.
+            if verdict=="Upgrade" and not inLog then verdict="Potential" end
+            note=gate.."   •   "..(note~="" and note or name or "Quest")
+        end
     end
-    return note
+    return note,verdict
 end
 local function display(c,r)
     local v=item(r.id,r.name,r.link,r.icon,r.quality)
     v.kind=(r.source or "Item").."    •    "..(G.labels[r.slot] or r.kind or "")
-    v.note=sourceNote(c,r)
-    v.value=r.verdict or r.value or "Review"
+    v.note,v.verdict=I.acquisition(c,r)
+    v.value=v.verdict or r.value or "Review"
     if r.gain and r.verdict~="Compare" then v.value=v.value.."  "..G.formatGain(r.gain) end
-    v.verdict=r.verdict
     v.extra=(r.extra or "").."\nClick to compare. Right-click for actions."
     v.keywords=(r.keywords or "").." "..(r.source or "").." "..(G.labels[r.slot] or "")
     v.slot=r.slot;v.raw=r
@@ -554,7 +558,7 @@ local function comparison(c,mode)
     local rows={}
     if mode==2 then
         local seen={}
-        if r.questID then rows[1]=row("Quest guide","Steps, requirements and locations for this item.","Quest #"..r.questID,"Open",function() ns.Guide.open(c,r.questID) end) end
+        if r.questID then rows[1]=row("Quest guide","Review requirements, steps and any known locations.","Quest #"..r.questID,"Open",function() ns.Guide.open(c,r.questID) end) end
         for _,v in ipairs(I.candidates(c,r.slot)) do
             if v.id==r.id then
                 local key=(v.source or "")..(v.note or "")
@@ -572,7 +576,8 @@ local function comparison(c,mode)
     end
     local replacing,state,equipped=I.replacement(c,r)
     local x=item(r.id,r.name,r.link,r.icon,r.quality)
-    x.note=sourceNote(c,r,r.note or G.location(c,r.id));x.extra=r.extra;x.kind=r.source or "Selected";x.value=r.verdict or "Inspect"
+    x.note,x.verdict=I.acquisition(c,r,r.note or G.location(c,r.id))
+    x.extra=r.extra;x.kind=r.source or "Selected";x.value=x.verdict or "Inspect"
     x.action=function(mouse)
         if mouse=="RightButton" and ns.Loadouts and G.labels[r.slot] then
             ns.Loadouts.add(c,r,r.slot)
@@ -584,13 +589,13 @@ local function comparison(c,mode)
     rows[2]=w
     local gain=row("Estimated score change",r.score and string.format("Worn %s     Candidate %.2f",r.oldScore and string.format("%.2f",r.oldScore) or "unknown",r.score) or "Compare manually using both tooltips.",
         r.percent and G.formatGain(r.percent).."% score" or "Partial data",r.gain and G.formatGain(r.gain) or "Review",go(28))
-    gain.verdict=r.verdict;rows[3]=gain
+    gain.verdict=x.verdict;rows[3]=gain
     local dif=r.delta or G.delta(equipped,r)
     rows[4]=row("Why this score?",dif,"Item stats","Breakdown",function() ns.GearReasons.open(c,r) end);rows[4].extra=r.extra
     rows[5]=row("Track this item","Shows in My goals and in relevant dungeon views.","Wishlist",J.tracked(c,r.id) and "Untrack" or "Track",function() I.track(c,r) end)
     rows[6]=row("Favorite","Keep in your shortlist independently of goals.","Favorites",c.bookFav and c.bookFav[r.id] and "Remove" or "Save",function() I.saved(c,r) end)
     rows[7]=row("Where to get it",r.note or "Check the available sources and price snapshots.","Sources","Open",go(35,2))
-    if r.questID then rows[7]=row("Open quest guide",r.note or "Review the chain and known positions.","Quest #"..r.questID,"Directions",function() ns.Guide.open(c,r.questID) end) end
+    if r.questID then rows[7]=row("Open quest guide",x.note,"Quest #"..r.questID,"Review",function() ns.Guide.open(c,r.questID) end) end
     rows[8]=row("Enchants",r.slot and G.labels[r.slot] or "Check level and item eligibility.","Enhancements","Open",go(35,3))
     return rows,r.slot and "Right-click the candidate row to try it in Loadout lab. Scores are estimates." or "Check restrictions, procs and both hands."
 end

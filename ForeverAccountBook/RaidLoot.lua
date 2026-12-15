@@ -406,7 +406,7 @@ local function compare(c,n,l)
     for _,s in ipairs(sets) do
         local min=l.keep and l.keep[s.key]
         local warning=min and s.after<min
-        local note=s.equipped.." → "..s.after.." matching slots. Click to cycle a personal minimum."
+        local note=s.equipped.." to "..s.after.." matching slots. Click to cycle a personal minimum."
         local r=add(s.key,note,warning and "Below minimum" or "Personal tag",min and ("Keep "..min) or "Set minimum",function()
             l.keep=l.keep or {}
             for key in pairs(l.keep) do if not c.bookSets[key] then l.keep[key]=nil end end

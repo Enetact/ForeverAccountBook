@@ -132,7 +132,7 @@ local function breakdown(c,s,r,t)
     local e=r.explanation
     local a,b=e.old,e.fresh
     local high=0
-    s.origin=a.source.." → "..b.source
+    s.origin=a.source.." to "..b.source
     s.warning=reason(r)
     s.available=r.gain~=nil
     s.sum=0
@@ -144,7 +144,7 @@ local function breakdown(c,s,r,t)
             local points=s.available and new-old or nil
             local custom=c.bookWeights and c.bookWeights[k]
             local rate=type(custom)=="number" and custom>=0 and custom<=100 and "Custom" or "Profile"
-            local m=fmt(a.points and x).." → "..fmt(b.points and y)
+            local m=fmt(a.points and x).." to "..fmt(b.points and y)
             local text=m.."   •   weight "..fmt(w)
             local note="Weight   "..fmt(w).."   •   "..rate
             if k=="dps" and a.hands then
@@ -158,7 +158,7 @@ local function breakdown(c,s,r,t)
             local z=row(ns.StatLabels[k] or k,text,rate,points and signed(points).." pts" or "Review",go(28,2))
             z.key=k;z.old=x;z.new=y;z.delta=y-x;z.weight=w
             z.points=points;z.before=a.points and old;z.after=b.points and new
-            z.extra=z.name.."   •   "..text.."\n"..note.."\nWeighted   "..fmt(z.before).." → "..fmt(z.after)..
+            z.extra=z.name.."   •   "..text.."\n"..note.."\nWeighted   "..fmt(z.before).." to "..fmt(z.after)..
                 "\n"..(s.warning or s.origin).."\nClick to inspect scoring weights."
             if points then s.sum=s.sum+points;high=math.max(high,math.abs(points)) end
             s.rows[#s.rows+1]=z
@@ -188,8 +188,10 @@ local function model(c)
     s.name=chosen and chosen.name or v.ref and v.ref.name or "Choose a candidate"
     if chosen then
         s.item=chosen;s.gain=chosen.gain;s.old=chosen.oldScore;s.new=chosen.score;s.replaces=chosen.replaces
-        s.verdict=chosen.explanation.projected and "Future" or chosen.verdict
+        local access,verdict=I.acquisition(c,chosen)
+        s.verdict=chosen.explanation.projected and "Future" or verdict
         breakdown(c,s,chosen,a.t)
+        if s.verdict=="Potential" and not s.warning then s.warning=access end
     elseif v.ref then s.warning="This item is no longer in this comparison. Choose a current candidate."
     else s.warning=a.empty or "Select a candidate." end
     return s,a
@@ -290,7 +292,7 @@ local function options(c,s,a)
     }
     if r then
         list[#list+1]=row("Replacing",s.replaces,G.labels[r.slot],"Candidates",go(113,1))
-        list[#list+1]=row("Weighted points",fmt(s.old).." → "..fmt(s.new).."   •   "..s.origin,s.verdict,
+        list[#list+1]=row("Weighted points",fmt(s.old).." to "..fmt(s.new).."   •   "..s.origin,s.verdict,
             signed(s.gain),go(113,2))
         if s.warning then list[#list+1]=row("Review this comparison",s.warning,"Limits","Inspect",go(113,3)) end
         if r.slot==16 or r.slot==17 then
@@ -308,7 +310,7 @@ function R.rows(c,m,context,state)
     local s,a=context,state
     if not s or not a then s,a=model(c) end
     if m==2 then
-        return s.rows,s.warning or s.replaces.."   •   "..fmt(s.old).." → "..fmt(s.new).." weighted points",
+        return s.rows,s.warning or s.replaces.."   •   "..fmt(s.old).." to "..fmt(s.new).." weighted points",
             s.warning or "No recorded stats for this comparison."
     elseif m==3 then return sources(c,s)
     elseif m==4 then return options(c,s,a) end

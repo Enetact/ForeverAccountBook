@@ -162,7 +162,7 @@ local function combine(c,a,g,brief)
             if j<=i then return end
             local y=stacks[j];local moved=math.min(x.count,g.limit-y.count)
             x.count=x.count-moved;y.count=y.count+moved
-            steps[#steps+1]=location(x.v).."  →  "..location(y.v).."   ×"..moved
+            steps[#steps+1]=location(x.v).."  to  "..location(y.v).."   ×"..moved
         end
     end
     local extra="Bag / slot   •   Example only, check each stack.\n"..table.concat(steps,"\n",1,math.min(10,#steps))

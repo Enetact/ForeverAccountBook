@@ -192,7 +192,11 @@ function W.row(c,id)
     local note=p and (p.label.."  •  "..N.format(p)) or d and (N.zone(d.map).."  •  Zone only") or why
     local r=Q.row("Show next step on World Map",note,"World Map",p and "Preview" or d and "Zone" or "Unavailable",
         function() W.showQuest(c,id) end,134269)
-    r.extra=note.."\nA temporary gold ! keeps your compass and Blizzard waypoint intact."
+    r.extra=note
+    if d then
+        r.extra=note..(p and "\nThe gold ! marks your next step. Your compass and Blizzard waypoint stay unchanged." or "")..
+            "\nClose the map and type /fabook to return."
+    end
     return r
 end
 local function here(c)

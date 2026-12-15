@@ -455,7 +455,7 @@ local function routes(q,mode)
             list[#list+1]=b
         end
         for _,x in ipairs(d.transfers) do
-            list[#list+1]=item(q,x.id,ownerName(x.from).." → "..ownerName(x.to),"Verify transfer",tostring(x.n))
+            list[#list+1]=item(q,x.id,ownerName(x.from).." to "..ownerName(x.to),"Verify transfer",tostring(x.n))
         end
         return list,"Assumes listed inputs acquired. Planned output can feed another recipe."
     end

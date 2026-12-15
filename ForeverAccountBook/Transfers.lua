@@ -396,12 +396,12 @@ local function pickRows(q,id)
             local done=checked(step,q.now)
             local place=(s.area=="bank" and "Bank " or "Bag ")..(s.stack.bag or "?").." / "..(s.stack.slot or "?")
             local direction=own and "Own bank" or b==q.me and "Incoming" or "Outgoing"
-            local r=item(q,step.id,a.name.." → "..b.name.."   •   "..place,
+            local r=item(q,step.id,a.name.." to "..b.name.."   •   "..place,
                 step.verify and "Check binding" or direction,(done and "Checked " or "×")..step.n,function(mouse)
                     if mouse=="RightButton" then browse(a,step.id) else toggle(step) end
                 end)
             r.done=done;r.keywords=step.id.." "..a.name.." "..b.name.." "..direction.." "..place
-            r.extra=direction.."   •   "..a.name.." → "..b.name.."\n"..place.."   •   "..age(a,s.area)..
+            r.extra=direction.."   •   "..a.name.." to "..b.name.."\n"..place.."   •   "..age(a,s.area)..
                 "\nPick "..step.n.." from the recorded stack of "..s.stack.count.."."..
                 (step.verify and "\nBinding unknown. Verify this exact stack before moving it." or "")..
                 "\nClick toggles a local checkmark only. No inventory changes.\nRight-click to inspect the source."

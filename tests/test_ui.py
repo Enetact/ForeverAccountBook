@@ -200,17 +200,29 @@ do
     I.candidates=function() return {pick} end
     assert(I.rows(priest,26,2)[1].value=="Upgrade  +0.04")
     assert(select(2,I.rows(priest,26,1)):find("^1 result "))
-    local reward={slot=5,id=19129,name="Everglowing Robe",source="Quest",questID=7702,note="Searing Gorge",verdict="Upgrade"}
+    local reward={slot=5,id=19129,name="Everglowing Robe",source="Quest",questID=7702,note="Searing Gorge",verdict="Upgrade",gain=2.5}
     I.candidates=function() return {reward} end
     I.detail=reward
-    assert(I.rows(priest,26,1)[1].note:find("^Check access.*Searing Gorge"))
-    assert(I.rows(priest,35,1)[1].note:find("^Check access"))
+    assert(I.rows(priest,26,1)[1].note:find("^Check access.*Quest level unknown.*Searing Gorge"))
+    local oldFinder=priest.finder
+    priest.finder={filter="Gains only"}
+    assert(I.rows(priest,26,2)[1].value=="Potential  +2.5")
+    priest.finder=oldFinder
+    local questRows=I.rows(priest,35,1)
+    assert(questRows[1].note:find("^Check access") and questRows[1].value=="Potential")
+    assert(questRows[3].value=="+2.5" and questRows[7].value=="Review")
+    f:toolbar(priest,35);assert(f.tools[3].sub.txt=="Potential")
+    assert(reward.verdict=="Upgrade" and reward.gain==2.5)
     priest.active={{id=7702}}
     assert(I.rows(priest,26,1)[1].note:find("^In log"))
+    assert(I.rows(priest,26,2)[1].value=="Upgrade  +2.5")
+    assert(I.rows(priest,35,1)[1].value=="Upgrade")
+    f:toolbar(priest,35);assert(f.tools[3].sub.txt=="Upgrade")
     priest.active=nil
     local torch={slot=17,id=1172,name="Grayson's Torch",source="Quest",questID=104,note="Westfall  •  Check both hands",verdict="Compare"}
     I.candidates=function() return {torch} end
-    assert(I.rows(priest,26,1)[1].note:find("^Min 15.*Westfall.*Check both hands"))
+    local torchRow=I.rows(priest,26,1)[1]
+    assert(torchRow.note:find("^Min 15.*Westfall.*Check both hands") and torchRow.value=="Compare")
     I.candidates=function() return {pick} end
     I.detail=pick;f:toolbar(priest,35)
     local comparison=I.rows(priest,35,1)

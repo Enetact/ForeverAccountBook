@@ -144,7 +144,7 @@ local function catch(c,n)
     local subtitle=seats and (seats.party and "Party size including you" or "Observed subgroup") or n.manual and "Entered by you" or "Last observation. Enter a number below if needed."
     local count=0
     if n.away then for k in pairs(n.kills) do if not n.away.seen[k] then count=count+1 end end end
-    a[1]=row(seats and seats.party and ("Party  •  "..seats[1].." / 5") or last and g and last~=g and ("Group "..last.." → "..g) or g and "Group "..g or "Group unknown",
+    a[1]=row(seats and seats.party and ("Party  •  "..seats[1].." / 5") or last and g and last~=g and ("Group "..last.." to "..g) or g and "Group "..g or "Group unknown",
         subtitle,"Group",seats and "Live" or "Manual",function() R.edit("group") end)
     a[2]=row(n.away and "Back from break" or "Step away",
         n.away and (count.." new recorded kills since "..timeText(n.away.at)) or "Bookmark your current group and recorded kills.",

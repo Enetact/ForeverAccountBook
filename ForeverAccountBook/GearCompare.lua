@@ -53,9 +53,9 @@ function B.questAccess(c,r)
         if not ctx.live[r.questID] and not ctx.done[r.questID] then
             if (q.min or 0)>0 and (c.level or 0)>=q.min then gate="Min "..q.min.."   •   "..gate
             elseif (q.min or 0)<=0 and (q.level or 0)<=0 and
-                (gate=="Verify quest" or gate=="Check giver" or gate=="Check log") then gate="Check access" end
+                (gate=="Verify quest" or gate=="Check giver" or gate=="Check log") then gate="Check access   •   Quest level unknown" end
         end
-        return gate,q.name
+        return gate,q.name,ctx.live[r.questID]~=nil
     end
 end
 function B.source(c,r)

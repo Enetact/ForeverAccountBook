@@ -79,7 +79,7 @@ local function changes(c,v)
         end
         local delta=first and last~=first and last.last.money-first.last.money or nil
         if delta then net=net+delta;observed=observed+1 end
-        local r=row(a.name,delta and (first.date.."  →  "..last.date.."   •   "..(a.realm or "Saved")) or "Need two dated observations in this window",
+        local r=row(a.name,delta and (first.date.."  to  "..last.date.."   •   "..(a.realm or "Saved")) or "Need two dated observations in this window",
             period.." days",delta and J.money(delta) or "Unknown",function() ns.VisitCharacter(entry.key,12) end,134332)
         r.verdict=delta and delta~=0 and (delta>0 and "Upgrade" or "Downgrade") or nil
         rows[#rows+1]=r

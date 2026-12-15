@@ -90,6 +90,8 @@ local why=f.trackPages[113]
 assert(ns.Planner.mode==2 and why:visible() and why.cards[1].record.points>0)
 assert(why.cards[1].positive:visible() and not why.cards[1].negative:visible())
 local pos,neg=why.cards[1].positive,why.cards[2].negative
+assert(pos.layer=="ARTWORK" and neg.layer=="ARTWORK")
+assert(why.cards[1].note:GetText():find(" to ",1,true) and f.footer:GetText():find(" to ",1,true))
 assert(neg:visible() and why.cards[2].record.points<0 and not why.cards[2].positive:visible())
 assert(pos.x==523 and pos.w>0 and neg.x<521 and math.abs(neg.x+neg.w-521)<.001)
 click(f.filters[1]);click(f.rows[1],"RightButton");menu("Why this score?")
