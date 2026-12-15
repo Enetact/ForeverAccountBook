@@ -6,7 +6,7 @@
 
 A free **World of Warcraft Forever** addon for planning your next upgrade, finding supplies across characters and preparing for a dungeon. Everything runs inside the game.
 
-[Player guide](docs/PlayerGuide.md) · [3.2 Coach guide](docs/Coach.md) · [Preview gallery](docs/Gallery.md) · [Command list](docs/PlayerGuide.md#commands) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+[Illustrated how-to guide](docs/Gallery.md) · [Player reference](docs/PlayerGuide.md) · [Coach](docs/Coach.md) · [Command list](docs/PlayerGuide.md#commands) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
 ## Get started
 
@@ -17,6 +17,10 @@ Look for **Forever AccountBook** on [CurseForge](https://www.curseforge.com/wow/
 3. Visit your personal bank and let its scan finish. Repeat for each alt you want to track. In **Inventory**, enable **All alts** and search for an item.
 
 WoW stores the last observed records locally in `ForeverAccountBookDB`. An unvisited bank is unknown. When updating, leave the `WTF` folder intact.
+
+## What do you want to do first?
+
+[Find an item on an alt](docs/Gallery.md#find-an-item) · [Check upgrades](docs/Gallery.md#spot-upgrades) · [Follow a quest chain](docs/Gallery.md#trace-a-quest-chain) · [Level a gathering skill](docs/Gallery.md#level-a-gathering-skill) · [Host Bingo](docs/Gallery.md#play-bingo-together)
 
 ## Hero gallery in 3.4
 
@@ -44,9 +48,9 @@ Open `/fabook quests` outdoors on **Current**. **Ctrl-click** an active quest to
 
 Type `/fabook why`, choose a slot and select a candidate. **Breakdown** shows which item it would replace and how the active profile values each stat. Check the tooltip for effects a weighted score can miss.
 
-[![Synthetic gear comparison showing gains in spell power and intellect against losses in spirit and stamina](art/previews/upgrade-details.png)](docs/Gallery.md#compare-gear)
+[![Chest upgrade for a Shadow Priest with gains from spell power and hit and four offsetting losses](art/previews/upgrade-details.png)](docs/Gallery.md#compare-gear)
 
-*Offline preview with fictional items and character data, placeholder icons and substitute fonts. [Explore all 14 previews](docs/Gallery.md).*
+*Offline example with fictional character data, placeholder icons and substitute fonts. [Follow the 25 illustrated walkthroughs](docs/Gallery.md).*
 
 ## Plan your next session
 
