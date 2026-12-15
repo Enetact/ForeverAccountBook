@@ -201,7 +201,7 @@ local function decorate(c,a,s)
         G.labels[s.slot] or "Choice "..s.index,s.hint,function(mouse)
             if mouse=="RightButton" and s.slot then ns.Loadouts.add(c,x,s.slot) else view(c,s.index) end
         end,x.icon)
-    r.quality=x.quality;r.id=x.id;r.link=x.link or x.id and "item:"..x.id
+    r.quality=x.quality;r.id=x.id;r.link=x.link or x.id and "item:"..x.id;r.slot=s.slot
     r.vendor=(high and "Top vendor   " or "Vendor   ")..sale(s.value)
     r.ownership=owned(c,x.id);r.bestSale=high
     r.verdict=s.status=="Upgrade" and "Upgrade" or nil
@@ -357,7 +357,8 @@ function R.install(ui)
             ui.visible(b,s~=nil)
             if s then
                 b.index=i;b.record=decorate(c,a,s)
-                b.art:SetTexture(s.x.icon or 134400)
+                if ns.PaintIcon then ns.PaintIcon(b.art,s.x.icon or 134400,s.x.id,s.slot)
+                else b.art:SetTexture(s.x.icon or 134400) end
                 b.title:SetText(i..". "..s.name)
                 b.score:SetText(s.future and s.status or s.hint)
                 ui.paint(b.score,s.status=="Upgrade" and mint or s.future and gold or dim)

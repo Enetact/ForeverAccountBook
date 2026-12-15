@@ -149,7 +149,9 @@ draw=function(f,index)
         f.edit:SetText(f.saved or "");f.edit:ClearFocus()
     end
     f.current=v
-    f.icon:SetTexture(style and style.icon or v.result=="Kill" and 132272 or 133739)
+    -- Keep a host's emblem identical to the one on the shared game card.
+    if style then ns.PaintIcon(f.icon,style.icon,nil,nil,false)
+    else ns.PaintIcon(f.icon,v.result=="Kill" and 132272 or 133739) end
     f.title:SetText(e.name)
     f.subtitle:SetText(context(v))
     point(f.header,e.name,context(v).."\n"..compare(v)..(e.difficulty and "  •  Difficulty "..e.difficulty or "")..
@@ -191,7 +193,7 @@ local function make(parent)
     end
     f.header=u.button(body,0,0,526,43,"",function() end)
     tip(f.header)
-    f.icon=u.icon(f.header,6,5,33,133739)
+    f.icon=u.icon(f.header,6,5,33)
     f.title=u.label(f.header,47,0,316,24,16,ink)
     f.subtitle=u.label(f.header,47,22,316,20,11,dim)
     f.badge=u.label(f.header,365,0,153,24,14,mint,nil,"RIGHT")

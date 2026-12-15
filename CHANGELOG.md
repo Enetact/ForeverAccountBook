@@ -2,8 +2,16 @@
 
 ## Unreleased
 
+## 3.4.1
+
+### Pixel icons and clearer gear comparisons
+
+- Pixel icons are on by default across AccountBook. Try **/fabook bagatlas**, **/fabook browse** or **/fabook shop**. Use **/fabook gallery** to switch between **Pixel icons** and **WoW icons** for all your characters. Items can share category artwork. Hover to see the original item tooltip.
+- Hero gallery and Quick jump open above the dashboard. The gallery and login card keep dark backgrounds, and generic quest items get distinct marker styles to help tell stacks apart.
+- Removed duplicate shortcuts on My goals, Group finder, Map layers and Quest session. The matching tabs remain in place.
 - See gains and losses on the charts in Upgrade details, Run splits and Farm profits. Before and after values now use the word “to” so the game font can display them.
 - Quest rewards with an estimated gain show **Potential** until the quest is in your log. Finder and comparison views flag unknown quest levels and let you review the source.
+- In the Bag browser, **Review** filters the grid and **Tools** opens the Bag review overview. Choose **Bags** to return.
 - Quest details use singular wording for one reward and explain how to return from a World Map preview.
 
 ## 3.4.0

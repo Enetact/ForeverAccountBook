@@ -22,7 +22,7 @@ function ns.PlayViews(f,u)
         b:RegisterForClicks("LeftButtonUp","RightButtonUp")
         b.accent=box(b,0,0,4,123,jade)
         b.rim=box(b,15,13,47,47,"274658")
-        b.image=icon(b,17,15,43,133741)
+        b.image=icon(b,17,15,43)
         b.image:SetTexCoord(.08,.92,.08,.92)
         b.top=label(b,76,10,196,20,11,jade)
         b.n=label(b,276,10,96,20,12,gold,nil,"RIGHT")
@@ -79,7 +79,7 @@ function ns.PlayViews(f,u)
                 local tint=r.tint or jade
                 color(b.bg,i==1 and "153947" or panel)
                 color(b.accent,tint);color(b.rim,tint);paint(b.top,tint);paint(b.action,tint)
-                b.image:SetTexture(r.icon or 133741)
+                ns.PaintIcon(b.image,r.icon or 133741)
                 b.top:SetText(r.kind:upper());b.n:SetText(r.value or "")
                 b.heading:SetText(r.name);b.note:SetText(r.note);b.action:SetText(r.caption.."  ›")
                 local draw=wide and b.wideProgress or b.progress
@@ -115,7 +115,7 @@ function ns.PlayViews(f,u)
         end)
         b:RegisterForClicks("LeftButtonUp","RightButtonUp")
         b.rim=box(b,2,2,51,51,panel)
-        b.image=icon(b,4,4,47,134400)
+        b.image=icon(b,4,4,47)
         b.image:SetTexCoord(.07,.93,.07,.93)
         local shade=at(b:CreateTexture(nil,"ARTWORK",nil,2),b,4,33,47,18)
         shade:SetColorTexture(.01,.035,.06,.9)
@@ -185,14 +185,14 @@ function ns.PlayViews(f,u)
             if r then
                 color(b.bg,r==selected and ink or navy)
                 color(b.rim,u.quality[r.quality] or "274658")
-                b.image:SetTexture(r.icon);b.qty:SetText(r.total);b.badge:SetText(r.keep and "+" or "")
+                ns.PaintIcon(b.image,r.icon,r.id,r.slot or nil);b.qty:SetText(r.total);b.badge:SetText(r.keep and "+" or "")
             end
         end
         if not selected then return end
         local a=selected
         local tint=u.quality[a.quality] or jade
         color(self.rail,tint);color(self.rim,tint)
-        self.image:SetTexture(a.icon);self.title:SetText(a.name);paint(self.title,tint)
+        ns.PaintIcon(self.image,a.icon,a.id,a.slot or nil);self.title:SetText(a.name);paint(self.title,tint)
         self.status:SetText(a.kind.."   •   #"..a.id)
         self.code:SetText(a.variants and "Variants grouped by item ID" or a.stacks..(a.stacks==1 and " stack in view" or " stacks in view"))
         local q=G.inventory(c).quantities[a.id]

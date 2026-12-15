@@ -143,7 +143,7 @@ function Q.install(u,toggleBook)
             b.record=r
             u.visible(b,r)
             if r then
-                b.icon:SetTexture(r.icon);b.title:SetText(r.title);b.note:SetText(r.note)
+                ns.PaintIcon(b.icon,r.icon);b.title:SetText(r.title);b.note:SetText(r.note)
                 b.group:SetText(r.pin and "Pinned "..r.pin or r.group)
                 u.paint(b.group,r.pin and gold or mint);u.color(b.bg,index==f.pick and "21594f" or "132c3d")
                 u.visible(b.line,index==f.pick)

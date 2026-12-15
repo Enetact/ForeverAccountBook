@@ -217,7 +217,7 @@ function A.install(u)
                     b.title:ClearAllPoints();u.at(b.title,b,x,1,125-x,18)
                     b.value:ClearAllPoints();u.at(b.value,b,x,17,125-x,20)
                 end
-                u.visible(b.art,not c.fieldText);b.art:SetTexture(r.icon)
+                u.visible(b.art,not c.fieldText);ns.PaintIcon(b.art,r.icon)
                 b.title:SetText(r.name);u.paint(b.title,r.tint);b.value:SetText(r.value)
                 b.meter(not c.fieldPlain and r.progress or nil,r.tint)
             end

@@ -239,11 +239,11 @@ local function drawBranches(p,u,c,rows,offset,query,s)
     u.visible(b,r);u.visible(p.guide,r);u.visible(p.rewards,r)
     u.visible(p.preview,r and c==J.player() and M.outdoors() and r.loc)
     if r then
-        b.art:SetTexture(r.icon)
+        local v=r.upgrade
+        ns.PaintIcon(b.art,r.icon,v and v.id,v and v.slot)
         b.title:SetText(r.name);b.meta:SetText(r.note);b.state:SetText(r.value)
         u.color(b.rail,r.accent);u.paint(b.state,r.accent)
         b.hint:SetText(r.hint);b.detail:SetText(r.detail)
-        local v=r.upgrade
         b.reward:SetText(v and (G.formatGain(v.gain).." pts  •  "..v.name) or "Check all quest rewards")
     end
     local count=math.min(6,#rows-offset)

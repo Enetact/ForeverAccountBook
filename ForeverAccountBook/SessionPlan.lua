@@ -308,7 +308,7 @@ function S.toolbar(c,t,m,tile,action,menu,entry)
             if s.canUndo then choices[#choices+1]=entry("Undo",function() S.undo(c) end,134400) end
             menu(v.title,choices)
         end)
-    elseif s.canUndo then action("Undo",function() S.undo(c) end) else action("Options",go(3)) end
+    elseif s.canUndo then action("Undo",function() S.undo(c) end) end
     return {owner=c,tab=t,data=s}
 end
 local function row(name,note,kind,value,fn,icon)

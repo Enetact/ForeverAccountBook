@@ -51,7 +51,9 @@ end
 local function wire(b,title,subtitle,tag,ico,color,fn,tip,ratio)
     b:Show();b.fn=fn;b.tip=tip or (subtitle.."    "..(tag or ""));b.head=title
     b.title:SetText(title);b.note:SetText(subtitle);b.value:SetText(tag or "")
-    b.icon:SetTexture(ico or 134400)
+    -- A shared theme owns its native emblem. Other rows use dashboard icons.
+    if type(ico)=="table" then ns.PaintIcon(b.icon,ico.icon,nil,nil,false)
+    else ns.PaintIcon(b.icon,ico or 134400) end
     if color==f.tint then b.title:SetTextColor(f.style.r,f.style.g,f.style.b)
     else u.paint(b.title,color or ink) end
     u.color(b.bg,fn and (f.palette and f.palette.panel or panel) or "102535")
@@ -59,7 +61,7 @@ local function wire(b,title,subtitle,tag,ico,color,fn,tip,ratio)
 end
 local function makeRow(p,x,y,w,small)
     local b=button(p,x,y,w,51)
-    b.icon=u.icon(b,8,10,30,134400)
+    b.icon=u.icon(b,8,10,30)
     b.title=u.label(b,46,3,w-(small and 111 or 184),22,small and 13 or 14,ink)
     b.note=u.label(b,46,24,w-53,22,12,muted)
     b.value=u.label(b,w-(small and 67 or 139),3,small and 60 or 132,22,12,gold,nil,"RIGHT")
@@ -98,7 +100,7 @@ local function create()
         a.landscape=u.at(a:CreateTexture(nil,"BORDER"),a,728,74,240,60)
         a.shade=u.at(a:CreateTexture(nil,"BORDER",nil,1),a,728,74,240,60)
     end
-    a.mark=u.icon(a,206,83,43,134400)
+    a.mark=u.icon(a,206,83,43)
     a.subtitle=u.label(a,261,78,445,26,15,gold)
     a.hint=u.label(a,261,104,455,24,12,ink)
     a.score=u.label(a,733,80,227,23,15,jade,nil,"RIGHT")
@@ -128,7 +130,7 @@ local function create()
     local art=a.art
     u.box(art,0,0,526,335,"112536")
     art.border=u.box(art,5,5,516,325,gold);art.base=u.box(art,7,7,512,321,"0c1c2e")
-    art.icon=u.icon(art,238,18,50,132485)
+    art.icon=u.icon(art,238,18,50)
     art.title=u.label(art,13,72,500,31,20,gold,nil,"CENTER")
     art.stamp=u.label(art,17,103,492,27,13,muted,nil,"CENTER")
     art.trophy=u.label(art,17,140,492,97,15,ink,nil,"CENTER");art.trophy:SetWordWrap(true)
@@ -282,7 +284,7 @@ local function games(r,p,o)
     end
     for i,v in ipairs(S.modes(kind)) do
         local name=S.label(kind,i)
-        side(name,o.mode==i and "Selected" or "Choose rule",tostring(i),f.theme.icon,o.mode==i and f.tint or ink,function() o.mode=i end,
+        side(name,o.mode==i and "Selected" or "Choose rule",tostring(i),f.theme,o.mode==i and f.tint or ink,function() o.mode=i end,
             type(v)=="table" and v.hint or name)
     end
     act(1,"Start round",startGame,"Only the host starts a round. Confirm the lineup on Lobby.",accent)
@@ -388,7 +390,7 @@ local function themes(r,p,o)
     f.head=o.themeName or C.themes[o.theme].name;f.note=C.themes[o.theme].hint
     f.tag="Theme for your next game";f.sideTag="Custom squares"
     for i,t in ipairs(C.themes) do
-        row(t.name,t.hint,t.title,t.icon,rgb(t),function() o.theme=i;o.themeName=nil;o.color=nil end,
+        row(t.name,t.hint,t.title,t,rgb(t),function() o.theme=i;o.themeName=nil;o.color=nil end,
             "Choose "..t.name.." • "..t[1].." / "..t[2])
     end
     for i,v in ipairs(o.custom) do side(v,"Click to remove",tostring(i),134939,ink,function() table.remove(o.custom,i) end) end
@@ -526,7 +528,7 @@ local function yearbook(r,p)
     f.note="Cards stay local. Share totals and quotes only with your group’s permission."
     for i=#(p.cards or {}),1,-1 do
         local a=p.cards[i]
-        side(a.zone,date("%d %b",a.at).."  •  "..a.games.." games","View",C.themes[a.theme].icon,ink,function() f.details=a;f.awardPage=1 end)
+        side(a.zone,date("%d %b",a.at).."  •  "..a.games.." games","View",C.themes[a.theme],ink,function() f.details=a;f.awardPage=1 end)
     end
     f.sideTag="Saved cards"
     if v then

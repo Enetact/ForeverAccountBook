@@ -214,6 +214,7 @@ local function answers(f,t,me,style)
     f.progress:SetShown(t.answered>0)
     local icon=q.iconId and ns.Gear and ns.Gear.icon(q.iconId) or 134400
     p.border:SetColorTexture(style.r,style.g,style.b)
+    -- Every player must see the same item clue or host emblem in a quiz.
     p.icon:SetTexture(q.iconId and icon or style.icon)
     local key=not t.done and q.silhouette
     p.icon:SetShown(not key)

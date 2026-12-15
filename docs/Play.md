@@ -1,4 +1,4 @@
-# Play in Forever AccountBook 3.4.0
+# Play in Forever AccountBook 3.4.1
 
 Type `/fabook play` or click **Play** in the sidebar. Use **Priorities**, **Gear**, **Adventure** and **Account** to change the six cards. Click a card for the current recommendation. Right-click to save its page to this character's agenda. For example, a click on an upgrade trip takes you to today's selected trip. The saved shortcut opens the trip list so it stays useful after your gear changes.
 
@@ -18,6 +18,7 @@ Each list holds up to 40 distinct items. In **Edit list**, left-click to add one
 - **Bag browser** groups by item ID. Select a stack to compare the character's bag, bank and worn counts. Hover for individual locations and the first recorded item tooltip. Different enchants, random properties or other variants can share an ID.
 - Filter by **Wearable**, **Materials** or **Review**. Sort by name, quantity, quality or original order. Numeric searches select an exact item ID. Use **Find on alts** for owner details.
 - **Review** identifies poor-quality items and multiple stacks, including stacks in separate locations. It skips known favorites, tracked items, gear plan items, saved sets, packing requirements and recorded recipe reagents. Check quest and profession needs independently. The add-on never decides whether an item is safe to sell.
+- Choose **Tools** beside **Review** to open the Bag review overview. Check free space, possible stack merges and protected items. Choose **Bags** to return to the browser.
 - Right-click a stack in **Account → Inventory** to inspect it. An item on another character switches to that character first. Right-click worn equipment for its item actions.
 - [Supply plan and Craft routes](Supplies.md) use recorded recipes and quantities to trace direct needs and intermediate crafts. Personal stocks are separated by default. Pooling is an optional planning assumption. A suggested transfer can be impossible in the game.
 

@@ -127,7 +127,7 @@ function ns.NewDoll(parent,ui)
             local showGain=P.mode==1 and b.best
             ui.color(b.bg,slot==P.slot and "205061" or "122a39")
             ui.color(b.edge,showGain and jade or stateColor(r))
-            b.art:SetTexture(v and (v.icon or G.icon(v.id)) or "Interface\\Buttons\\UI-EmptySlot")
+            ns.PaintIcon(b.art,v and (v.icon or G.icon(v.id)) or "Interface\\Buttons\\UI-EmptySlot",v and v.id,v and slot)
             b.name:SetText(v and G.title(v) or (P.mode==2 and "No target" or (c.gear and "Empty" or "Unseen")))
             ui.paint(b.name,v and (ui.quality[v.quality] or ink) or ash)
             -- Ownership describes the plan target, never the item in the Worn view.

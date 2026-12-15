@@ -60,7 +60,7 @@ local function plans(f,u)
             local r=rows[offset+i];b.record=r;u.visible(b,r)
             if r then
                 u.color(b.rail,r.tint);u.paint(b.category,r.tint)
-                b.art:SetTexture(r.icon);b.time:SetText(r.value)
+                ns.PaintIcon(b.art,r.icon);b.time:SetText(r.value)
                 b.category:SetText(r.kind:upper());b.title:SetText(r.name);b.why:SetText(r.note)
                 if i==1 then
                     u.color(b.rim,r.tint);u.paint(b.index,r.tint)
@@ -120,7 +120,7 @@ local function pair(f,u)
         self.empty:SetText(#rows==0 and empty or "")
         for i,s in ipairs(self.sides) do
             local r=({a,b})[i];s.record=r
-            s.art:SetTexture(r and (r.icon or G.icon(r.id)) or 134400)
+            ns.PaintIcon(s.art,r and (r.icon or G.icon(r.id)) or 134400,r and r.id,r and r.slot)
             s.pick:SetText(T(i==1 and "Choose left" or "Choose right").."   +")
             s.score:SetText(r and r.score and string.format("%.2f pts",r.score) or "—")
             s.name:SetText(r and r.name or "Select a candidate")

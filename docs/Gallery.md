@@ -14,6 +14,8 @@
 
 These **3.4.0 screenshots** show the released interface running offline. Each example uses fictional records and substitute fonts and icons. WoW supplies live tooltips, models and map art when available. The examples show different sessions, levels and builds.
 
+In builds with the **Pixel icons** control, open `/fabook gallery` to switch the artwork on or off. Bag atlas and Shopping list use the example icons for the pictured items. Other items can share category artwork or show their WoW icon. The examples use sample inventory and prices.
+
 ## Account overview
 
 1. [Install the addon](../README.md#get-started) and enable it on the character screen. Enter the world and type `/fabook start` for the tour. Use `/fabook` to toggle the book afterward.

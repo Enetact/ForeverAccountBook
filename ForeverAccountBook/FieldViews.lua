@@ -32,7 +32,7 @@ local function rewards(p,u)
     end
     return function(b,r,i)
         local color=u.quality[r.quality] or ink
-        b.art:SetTexture(r.icon or r.id and G.icon(r.id) or 134400)
+        ns.PaintIcon(b.art,r.icon or r.id and G.icon(r.id) or 134400,r.id,r.slot)
         u.color(b.rim,color);u.color(b.line,r.verdict and mint or "274658")
         b.title:SetText(r.name);u.paint(b.title,color);b.slot:SetText(r.kind)
         u.paint(b.value,r.verdict and mint or dim);b.value:SetText(r.value)
@@ -60,7 +60,7 @@ local function calendar(p,u)
     return function(b,r,i)
         local color=colors[r.state] or dim
         u.color(b.dot,color);u.paint(b.time,color);u.paint(b.value,color)
-        b.art:SetTexture(r.icon or 134376)
+        ns.PaintIcon(b.art,r.icon or 134376)
         b.state:SetText(r.state.."   •   "..r.kind)
         b.time:SetText(date("%d %b  %H:%M",r.at))
         b.title:SetText(r.name);b.note:SetText(r.note)
@@ -93,7 +93,7 @@ local function bags(p,u)
         b.value=u.label(b,558,21,210,23,14,mint,nil,"RIGHT")
     end
     return function(b,r,i)
-        b.art:SetTexture(r.icon or 133633);b.title:SetText(r.name);b.note:SetText(r.note)
+        ns.PaintIcon(b.art,r.icon or 133633,r.id);b.title:SetText(r.name);b.note:SetText(r.note)
         b.kind:SetText(r.kind);b.value:SetText(r.value)
     end
 end
@@ -119,7 +119,7 @@ local function board(p,u)
         local col=v and (tints[v.source] or blue) or dim
         u.color(b.line,update and gold or r.watched and mint or "274658")
         u.color(b.bg,update and "4b3828" or r.watched and "153947" or i%2==0 and "132c3d" or "102433")
-        b.art:SetTexture(r.icon or 132637)
+        ns.PaintIcon(b.art,r.icon or 132637,v and v.id,r.slot)
         b.slot:SetText((update and "! " or r.watched and "* " or "")..r.name)
         b.source:SetText(r.either and "Either slot" or v and v.source or "");u.paint(b.source,col)
         b.score:SetText(r.value);u.paint(b.score,v and mint or dim)
