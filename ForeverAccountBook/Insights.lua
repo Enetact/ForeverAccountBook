@@ -36,7 +36,18 @@ end
 local function stamp(t) return t and date("%d %b %H:%M",t) or "Unscanned" end
 local function all() return ForeverAccountBookDB.characters end
 local function localRun(c) return J.sessions[c] and J.sessions[c].run end
-local function title(v) return v and G.title(v) or "Empty" end
+-- The candidate's bag or bank location says nothing about the worn item.
+function I.replacement(c,r)
+    local worn=G.inventory(c).worn
+    local old=worn[r.slot]
+    if old then return r.replaces or G.title(old),"Equipped",old end
+    if not G.labels[r.slot] then return "Check slot","Unknown" end
+    if not c.gear then return "Gear unknown","Unscanned" end
+    if r.slot==17 and worn[16] and r.requiresMainHand then
+        return r.replaces or G.title(worn[16]),"Check hands",worn[16]
+    end
+    return "Empty slot","Empty"
+end
 local function item(id,name,link,icon,quality)
     return {id=id,name=name or G.title({id=id}),link=link or "item:"..id,icon=icon,quality=quality}
 end
@@ -104,9 +115,6 @@ function I.candidates(c,slot,source)
     elseif a.count<8 then a[key]=list;a.count=a.count+1 end
     return list
 end
-local function amount(g)
-    return g and string.format("%+.1f",g) or "Review"
-end
 local function sort(items,order)
     table.sort(items,function(a,b)
         if order=="Lowest price" and a.price~=b.price then return (a.price or math.huge)<(b.price or math.huge) end
@@ -123,12 +131,20 @@ local function fits(c,r,filter)
     if filter=="Tracked" then return J.tracked(c,r.id) or (c.bookFav and c.bookFav[r.id]) end
     return filter=="Everything" or r.verdict~="Downgrade"
 end
+local function sourceNote(c,r,fallback)
+    local note=r.note or r.where or fallback or ""
+    if r.source=="Quest" and r.questID and ns.GearCompare then
+        local gate,name=ns.GearCompare.questAccess(c,r)
+        if gate then return gate.."   •   "..(note~="" and note or name or "Quest") end
+    end
+    return note
+end
 local function display(c,r)
     local v=item(r.id,r.name,r.link,r.icon,r.quality)
     v.kind=(r.source or "Item").."    •    "..(G.labels[r.slot] or r.kind or "")
-    v.note=r.note or r.where or ""
+    v.note=sourceNote(c,r)
     v.value=r.verdict or r.value or "Review"
-    if r.gain and r.verdict~="Compare" then v.value=v.value.."  "..amount(r.gain) end
+    if r.gain and r.verdict~="Compare" then v.value=v.value.."  "..G.formatGain(r.gain) end
     v.verdict=r.verdict
     v.extra=(r.extra or "").."\nClick to compare. Right-click for actions."
     v.keywords=(r.keywords or "").." "..(r.source or "").." "..(G.labels[r.slot] or "")
@@ -164,7 +180,7 @@ local function find(c,mode,forcedSlot)
     if source=="Auction" then empty="Search for equipment at the auction house first. See Sources for coverage."
     elseif source=="Owned" then empty="No matching owned items. Visit the bank to include storage."
     elseif mode==4 then empty="Track or favorite an item. See Favorites for items outside your filters." end
-    return out,#out.." results  •  Click to compare. Numbers are estimated score changes.",empty
+    return out,#out..(#out==1 and " result" or " results").."  •  Click to compare. Numbers are estimated score changes.",empty
 end
 function I.best(c)
     local result={}
@@ -554,20 +570,20 @@ local function comparison(c,mode)
         end
         return rows,"Observed or known sources only. Availability can change.","No additional source recorded for this item."
     end
-    local equipped=G.inventory(c).worn[r.slot]
+    local replacing,state,equipped=I.replacement(c,r)
     local x=item(r.id,r.name,r.link,r.icon,r.quality)
-    x.note=r.note or G.location(c,r.id);x.extra=r.extra;x.kind=r.source or "Selected";x.value=r.verdict or "Inspect"
+    x.note=sourceNote(c,r,r.note or G.location(c,r.id));x.extra=r.extra;x.kind=r.source or "Selected";x.value=r.verdict or "Inspect"
     x.action=function(mouse)
         if mouse=="RightButton" and ns.Loadouts and G.labels[r.slot] then
             ns.Loadouts.add(c,r,r.slot)
         else ns.ItemMenu(c,r) end
     end
     rows[1]=x
-    local w=row("Replacing  •  "..(r.replaces or title(equipped)),"Select for other items in this slot.",G.labels[r.slot],G.location(c,r.id),go(35,4))
+    local w=row("Replacing  •  "..replacing,"Select for other items in this slot.",G.labels[r.slot],state,go(35,4))
     if equipped then w.link=equipped.link;w.icon=equipped.icon end
     rows[2]=w
     local gain=row("Estimated score change",r.score and string.format("Worn %s     Candidate %.2f",r.oldScore and string.format("%.2f",r.oldScore) or "unknown",r.score) or "Compare manually using both tooltips.",
-        r.percent and string.format("%+.1f%% score",r.percent) or "Partial data",amount(r.gain),go(28))
+        r.percent and G.formatGain(r.percent).."% score" or "Partial data",r.gain and G.formatGain(r.gain) or "Review",go(28))
     gain.verdict=r.verdict;rows[3]=gain
     local dif=r.delta or G.delta(equipped,r)
     rows[4]=row("Why this score?",dif,"Item stats","Breakdown",function() ns.GearReasons.open(c,r) end);rows[4].extra=r.extra

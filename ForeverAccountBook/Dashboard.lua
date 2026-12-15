@@ -136,6 +136,7 @@ for _,def in ipairs(Kit.sections) do pages[#pages+1]=def end
 local Track=ns.Track
 for _,def in ipairs(Track.sections) do pages[#pages+1]=def end
 for _,def in ipairs(ns.Hub.sections) do pages[#pages+1]=def end
+for _,def in ipairs(ns.Coach.sections) do pages[#pages+1]=def end
 function ns.PageIcon(i) return pages[i] and pages[i][2] end
 function ns.PageCount() return #pages end
 function ns.PageName(i) return pages[i] and pages[i][1] end
@@ -237,23 +238,28 @@ local function rowTip(self)
     local r=self.record
     if r then tip(self,r.name,(r.kind or "").."\n"..(r.note or "").."\n"..fmt(r.value)..(r.extra and ("\n"..r.extra) or ""),r.link) end
 end
+function ns.ModifiedRow(r,mouse)
+    local item=r.raw or r
+    local isItem=tab>=14 and r.id and not r.goal and r.link and r.link:find("item:",1,true)
+    if r.questKey and not isItem and ns.QuestMap and ns.QuestMap.modified(mouse) then
+        hideTip();ns.QuestMap.showQuest(current(),r.questKey);return true
+    end
+    if isItem and IsAltKeyDown and IsAltKeyDown() then I.track(current(),item);render();return true end
+    if isItem and IsModifiedClick and IsModifiedClick("DRESSUP") and DressUpItemLink then DressUpItemLink(r.link);return true end
+    if isItem and IsModifiedClick and IsModifiedClick("CHATLINK") then
+        local insertLink=(ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
+        local _,link=G.read((C_Item or {}).GetItemInfo or GetItemInfo,r.link)
+        if insertLink and link then insertLink(link) end
+        return true
+    end
+end
 local function makeRow(parent,i)
     local b=button(parent,222,230+(i-1)*49,784,46,"",function(self,mouse)
         local r=self.record
         if not r then return end
+        if ns.ModifiedRow(r,mouse) then return end
         local item=r.raw or r
         local isItem=tab>=14 and r.id and not r.goal and r.link and r.link:find("item:",1,true)
-        if r.questKey and not isItem and ns.QuestMap and ns.QuestMap.modified(mouse) then
-            hideTip();ns.QuestMap.showQuest(current(),r.questKey);return
-        end
-        if isItem and IsAltKeyDown and IsAltKeyDown() then I.track(current(),item);render();return end
-        if isItem and IsModifiedClick and IsModifiedClick("DRESSUP") and DressUpItemLink then DressUpItemLink(r.link);return end
-        if isItem and IsModifiedClick and IsModifiedClick("CHATLINK") then
-            local insertLink=(ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
-            local _,link=G.read((C_Item or {}).GetItemInfo or GetItemInfo,r.link)
-            if insertLink and link then insertLink(link) end
-            return
-        end
         if isItem and mouse=="RightButton" and (tab==16 or tab==31 or (tab==25 and not G.sources()[r.id])) then
             ns.ItemMenu(current(),item);return
         end
@@ -441,9 +447,11 @@ ensureWindow=function()
     icon(f,14,6,42,MARK)
     label(f,65,3,137,23,14,gold,"Forever")
     label(f,65,24,135,23,17,ink,"AccountBook")
-    f.hub=button(f,10,56,90,26,"Hub",function(_,mouse) ns.Navigate(mouse=="RightButton" and 81 or 112,1) end)
-    f.inbox=button(f,104,56,90,26,"",function(_,mouse) ns.Navigate(116,mouse=="RightButton" and 2 or 1) end)
-    for _,b in ipairs({f.hub,f.inbox}) do
+    f.hub=button(f,10,56,44,26,"Hub",function(_,mouse) ns.Navigate(mouse=="RightButton" and 81 or 112,1) end)
+    f.coach=button(f,57,56,61,26,"Coach",function(_,mouse) ns.Navigate(mouse=="RightButton" and 126 or 120,1) end)
+    f.coach:SetScript("OnEnter",function(self) tip(self,"Coach","Plan a session, compare upgrades and explore the quest map. Right-click for the mini dashboard.") end)
+    f.inbox=button(f,121,56,73,26,"",function(_,mouse) ns.Navigate(116,mouse=="RightButton" and 2 or 1) end)
+    for _,b in ipairs({f.hub,f.coach,f.inbox}) do
         b:RegisterForClicks("LeftButtonUp","RightButtonUp")
         b:SetScript("OnLeave",hideTip)
     end
@@ -496,6 +504,8 @@ ensureWindow=function()
     for i,n in ipairs({95,91,101,96,92,98,93,100,94,99,97}) do f.kitNav[i]=nav(n,i) end
     for i,n in ipairs({105,106,102,103,104,107,108,109,110,111}) do f.trackNav[i]=nav(n,i) end
     for i=1,#ns.Hub.sections do f.hubNav[i]=nav(111+i,i) end
+    f.coachNav={}
+    for i=1,#ns.Coach.sections do f.coachNav[i]=nav(118+i,i) end
     f.windows=at(CreateFrame("Frame",nil,f),f,10,484,184,106)
     box(f.windows,0,0,184,106,deep)
     label(f.windows,9,3,166,20,11,ash,"QUICK PLAN   /   MIN")
@@ -638,12 +648,13 @@ ensureWindow=function()
         visible=visible,paint=paint,color=color,quality=quality,mark=MARK,redraw=function() render() end})
     f.doll:Hide()
     f.zoneMap=ns.ZoneMap.make(f,{box=box,label=label,button=button,at=at,color=color,paint=paint,tip=tip,hideTip=hideTip,visible=visible})
-    local viewUI={at=at,box=box,label=label,icon=icon,button=button,bar=bar,color=color,paint=paint,quality=quality,
+    local viewUI={modified=ns.ModifiedRow,at=at,box=box,label=label,icon=icon,button=button,bar=bar,color=color,paint=paint,quality=quality,
         visible=visible,tip=tip,hideTip=hideTip,draw=function() render() end,first=function() page=1;render() end}
     ns.PlayViews(f,viewUI)
     ns.FocusViews(f,viewUI)
     ns.KitViews(f,viewUI)
     ns.TrackViews(f,viewUI)
+    ns.CoachViews(f,viewUI)
     ns.ExploreViews(f,viewUI)
     f.dungeonMap=ns.DungeonMap.make(f,viewUI)
     for i=1,8 do f.rows[i]=makeRow(f,i) end
@@ -654,9 +665,10 @@ ensureWindow=function()
     f.pager=label(f,864,620,98,30,13,ink,"","CENTER")
     button(f,966,620,40,30,">",function() changePage(1) end)
     ns.Workbench(f,{at=at,box=box,icon=icon,label=label,button=button,bar=bar,
-        visible=visible,color=color,paint=paint,hideTip=hideTip,draw=function() render() end,page=function() return tab end,
+        visible=visible,color=color,paint=paint,tip=tip,hideTip=hideTip,draw=function() render() end,page=function() return tab end,
         reset=function() page=1;query="";P.message=nil;edit:SetText("");render() end})
-    f:SetScript("OnHide",function() edit:ClearFocus();hideTip();f.overlay:Hide() end)
+    f:SetScript("OnHide",function() edit:ClearFocus();hideTip();f.overlay:Hide();ns.MiniDash.refresh() end)
+    f:SetScript("OnShow",function() ns.MiniDash.refresh() end)
     local refreshAt=0
     local tick=0
     f:SetScript("OnUpdate",function(_,elapsed)
@@ -665,7 +677,7 @@ ensureWindow=function()
         tick=0
         if ns.checking or G.read(InCombatLockdown) then return end
         local c=current()
-        if c and (tab==50 or tab==53 or tab==54 or tab==99 or tab==101 or tab==107 or tab==112 or tab==115 or tab==116) and J.clock()>=refreshAt then
+        if c and (tab==50 or tab==53 or tab==54 or tab==99 or tab==101 or tab==107 or tab==112 or tab==115 or tab==116 or tab==119 or tab==120 or tab==123 or tab==124 or tab==126) and J.clock()>=refreshAt then
             refreshAt=J.clock()+((tab==99 or tab==112 or tab==115) and 5 or 15)
             ns.Trap("Time-sensitive views",render)
         end
@@ -677,7 +689,7 @@ ensureWindow=function()
             end
             if tab==95 and P.mode==1 and f.kitPreview then ns.Trap("Bar preview",f.kitPreview.update,f.kitPreview,c) end
             if tab==90 and P.mode==1 then ns.Trap("Session timer",f.timer.tick,f.timer,c) end
-            if tab==102 and P.mode==1 or tab==106 and P.mode==1 or tab==91 or tab==72 and P.mode==1 or tab==51 and P.mode<=3 or tab==48 or tab==41 and P.mode==1 or tab==43 and P.mode<=2 and ns.Farming.active(c) then
+            if tab==122 and P.mode==1 or tab==102 and P.mode==1 or tab==106 and P.mode==1 or tab==91 or tab==72 and P.mode==1 or tab==51 and P.mode<=3 or tab==48 or tab==41 and P.mode==1 or tab==43 and P.mode<=2 and ns.Farming.active(c) then
                 ns.Trap("Guide refresh",render)
             end
         end
@@ -955,6 +967,7 @@ local function listing(c,owners,context)
         row("Inbox","Review alerts and set quiet hours.","Hub","/fabook notices",nil,116)
         row("Quest session","Plan your next hour, compare rewards and edit the order.","Hub","/fabook hour",nil,117)
         row("Gather routes","Level a gathering profession or compare routes at skill 300.","Hub","/fabook gatherroute",nil,118)
+        for i,v in ipairs(ns.Coach.sections) do row(v[1],v[5],"Coach","/fabook "..v[4],nil,118+i) end
         row("Next up","Prioritize activities by goal and time. Right-click Home for quick access.","Track","/fabook nextup",nil,107)
         row("Dungeon board","Compare instance goals, shortlist wings and check what to bring.","Track","/fabook dungeons",nil,108)
         row("Leveling path","Plan upcoming levels with quests, dungeons and saved goals.","Track","/fabook levelingpath",nil,109)
@@ -1010,7 +1023,7 @@ render=function()
         f.sub:SetText(G.talentLabel(c,chosen==ns.key).."    •    Planning  "..G.plan(c).name)
     end
     local planner=tab>=13 and tab<=25
-    local groupNow=tab>=112 and f.hubNav or tab>=102 and f.trackNav or tab>=91 and f.kitNav or tab>=84 and f.focusNav or tab>=74 and f.discoverNav or tab>=62 and f.playNav or tab>=50 and f.toolNav or tab>=38 and f.guideNav or tab>25 and f.more or planner and f.extra or f.nav
+    local groupNow=tab>=119 and f.coachNav or tab>=112 and f.hubNav or tab>=102 and f.trackNav or tab>=91 and f.kitNav or tab>=84 and f.focusNav or tab>=74 and f.discoverNav or tab>=62 and f.playNav or tab>=50 and f.toolNav or tab>=38 and f.guideNav or tab>25 and f.more or planner and f.extra or f.nav
     color(f.account.bg,tab<13 and hot or panel);color(f.planner.bg,planner and hot or panel)
     color(f.explore.bg,groupNow==f.more and hot or panel);color(f.guides.bg,groupNow==f.guideNav and "584626" or panel)
     color(f.toolsTab.bg,groupNow==f.toolNav and tab~=60 and hot or panel)
@@ -1026,6 +1039,8 @@ render=function()
     paint(f.track.cap,"91cafe")
     visible(f.trackLinks,groupNow==f.trackNav)
     visible(f.hubLinks,groupNow==f.hubNav)
+    color(f.coach.bg,groupNow==f.coachNav and "245755" or panel)
+    paint(f.coach.cap,jade)
     color(f.hub.bg,groupNow==f.hubNav and "1c4250" or panel)
     paint(f.hub.cap,jade)
     local unread=c and ns.Inbox.summary(c).unread or 0
@@ -1054,7 +1069,7 @@ render=function()
     end
     f.star.cap:SetText(options().stars and options().stars[tab] and "On" or "+")
     if not ns.checking and tab~=35 then options().lastPage=tab end
-    for _,group in ipairs({f.nav,f.extra,f.more,f.guideNav,f.toolNav,f.playNav,f.discoverNav,f.focusNav,f.kitNav,f.trackNav,f.hubNav}) do
+    for _,group in ipairs({f.nav,f.extra,f.more,f.guideNav,f.toolNav,f.playNav,f.discoverNav,f.focusNav,f.kitNav,f.trackNav,f.hubNav,f.coachNav}) do
         for _,b in ipairs(group) do
             visible(b,group==groupNow)
             color(b.bg,b.key==tab and hot or deep)
@@ -1094,6 +1109,9 @@ render=function()
     if tab==111 and P.mode<3 then hint="Filter stacks by name or #ID" end
     if tab==114 and P.mode==1 then hint="Item ID or link and extra qty" end
     if tab==112 and P.mode<=2 then hint="Filter locations" end
+    if tab==121 then hint=P.mode==1 and "Find pins in this zone" or P.mode==3 and "Filter linked quests" or "Search quests or filters" end
+    if tab==124 and P.mode==1 then hint="Wing, zone or shortlist" end
+    if tab==126 and P.mode==2 then hint="Find a panel" end
     if tab==107 then hint="Search activities" end
     if tab==105 then hint="Quest name, zone or ID" end
     if tab==106 and P.mode==2 then hint="[Map ID] X Y and label" end
@@ -1120,7 +1138,7 @@ render=function()
     local circuit=tab==87 and P.mode==2 or tab==106 and P.mode==1 and "trail" or tab==112 and P.mode==1 and "activity" or tab==118 and P.mode==3 and "gather"
     local pairsView=tab==89 and P.mode==1
     local clock=tab==90 and P.mode==1
-    local kitSize=Track.pageSize(tab,P.mode) or Kit.pageSize(tab,P.mode)
+    local kitSize=tab>=119 and ns.Coach.size(tab,P.mode) or Track.pageSize(tab,P.mode) or Kit.pageSize(tab,P.mode)
     local custom=cards or tab==69 or map or tab==79 or walk or tab==84 or pairsView or circuit or clock or kitSize
     local size=kitSize or tab==84 and 5 or pairsView and 6 or circuit and 6 or tab==69 and 35 or tab==79 and 7 or (tab==48 or cards or map or walk) and 6 or grid and 50 or (chart and 5 or 8)
     if circuit=="trail" and c then
@@ -1146,6 +1164,7 @@ render=function()
     if clock then f.timer:update(c) end
     f:updateKit(c,tab,P.mode,rows,offset,empty)
     f:updateTrack(c,tab,P.mode,rows,offset,empty,context)
+    f:updateCoach(c,tab,P.mode,rows,offset,empty,context,page,f.pages,query)
     -- Scrolling can reuse the hovered button without firing another OnEnter.
     local owner=not ns.checking and GameTooltip:IsShown() and G.read(GameTooltip.GetOwner,GameTooltip)
     for i,b in ipairs(f.rows) do
@@ -1274,6 +1293,7 @@ function ns.ApplyOptions()
     ns.RefreshCompanion()
     ns.QuestTracker.refresh()
     ns.FieldBar.refresh()
+    ns.MiniDash.refresh()
     render()
 end
 -- Render every screen and filter in one non-yielding pass. No row action,
@@ -1369,6 +1389,7 @@ N.install({box=box,label=label,color=color})
 ns.QuestTracker.install({box=box,label=label,button=button,bar=bar,icon=icon,visible=visible,paint=paint,color=color,tip=tip,hideTip=hideTip})
 local fieldUI={at=at,box=box,label=label,button=button,bar=bar,icon=icon,visible=visible,paint=paint,color=color,tip=tip,hideTip=hideTip,quality=quality}
 ns.FieldBar.install(fieldUI)
+ns.MiniDash.install(fieldUI,function() return win and win:IsShown() end)
 ns.Splits.install(fieldUI)
 ns.RunCompanion.install(fieldUI)
 ns.QuickJump.install(fieldUI,open)
@@ -1391,6 +1412,9 @@ SlashCmdList.FOREVERACCOUNTBOOK=ns.Guard("Slash command",function(msg)
         o.x,o.y,o.scale,o.angle,o.hidden=nil,nil,nil,nil,nil
         applyScale(); place(); showPage(1)
     elseif cmd=="minimap" then o.hidden=not o.hidden; minimap(); place()
+    elseif cmd=="harvest" then ns.Harvest.command(current(),arg)
+    elseif cmd=="mini" and arg=="toggle" then ns.MiniDash.toggle(ns.Journey.player())
+    elseif ns.Coach.commands[cmd] then ns.Navigate(ns.Coach.commands[cmd],1)
     elseif cmd=="gatherroute" or cmd=="farmroutes" or cmd=="maxgold" then ns.GatherRoutes.command(current(),cmd,arg)
     elseif cmd=="questmap" or cmd=="worldmap" or cmd=="questpins" then ns.QuestMap.command(current(),cmd,arg)
     elseif cmd=="scan" then ns.Capture(); goChar(ns.key)

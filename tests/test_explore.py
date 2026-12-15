@@ -41,7 +41,7 @@ local function clean()
 end
 
 local E,P,Q=ns.Explore,ns.Planner,ns.Guide
-assert(ns.PageCount()==118)
+assert(ns.PageCount()==126)
 c.accountStart=81
 cmd("");local f=ForeverAccountBookWindow
 assert(f.head.txt=="My home" and f.deck:visible() and #f.discoverNav==10)
@@ -124,7 +124,7 @@ for _,b in ipairs(f.discoverNav) do
     for _,control in ipairs(f.filters) do click(control);clean() end
 end
 cmd("home");local old=table.concat(c.accountRecent,",")
-cmd("check");clean();assert(ns.check.passed==441 and old==table.concat(c.accountRecent,","))
+cmd("check");clean();assert(ns.check.passed==473 and old==table.concat(c.accountRecent,","))
 assert(not other.accountHome and not other.fieldNotes)
 print("PASS - home, alt comparisons, objective counts, quest routing, notes, map links and projected training levels")
 """)

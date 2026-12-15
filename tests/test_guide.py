@@ -48,6 +48,9 @@ lua.execute(r"""
 emit("ADDON_LOADED","ForeverAccountBook");emit("PLAYER_LOGIN");emit("PLAYER_ENTERING_WORLD")
 local c=ns.Journey.player()
 local Q,N=ns.Guide,ns.Nav
+assert(Q.sections[3][3][1]=="Overview") -- Steps opens the separate walkthrough.
+local matches,summary=Q.rows(c,39,1,"secret communication")
+assert(#matches==1 and matches[1].bookQuest==8318 and summary:find("^1 quest "))
 local cmd=SlashCmdList.FOREVERACCOUNTBOOK
 local function click(b,mouse)
     assert(b:visible())
@@ -197,7 +200,7 @@ assert(#c.routeQuests==1 and f.rows[1].record.value=="Add route")
 click(f.rows[1])
 assert(f.head.txt=="My route" and #c.routeQuests==2 and c.routeQuests[1]==1140 and c.routeQuests[2]==7)
 cmd("loop");click(f.filters[3]);assert(f.rows[1].record.value~="Add route")
-cmd("check");assert(ns.check.passed==441 and ns.check.total==441)
+cmd("check");assert(ns.check.passed==473 and ns.check.total==473)
 assert(#ns.issues==0,ns.issues[1] and ns.issues[1].message)
 print("PASS - compass geometry, coordinate commands, guide chain and branch navigation, rewards, adaptive stops, timed gold and privacy")
 """)

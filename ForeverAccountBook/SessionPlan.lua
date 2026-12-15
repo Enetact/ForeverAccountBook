@@ -242,8 +242,14 @@ local function order(s,pool,a)
     end
     if not a.selected then s.selection=s.steps[1] end
 end
-function S.snapshot(c)
+function S.snapshot(c,opts)
     local s=settings(c)
+    -- Let the level coach reserve time for other activities without changing
+    -- saved session settings or the order of manually pinned quests.
+    if opts then
+        s.minutes=opts.minutes;s.goal=opts.goal;s.groups=opts.groups
+        s.gather=false;s.localOnly=opts.localOnly
+    end
     s.steps={};s.wait={};s.exclusions={};s.used=0;s.count=0;s.excluded=0
     if not c then return s end
     local a=state(c)

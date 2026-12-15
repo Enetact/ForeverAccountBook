@@ -6,7 +6,7 @@
 
 A free **World of Warcraft Forever** addon for planning your next upgrade, finding supplies across characters and preparing for a dungeon. Everything runs inside the game.
 
-[Player guide](docs/PlayerGuide.md) · [Preview gallery](docs/Gallery.md) · [Command list](docs/PlayerGuide.md#commands) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+[Player guide](docs/PlayerGuide.md) · [3.2 Coach guide](docs/Coach.md) · [Preview gallery](docs/Gallery.md) · [Command list](docs/PlayerGuide.md#commands) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
 ## Get started
 

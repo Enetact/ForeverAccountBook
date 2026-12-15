@@ -55,7 +55,7 @@ local function clean()
 end
 
 
-assert(ns.PageCount()==118)
+assert(ns.PageCount()==126)
 c.class="PRIEST";c.faction="Alliance";c.raceToken="Human";c.level=30
 c.completed={4182,4183};c.active={{id=4184,title="The True Masters",done=true}}
 c.gear={hat(930100,13)};c.gearAt=now;c.gear[1].link="item:930100:0:0"

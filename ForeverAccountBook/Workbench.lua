@@ -134,6 +134,12 @@ function ns.Workbench(f,ui)
         b.kicker=label(b,45,12,140,26,11,mint)
         b.main=label(b,10,40,171,24,15,ink)
         b.sub=label(b,10,64,173,20,11,dim)
+        b:SetScript("OnEnter",function(self)
+            if ui.page()>=119 then
+                ui.tip(self,self.kicker:GetText(),self.main:GetText().."\n"..self.sub:GetText())
+            end
+        end)
+        b:SetScript("OnLeave",ui.hideTip)
         f.tools[i]=b
     end
     local function tile(i,k,v,subtitle,id,fn,tint)
@@ -203,8 +209,9 @@ function ns.Workbench(f,ui)
             local slot=I.pref(c,"slot");local v=inv.worn[slot]
             tile(1,"SLOT   +",G.labels[slot] or "Every slot",v and G.title(v) or "Choose equipment",v and (v.icon or G.icon(v.id)) or 132637,function() choose(c,"slot") end)
             if P.mode==3 then
+                local profile,automatic=G.upgradeProfile(c)
                 tile(2,"LEVEL",tostring(c.level or "?"),"Review requirements",136244,switch(9),gold)
-                tile(3,"PROFILE",G.plan(c).name,"Change plan",132341,switch(28,3),"91cafe")
+                tile(3,automatic and "ENCHANT SPEC" or "PLAN ONLY",profile and profile.name or "Unknown","Review profiles",132341,switch(28,3),"91cafe")
                 tile(4,"GUIDE","Item effects","Check your gear",133741,switch(14),"d8b2ff")
             else
                 tile(2,"SOURCE   +",I.pref(c,"source","Any source"),"Drops, quests, AH...",134269,function() choose(c,"source") end,gold)
@@ -212,16 +219,18 @@ function ns.Workbench(f,ui)
                 tile(4,"SORT   +",I.pref(c,"order","Recommended"),"Choose priority",133741,function() choose(c,"order") end,"d8b2ff")
             end
         elseif t==35 and I.detail then
-            local r=I.detail;local old=inv.worn[r.slot]
-            tile(1,"EQUIPPED",old and G.title(old) or "Check slot",r.oldScore and string.format("%.1f points",r.oldScore) or "Unscored",old and old.icon or 132637,switch(14))
-            tile(2,"CANDIDATE",r.name,r.score and string.format("%.1f points",r.score) or "Inspect item",G.icon(r.id),function() ns.ItemMenu(c,r) end,gold)
-            tile(3,"DIFFERENCE",r.gain and string.format("%+.2f points",r.gain) or "Review",r.verdict or "Partial data",132272,switch(28),r.gain and r.gain<0 and "ff9982" or mint)
+            local r=I.detail
+            local replacing,_,old=I.replacement(c,r)
+            tile(1,"EQUIPPED",replacing,r.oldScore and string.format("%.2f points",r.oldScore) or "Unscored",old and old.icon or 132637,switch(14))
+            tile(2,"CANDIDATE",r.name,r.score and string.format("%.2f points",r.score) or "Inspect item",G.icon(r.id),function() ns.ItemMenu(c,r) end,gold)
+            tile(3,"DIFFERENCE",r.gain and G.formatGain(r.gain).." points" or "Review",r.verdict or "Partial data",132272,switch(28),r.gain and r.gain<0 and "ff9982" or mint)
             tile(4,"SHORTLIST",J.tracked(c,r.id) and "Tracked" or "Track item","Toggle goal",132620,function() I.track(c,r);ui.draw() end,"d8b2ff")
         elseif t==1 or t==36 then
             local name,sub,to,m=I.journal(c)
-            local p=G.upgradeProfile(c)
+            local p,automatic=G.upgradeProfile(c)
+            local label=automatic and (c==J.player() and "ACTIVE BUILD" or "SAVED BUILD") or "PLAN ONLY"
             tile(1,"NEXT STEP",name,sub,134269,switch(to,m))
-            tile(2,"ACTIVE BUILD",p and p.name or "Check talents",c.talents and c.talents.points and table.concat(c.talents.points," / ") or "Plan only",132341,switch(28,3),gold)
+            tile(2,label,p and p.name or "Check talents",c.talents and c.talents.points and table.concat(c.talents.points," / ") or "Plan only",132341,switch(28,3),gold)
             tile(3,"PROGRESS",c.xpMax and c.xpMax>0 and string.format("%.1f%% XP",100*(c.xp or 0)/c.xpMax) or "Level "..(c.level or "?"),"XP pace and sessions",133743,switch(51),"91cafe")
             if t==1 then
                 tile(4,"GAME PLAN",c.zone or "Level "..(c.level or "?"),"Trips, quests and tasks",134269,switch(68),"d8b2ff")

@@ -168,6 +168,67 @@ click(ForeverAccountBookLauncher);click(f.nav[1]);assert(f.head.txt=="Journal")
 assert(#f.extra==12)
 click(f.planner)
 assert(f.doll:visible() and f.doll.model.unit=="player")
+do
+    -- A missing plan item does not mean the equipped ring or trinket is missing.
+    local d,P,I=f.doll,ns.Planner,ns.Insights
+    local original,mode=I.best,P.mode
+    local priest={class="PRIEST",level=31,bookProfile="Shadow|Phase 1",talents={tree=1,points={22,0,0}},
+        gear={{slot=11,id=910011,name="Worn ring"},{slot=13,id=910013,name="Worn trinket"}},bags={},bank={}}
+    I.best=function() return {[10]={gain=.04},[18]={gain=12.7}} end
+    P.mode=1;d:update(priest,false)
+    assert(ns.Gear.upgradeProfile(priest).name=="Discipline" and d.plan.txt:find("Plan  •  Shadow",1,true))
+    assert(d.cells[11].name.txt=="Worn ring" and d.cells[11].where.txt=="Ring 1")
+    assert(d.cells[13].name.txt=="Worn trinket" and d.cells[13].where.txt=="Trinket 1")
+    assert(d.cells[10].where.txt:find("+0.04",1,true) and d.cells[18].where.txt=="Ranged")
+    for k=2,3 do
+        P.mode=k;d:update(priest,false)
+        assert(d.cells[11].where.txt:find("Missing") and d.cells[11].view==d.cells[11].r.target)
+        assert(d.cells[10].where.txt:find("Missing"))
+    end
+    f:toolbar(priest,26)
+    assert(f.tools[3].kicker.txt=="ENCHANT SPEC" and f.tools[3].main.txt=="Discipline")
+    assert(f.tools[3].sub.txt=="Review profiles" and priest.bookProfile=="Shadow|Phase 1")
+    f:toolbar(priest,36)
+    assert(f.tools[2].kicker.txt=="SAVED BUILD" and f.tools[2].main.txt=="Discipline")
+    priest.talents=nil;f:toolbar(priest,26)
+    assert(f.tools[3].kicker.txt=="PLAN ONLY" and f.tools[3].main.txt=="Shadow")
+    f:toolbar(priest,1)
+    assert(f.tools[2].kicker.txt=="PLAN ONLY" and f.tools[2].main.txt=="Shadow")
+    -- Preserve small gains in finder rows, comparison tiles and the score breakdown.
+    local previous,candidates=I.detail,I.candidates
+    local pick={slot=11,id=910012,name="Other ring",gain=.04,verdict="Upgrade",oldScore=14.36,score=14.40}
+    I.candidates=function() return {pick} end
+    assert(I.rows(priest,26,2)[1].value=="Upgrade  +0.04")
+    assert(select(2,I.rows(priest,26,1)):find("^1 result "))
+    local reward={slot=5,id=19129,name="Everglowing Robe",source="Quest",questID=7702,note="Searing Gorge",verdict="Upgrade"}
+    I.candidates=function() return {reward} end
+    I.detail=reward
+    assert(I.rows(priest,26,1)[1].note:find("^Check access.*Searing Gorge"))
+    assert(I.rows(priest,35,1)[1].note:find("^Check access"))
+    priest.active={{id=7702}}
+    assert(I.rows(priest,26,1)[1].note:find("^In log"))
+    priest.active=nil
+    local torch={slot=17,id=1172,name="Grayson's Torch",source="Quest",questID=104,note="Westfall  •  Check both hands",verdict="Compare"}
+    I.candidates=function() return {torch} end
+    assert(I.rows(priest,26,1)[1].note:find("^Min 15.*Westfall.*Check both hands"))
+    I.candidates=function() return {pick} end
+    I.detail=pick;f:toolbar(priest,35)
+    local comparison=I.rows(priest,35,1)
+    assert(comparison[2].value=="Equipped" and comparison[2].name:find("Worn ring"))
+    assert(comparison[3].value=="+0.04" and f.tools[3].main.txt=="+0.04 points")
+    assert(f.tools[1].sub.txt=="14.36 points" and f.tools[2].sub.txt=="14.40 points")
+    assert(select(2,I.replacement(priest,{slot=12}))=="Empty")
+    assert(select(2,I.replacement({},{slot=12}))=="Unscanned")
+    assert(select(2,I.replacement(priest,{}))=="Unknown")
+    local main={slot=16,id=910099,name="Staff"}
+    local _,status,weapon=I.replacement({gear={main}},{slot=17,verdict="Future",requiresMainHand=true})
+    assert(status=="Check hands" and weapon==main)
+    assert(select(2,I.replacement({gear={main}},{slot=17,verdict="Compare"}))=="Empty")
+    I.detail=previous;I.candidates=candidates
+    I.best=original;P.mode=mode;d:update(b,true)
+    f:toolbar(b,14)
+    assert(d.cells[18].where.txt=="Relic")
+end
 click(f.doll.left);assert(f.doll.model.angle<0);click(f.doll.right)
 for _,bt in pairs(f.doll.cells) do click(bt) end
 for i,bt in ipairs(f.extra) do

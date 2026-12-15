@@ -45,17 +45,22 @@ function B.pick(c,item,side)
     ns.Navigate(89,v[other] and 1 or other+1)
 end
 -- A quest reward's equipment requirement can be much lower than its acquisition level.
-function B.source(c,r)
+function B.questAccess(c,r)
     if r.source=="Quest" and r.questID and ns.Guide then
         local ctx=ns.Guide.context(c)
         local q=ns.Guide.quest(ctx,r.questID)
         local gate=ns.Guide.state(ctx,q)
-        if not ctx.live[r.questID] then
-            if (q.min or 0)>0 then gate="Min "..q.min.."   •   "..gate
-            elseif (q.level or 0)<=0 then gate="Check access" end
+        if not ctx.live[r.questID] and not ctx.done[r.questID] then
+            if (q.min or 0)>0 and (c.level or 0)>=q.min then gate="Min "..q.min.."   •   "..gate
+            elseif (q.min or 0)<=0 and (q.level or 0)<=0 and
+                (gate=="Verify quest" or gate=="Check giver" or gate=="Check log") then gate="Check access" end
         end
-        return "Quest   •   "..gate.."   •   "..(q.name or r.note)
+        return gate,q.name
     end
+end
+function B.source(c,r)
+    local gate,name=B.questAccess(c,r)
+    if gate then return "Quest   •   "..gate.."   •   "..(name or r.note) end
     return (r.level and r.level>1 and "Lv "..r.level.."   •   " or "")..r.source.."   •   "..r.note
 end
 local function better(a,b)

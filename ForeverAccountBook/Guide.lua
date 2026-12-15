@@ -223,7 +223,7 @@ end
 Q.lv=lv
 local function gearNote(r)
     if not r then return "" end
-    return r.name..(r.gain and string.format("  %+.1f",r.gain) or "  •  Check stats")
+    return r.name..(r.gain and "  "..G.formatGain(r.gain) or "  •  Check stats")
 end
 local function qrow(ctx,q,note,kind,value)
     local s=state(ctx,q)
@@ -235,7 +235,7 @@ local function qrow(ctx,q,note,kind,value)
             if mouse=="RightButton" then Q.queue(ctx.c,q.id)
             elseif IsShiftKeyDown and IsShiftKeyDown() then Q.follow(ctx.c,q.id)
             else Q.open(ctx.c,q.id) end
-        end,r and (r.icon or G.icon(r.id)) or (s=="Turn in" and 132272 or ctx.steps[q.id] and 134332 or 134400))
+        end,r and (r.icon or G.icon(r.id)) or (s=="Turn in" and 132272 or ctx.steps[q.id] and 134332 or 134331))
     v.questKey=q.id
     v.keywords=table.concat({q.id,q.name,where,q.starter or "",q.finisher or "",q.kind or "",r and r.name or ""}," ")
     v.extra=where.."  •  #"..q.id.."  •  "..s..(r and "\n"..gearNote(r) or "").."\nClick for details. Right-click toggles My route. Shift-click for directions. Ctrl-click for World Map."
@@ -282,7 +282,7 @@ local function rank(ctx,q,mode,here)
     if upgrade then note=(mode==3 and r.name or gearNote(r)).."  •  "..note end
     local t=qrow(ctx,q,note,lv(q)..(localZone and "  •  Here" or (not a and not q.observed and "  •  Verify" or "")))
     t.score=score
-    if mode==3 then t.value=string.format("+%.1f  •  %s",r.gain,t.value);t.verdict=(missing or branch) and "Future" or "Upgrade"
+    if mode==3 then t.value=G.formatGain(r.gain).."  •  "..t.value;t.verdict=(missing or branch) and "Future" or "Upgrade"
     elseif upgrade and not missing and not branch then t.verdict="Upgrade" end
     return t
 end

@@ -1399,6 +1399,7 @@ local function choose(ctx,item,slot,two,source,where,rank,opts)
         kind=G.labels[slot],note=where,value=value,priority=priority,extra=table.concat(extra,"\n"),
         keywords=source.." "..result.." "..id,source=source,slot=slot,verdict=result,delta=diff,replaces=replaces,
         gain=gain,percent=percent,score=fresh.points,oldScore=old.points,level=opts.level,price=opts.price,
+        requiresMainHand=ctx.two and slot==17 or nil,
         twoHand=two and true or false,comparisonStats=ctx.slot and ctx.mode==5 and fresh.points and fresh.stats or nil,
         isTarget=target,location=where,questID=item.questID,storage=opts.storage}
     if ctx.explain then
@@ -1643,6 +1644,13 @@ function ns.UpgradeRows(c,mode,slot,source,ceiling,trace)
     -- Upgrade details may preview a saved profile without changing the
     -- character's talents, current gear plan, or any other caller's ranking.
     if trace and trace.saved then p=G.profile(c);automatic=false end
+    -- Preview only a registered build for this class. Keep the real character
+    -- as the subject for training, ownership and live equipment restrictions.
+    if trace and trace.preview then
+        for _,v in ipairs((ns.BisData or {})[c.class] or {}) do
+            if v==trace.preview then p=v;automatic=true;break end
+        end
+    end
     if not p then return {},"Select a supported class and profile.","No gear profile for this class." end
     if not slot or slot==0 then slot=nil end
     if source=="All" or source=="Any" or source=="Any source" or source=="" then source=nil end

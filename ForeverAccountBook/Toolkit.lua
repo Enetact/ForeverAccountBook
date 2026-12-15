@@ -122,7 +122,7 @@ local function find(c,mode,query)
             local name=ns.PageName(i)
             local title=ns.T(name)
             if matches(title) or matches(name) then
-                local group=i>=112 and "Hub" or i>=102 and "Track" or i>=91 and "Kit" or i>=84 and "Focus" or i>=74 and "Explore" or i>=62 and "Play" or i>=50 and "Tools" or i>=38 and "Guide" or i>=26 and "More" or i>=14 and "Planner" or "Account"
+                local group=i>=119 and "Coach" or i>=112 and "Hub" or i>=102 and "Track" or i>=91 and "Kit" or i>=84 and "Focus" or i>=74 and "Explore" or i>=62 and "Play" or i>=50 and "Tools" or i>=38 and "Guide" or i>=26 and "More" or i>=14 and "Planner" or "Account"
                 local tabs={}
                 for _,v in ipairs(P.groups[i] or {}) do tabs[#tabs+1]=ns.T(v) end
                 list[#list+1]=row(title,#tabs>0 and table.concat(tabs,"   •   ") or ns.T(group),ns.T(group),"Open",go(i),133741)

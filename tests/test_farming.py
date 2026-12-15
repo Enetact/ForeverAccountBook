@@ -68,6 +68,13 @@ assert(find(page(42,1,alt),"Moss creeper silk"))
 assert(not find(page(42,1),"Hillsbrad hides"))
 player.skills={{name="Skinning",rank=150}}
 assert(find(page(42,1),"Hillsbrad hides"))
+local zone=player.zone
+player.zone="The Barrens"
+player.skills[1].rank=190
+assert(find(page(42,1),"Hillsbrad hides").value=="Skinning 150+")
+assert(find(page(42,2),"Deviate Fish circuit"))
+player.zone=zone
+player.skills[1].rank=150
 assert(not page(43,1,alt)[1].action)
 click(find(page(42,1),"Mudsnout textiles"))
 assert(tab==42 and mode==3)

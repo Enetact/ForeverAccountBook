@@ -10,7 +10,7 @@ local tested,rendered,dungeon,soon,available,first=0,0,0,0,0,{}
 local c=ForeverAccountBookDB.characters.b
 local flags=#ns.issues
 local views=ns.check.total
-assert(views==441,"Unexpected UI coverage: "..views)
+assert(views==473,"Unexpected UI coverage: "..views)
 for class,profiles in pairs(ns.BisData) do
     for _,p in ipairs(profiles) do
         for _,faction in ipairs({"Alliance","Horde"}) do

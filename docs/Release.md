@@ -22,7 +22,8 @@ See the [live test record](LiveCheck.md) for the checks run during the beta. Kee
 - [ ] Test an earlier prerequisite, a live waypoint, an objective changing, completion, abandonment, a turn-in and a zone-only hint. Check that closing or changing maps clears the gold marker and later events do not reopen the map.
 - [ ] Exercise Quest details, tracker, Activity map, Zone map, Quest circuit and Trails. Try multiple UI scales, overlapping points, phased art and unavailable tiles.
 - [ ] Enable quest pins, change World/Mini/Both/Off, rotate the minimap, enter combat, zone into an instance, leave, reload and switch characters. Confirm no protected-action warnings, stale markers or changed manual pins.
-- [ ] Confirm 441 diagnostic views across 118 pages. Test **Quest session** in each goal, change the time budget and undo a stop edit. Test the tracker with a zone folded and inspect a clustered native pin.
+- [ ] Run the [Coach smoke test](Coach.md#in-game-checks) with a leveling character and a level 60 alt. Check map filters, the mini display and solo/group behavior.
+- [ ] Confirm 473 diagnostic views across 126 pages. Test **Quest session** in each goal, change the time budget and undo a stop edit. Test the tracker with a zone folded and inspect a clustered native pin.
 - [ ] Inspect a **Gather routes** skill-up and level 300 loop. Save it as a trail, undo and confirm other trails are intact. Measure a full trial with travel and idle time, compare Wallet and Materials, then check an expired quote. Inspect craft and alternate character filters.
 - [ ] Test a dungeon entrance, known quest-to-boss floor, indoor transition and all four additional personal location kinds. Verify spell names, prices and destinations against the actual Forever client.
 - [ ] Record observed results and any missing Forever APIs in [LiveCheck](LiveCheck.md) for each candidate. See the [map guide](QuestMap.md).

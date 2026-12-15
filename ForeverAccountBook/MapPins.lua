@@ -69,8 +69,10 @@ local function reward(ctx,id)
     local r=upgrade(ctx,id)
     if not r then return end
     local slot=ns.Gear.labels[r.slot]
-    return (r.name or "Quest reward")..string.format("  +%.1f pts",r.gain)..(slot and "  •  "..slot or "")
+    local score=ns.Gear.formatGain and ns.Gear.formatGain(r.gain) or string.format("+%.1f",r.gain)
+    return (r.name or "Quest reward").."  "..score.." pts"..(slot and "  •  "..slot or "")
 end
+M.upgrade=upgrade
 local function matches(filter,ctx,a,token)
     if filter=="In progress" then return not a.done end
     if filter=="Turn-in" then return a.done==true end
@@ -610,7 +612,7 @@ local function tick(_,dt)
     elapsed=0
     if poiPending then
         poiPending=false
-        if selection and selection.point and ns.QuestMap then read(ns.QuestMap.refresh,J.player()) end
+        if selection and (selection.point or selection.lens) and ns.QuestMap then read(ns.QuestMap.refresh,J.player()) end
     end
     update()
 end
@@ -630,12 +632,15 @@ local function startPreview(v)
     if not selection then return false,"World map canvas unavailable." end
     return true
 end
-function M.previewRoute(c,points)
+local lensLayers={ready={rgb={1,.79,.45}},gain={rgb={.43,.88,.78}},earlier={rgb={.85,.7,1}},
+    log={rgb={.57,.79,1}},lead={rgb={.92,.95,.97}}}
+local function previewStops(c,points,lens)
     if not c or c~=J.player() then return false,"Choose Current to preview a route." end
     if not driver then return false,"Map display unavailable." end
     local reason=paused()
     if reason then stop(reason);return false,reason end
-    if not isVisible(points) or type(points)~="table" or #points<3 or #points>6 then
+    if not isVisible(points) or type(points)~="table" or #points<(lens and 1 or 3) or #points>6 then
+        if lens then return false,"Select one to six quests on the map." end
         return false,"Choose a route with three to six stops."
     end
     local map=visibleMap()
@@ -646,9 +651,20 @@ function M.previewRoute(c,points)
         if p.map~=map then return false,"Open the route's zone on the World Map." end
         local v=N.copy(p)
         v.token=tostring(i);v.layer=i==1 and highlight or routeMarker
+        if lens then v.layer=lensLayers[p.style] or lensLayers.lead end
         route[i]=v
     end
-    return startPreview({c=c,map=map,route=route})
+    return startPreview({c=c,map=map,route=route,lens=lens})
+end
+function M.previewRoute(c,points)
+    return previewStops(c,points)
+end
+function M.previewLens(c,points)
+    return previewStops(c,points,true)
+end
+function M.lensPreview(c)
+    M.previewing(c)
+    return selection and selection.c==c and selection.lens and selection.route or nil
 end
 function M.previewQuest(c,p)
     if not c or c~=J.player() then return false,"Choose Current to preview a quest." end
@@ -707,7 +723,7 @@ if driver then
     driver:SetScript("OnEvent",function(_,event)
         if event=="QUEST_POI_UPDATE" then
             -- Coalesce bursts without scanning the character or starting an idle driver.
-            if selection and selection.point then poiPending=true end
+            if selection and (selection.point or selection.lens) then poiPending=true end
         elseif event=="PLAYER_LEAVING_WORLD" or event=="PLAYER_LOGOUT" then cache=nil;stop("Loading")
         elseif event=="PLAYER_REGEN_DISABLED" then stop("Combat")
         else M.refresh() end

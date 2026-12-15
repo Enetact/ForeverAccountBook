@@ -1,7 +1,7 @@
 -- Saved sets and goal comparisons. This module never equips or destroys anything.
 local _,ns=...
 -- A bounded per-session diagnostic log. Do not hook Blizzard's global handler.
-ns.build="3.1.1"
+ns.build="3.2.0-beta.1"
 ns.issues={}
 function ns.Trap(section,fn,...)
     local ok,value=pcall(fn,...)
@@ -117,10 +117,46 @@ function G.enchant(v)
     if e=="" then return 0 end
     return tonumber(e or v.link:match("item:%d+:(%d+)"))
 end
+function G.formatGain(n)
+    return string.format(n~=0 and math.abs(n)<0.1 and "%+.2f" or "%+.1f",n)
+end
+
+-- Forever can return both item-mod and school resistance keys for the same
+-- bonus. Resolve the aliases once per item, before comparing two items.
+local resistanceKeys,resistanceNames={},{}
+for index,school in ipairs({"Holy","Fire","Nature","Frost","Shadow","Arcane"}) do
+    local stat=school:upper().."_RESISTANCE"
+    local mod="ITEM_MOD_"..stat
+    local keys={mod.."_SHORT",mod,stat,"RESISTANCE"..index.."_NAME"}
+    resistanceNames[stat]={name=school.." Resistance",schoolKey=keys[4]}
+    for rank,key in ipairs(keys) do
+        resistanceKeys[key]={stat=stat,rank=rank}
+    end
+end
 local function statMap(v)
     if not v then return end
     local res=G.read(item.GetItemStats or GetItemStats,v.link or "item:"..v.id)
-    if type(res)=="table" then return res end
+    if type(res)~="table" then return end
+    local stats,priority={},{}
+    for key,value in pairs(res) do
+        if type(key)=="string" and type(value)=="number" then
+            local alias=resistanceKeys[key]
+            if not alias then
+                stats[key]=value
+            elseif not priority[alias.stat] or priority[alias.stat]>alias.rank then
+                stats[alias.stat]=value
+                priority[alias.stat]=alias.rank
+            end
+        end
+    end
+    return stats
+end
+local function statName(k)
+    local res=resistanceNames[k]
+    if res then
+        return _G["ITEM_MOD_"..k.."_SHORT"] or _G[k] or _G[res.schoolKey] or res.name
+    end
+    return _G[k] or k:gsub("^ITEM_MOD_",""):gsub("_SHORT$",""):gsub("_"," ")
 end
 function G.delta(a,b,compact)
     if not b then return "No comparison selected" end
@@ -128,12 +164,11 @@ function G.delta(a,b,compact)
     local old,new=statMap(a),statMap(b)
     if not new or (a and not old) then return "Inspect item tooltips for stats" end
     local diff,lines={},{}
-    for k,n in pairs(old or {}) do if type(n)=="number" then diff[k]=-n end end
-    for k,n in pairs(new) do if type(n)=="number" then diff[k]=(diff[k] or 0)+n end end
+    for k,n in pairs(old or {}) do diff[k]=-n end
+    for k,n in pairs(new) do diff[k]=(diff[k] or 0)+n end
     for k,n in pairs(diff) do
         if n~=0 then
-            local key=(_G and _G[k]) or k:gsub("^ITEM_MOD_",""):gsub("_SHORT$",""):gsub("_"," ")
-            lines[#lines+1]=(n>0 and "+" or "")..n.." "..key
+            lines[#lines+1]=(n>0 and "+" or "")..n.." "..statName(k)
         end
     end
     table.sort(lines)

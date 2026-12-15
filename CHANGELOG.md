@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 3.2.0-beta.1
+
+- Open Coach for eight new tools. Rank upgrades by benefit and effort, then compare builds and upcoming level windows without changing your selected spec.
+- Plan a timed itinerary for quests, gear reviews, gathering and optional dungeons. Inspect each wing's access, supplies, objectives and loot.
+- Filter the quest map, trace prerequisites and preview reward leads. Record personal gathering observations and compare route earnings with material estimates.
+- Choose up to six readouts for an optional mini dashboard with a matching preview, drag handle, scale, anchors and visibility controls.
+- Adds 32 views to the interface check. Existing saved characters and layouts are retained.
+
+## 3.1.2-beta.2
+
+- Slot finder and item comparisons show quest requirements, live progress and a reminder to check access when quest levels are unknown. A single match now reads “1 result”.
+
+## 3.1.2-beta.1
+
+- The Worn view now separates equipped gear from missing plan targets. Compare shows the matching target icon and tooltip. Compact ranged and relic labels fit the paper doll.
+- Small score gains such as +0.04 stay visible in the slot finder, comparison, paper doll and quest recommendations. The comparison identifies the equipped item correctly, and enchant suggestions show the specialization used for scoring.
+- Equipment comparisons count each school resistance once when WoW reports the bonus under two names.
+- Quest details open on Overview. Steps opens the walkthrough. The guide and quest library use map and scroll icons for ordinary quests and show singular counts for one match.
+- Gold farms show minimum skill for qualified characters and distinguish the Deviate Fish circuit from the Oasis fishing skill route.
+
 ## 3.1.1
 
 ### WoW Forever 1.60.1 build 71427

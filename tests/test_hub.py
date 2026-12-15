@@ -71,7 +71,7 @@ local function menu(name)
     end
     error("No menu entry "..name)
 end
-assert(ns.PageCount()==118 and #f.hubNav==7 and f.hubLinks:visible())
+assert(ns.PageCount()==126 and #f.hubNav==7 and f.hubLinks:visible())
 local z=f.zoneMap
 assert(z:visible() and z.circuit=="activity" and not f.rows[1]:visible())
 click(f.tools[2]);menu("Saved places   1")

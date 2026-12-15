@@ -25,10 +25,18 @@ local aliases={
     [114]="shop basket buy cost supplies materials bills prices reagents", [115]="companion bosses loot objectives dungeon run hud",
     [116]="notices alerts history messages quiet snooze mute",
     [117]="quest session plan my next hour route leveling rewards reputation attunement",
-    [118]="gather routes mining herbalism skinning fishing farm max skill gold hourly materials"
+    [118]="gather routes mining herbalism skinning fishing farm max skill gold hourly materials",
+    [119]="advisor picks gear upgrades cost difficulty distance access",
+    [120]="coach quest leveling itinerary time budget group",
+    [121]="lens map markers rewards branches prerequisites filters",
+    [122]="harvest gathering observations spots mining herbs circuit history",
+    [123]="profits farming gold per hour analytics materials trends trials",
+    [124]="ready dungeon readiness quests access keys lockouts loot",
+    [125]="builds talents spec outlook future upgrades targets comparison",
+    [126]="mini dashboard compact panels overlay hud layout"
 }
 local function group(n)
-    return n>=112 and "Hub" or n>=102 and "Track" or n>=91 and "Kit" or n>=84 and "Focus" or n>=74 and "Explore" or n>=62 and "Play" or n>=50 and "Tools"
+    return n>=119 and "Coach" or n>=112 and "Hub" or n>=102 and "Track" or n>=91 and "Kit" or n>=84 and "Focus" or n>=74 and "Explore" or n>=62 and "Play" or n>=50 and "Tools"
         or n>=38 and "Guide" or n>=26 and "More" or n>=14 and "Planner" or "Account"
 end
 local function lower(s) return (strlower or string.lower)(s or "") end

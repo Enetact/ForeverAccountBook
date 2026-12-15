@@ -1,4 +1,4 @@
-# Forever AccountBook 3.1.1 in game
+# Forever AccountBook 3.2.0-beta.1 in game
 
 On the Journal, click **Start** or type `/fabook start`. **First steps** opens the relevant screens and marks checks that already have a record. If a bank is missing, visit it on the character who owns it. To see an alt, log in on that character once with the add-on enabled.
 
@@ -47,7 +47,7 @@ Each character has up to 20 pins. Completed pins remain available for removal un
 
 ## Client checks before public release
 
-1. With the game closed, extract the single add-on folder under `_forever_/Interface/AddOns`. Leave the WTF folder untouched. Launch the game and verify the version in Settings. Run `/fabook check` outside combat. Expect 441 successful render checks and inspect `/faberrors`.
+1. With the game closed, extract the single add-on folder under `_forever_/Interface/AddOns`. Leave the WTF folder untouched. Launch the game and verify the version in Settings. Run `/fabook check` outside combat. Expect 473 successful render checks and inspect `/faberrors`.
 2. Try the [guide checks](Guide.md). Verify quest pins and nearby distances, the tracker's visibility during combat and in a group instance, drag and fold, large fonts, contrast and each theme. Compare your current XP, level-up and rested amount with the native UI.
 3. Check a real repeatable quest before and after turn-in and across its reset. Verify one recorded visit and the approach to its entrance. Compare a manually saved spot with the map and a different character's journal.
 4. Inspect a stack listing, a commodity and a known craft. Confirm quote age, quantity, minimum yield and fees before using any estimate. A missing price should stay unknown. Confirm no auction, movement or group action occurs from a view.

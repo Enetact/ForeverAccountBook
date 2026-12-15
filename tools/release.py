@@ -120,7 +120,8 @@ def smoke(root, path):
             archive.extractall(install)  # Called only after exact path and contents verification.
         tests = install / "tests"
         tests.mkdir()
-        for filename in ("test_ui.py", "test_first_login.py", "test_hub.py"):
+        for filename in ("test_ui.py", "test_first_login.py", "test_hub.py", "test_coach.py",
+                         "test_coach_field.py", "test_coach_gear.py", "test_coach_map.py"):
             shutil.copyfile(root / "tests" / filename, tests / filename)
         for test in sorted(tests.glob("*.py")):
             subprocess.run([sys.executable, "-B", str(test)], cwd=install, check=True)

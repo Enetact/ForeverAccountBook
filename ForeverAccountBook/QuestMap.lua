@@ -49,7 +49,7 @@ local function resolve(ctx,id,allowZone,batch)
         p.label=(raw.legacy and "Classic hint  •  " or "")..step.."  •  "..name
         p=N.copy(p)
     end
-    return {map=map,p=p,actual=actual.id,logged=a~=nil,step=step,name=name}
+    return {map=map,p=p,actual=actual.id,logged=a~=nil,ready=a and a.done==true or false,step=step,name=name}
 end
 local function open(c,map,d,id)
     local ok,why=available(c)
@@ -70,7 +70,17 @@ local function open(c,map,d,id)
         return refuse("Could not confirm the requested zone. Check the World Map or use the Activity map.")
     end
     watch=nil
-    if d and d.points then
+    if d and d.lens then
+        local marked,reason=M.previewLens(c,d.points)
+        if marked then
+            watch={lens=d.lens,route=M.lensPreview(c)}
+            local count=#d.points
+            message(N.zone(map).."  •  "..count..(count==1 and " quest pin" or " quest pins").." numbered as in Quest lens.")
+        else
+            M.previewQuest(c,nil)
+            message(reason or "Quest markers unavailable.")
+        end
+    elseif d and d.points then
         local marked,reason=M.previewRoute(c,d.points)
         message(marked and (N.zone(map).."  •  "..#d.points.." stops. Start at gold 1.") or
             (reason or "Route markers unavailable.").."  •  See Route map for stops.")
@@ -120,10 +130,49 @@ function W.showQuest(c,id)
     if not d then return refuse(reason) end
     return open(c,d.map,d,id)
 end
+-- An entire filtered page is one preview. Never reuse an old number for a
+-- different quest after a hand-in, a prerequisite change or a waypoint move.
+local function matches(ctx,record,batch)
+    if type(record.loc)~="table" then return end
+    local d=resolve(ctx,record.questKey,false,batch)
+    local p=d and d.p
+    local a=record.loc
+    if p and a and d.actual==record.actual and d.step==record.step and p.map==a.map and
+        p.x==a.x and p.y==a.y and d.logged==record.logged and d.ready==record.ready then
+        p.style=record.style
+        return p
+    end
+end
+function W.showLens(c,map,records)
+    if ns.checking then return false end
+    local ok,why=available(c)
+    if not ok then return refuse(why) end
+    if not integer(map,100000) or type(records)~="table" or #records<1 or #records>6 then
+        return refuse("Choose a populated zone in Quest lens.")
+    end
+    local ctx,points,lens,batch=Q.context(c),{},{},{}
+    for i,r in ipairs(records) do
+        local p=type(r)=="table" and matches(ctx,r,batch)
+        if not p or p.map~=map then return refuse("Quest details changed. Refresh Quest lens and try again.") end
+        points[i]=p
+        lens[i]={questKey=r.questKey,actual=r.actual,step=r.step,logged=r.logged,ready=r.ready,loc=p}
+    end
+    return open(c,map,{points=points,lens=lens})
+end
 -- The player may close, pan away, abandon or finish while the map is up.
 -- Never move them to another map or reactivate a dismissed marker.
 function W.refresh(c)
     if not watch or c~=J.player() then return end
+    if watch.lens then
+        if not watch.route or M.lensPreview(c)~=watch.route then watch=nil;return end
+        local ctx,batch=Q.context(c),{}
+        for _,entry in ipairs(watch.lens) do
+            if not matches(ctx,entry,batch) then
+                watch=nil;M.previewQuest(c,nil);return
+            end
+        end
+        return
+    end
     local old=M.previewing(c)
     if not old or old~=watch.point then watch=nil;return end
     local d=resolve(Q.context(c),watch.id,false)

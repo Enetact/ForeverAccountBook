@@ -1,12 +1,12 @@
 # Forever AccountBook player guide
 
-A self-contained WoW Forever add-on for equipment planning, dungeon loot, quest and reputation progress, crafting, shopping lists and account history. Version 3.1.1 targets the Forever 1.60.1 client. Open **Account** for your journal, **Planner** for equipment, **Guide** for quest routes, gold and groups, and **More** for the slot finder, runs and reminders.
+A self-contained WoW Forever add-on for equipment planning, dungeon loot, quest and reputation progress, crafting, shopping lists and account history. Version 3.2.0-beta.1 targets the Forever 1.60.1 client. Open **Account** for your journal, **Planner** for equipment, **Guide** for quest routes, gold and groups, and **More** for the slot finder, runs and reminders.
 
 [Back to the project](../README.md) · [Gallery](Gallery.md) · [Commands](#commands) · [Gear](#find-upgrades) · [Quest routes](#pick-a-quest-and-get-directions) · [Account records](#what-the-journal-records)
 
 ## What's new in 3.1
 
-With 3.1.1, **Settings → Checks** and **About** show the actual client build when WoW supplies it. Build 71427 keeps interface 16001. See [equipment corrections](Catalog.md) and [quest availability](QuestData.md) for what changed. For caster gear marked **Spell bonus unverified**, inspect the item, then open the comparison again.
+With 3.2.0-beta.1, **Settings → Checks** and **About** show the actual client build when WoW supplies it. Build 71427 keeps interface 16001. See [equipment corrections](Catalog.md) and [quest availability](QuestData.md) for what changed. For caster gear marked **Spell bonus unverified**, inspect the item, then open the comparison again.
 
 - Plan your next 15 to 120 minutes from **Hub → [Quest session](SessionPlan.md)**. Change goals, inspect the time and travel estimate or edit the order.
 - Choose **Hub → [Gather routes](GatherRoutes.md)** to scout skill-up circuits and compare skill 300 farms with timed results.
@@ -40,6 +40,10 @@ Extract the ZIP directly into `_forever_/Interface/AddOns/` with the game closed
 4. Choose **Inventory**, select **Bags**, **Bank** or **Worn**, and enable **All alts** to search across the account. Hover an item for counts by owner and location. Right-click the minimap icon to open all bags.
 5. Alt-click an item to make it a goal on the selected character. In **My goals**, enter an item ID, quest ID or currency goal and press Enter. Right-click an existing goal to remove it.
 6. Open **History** for charts and a journal of changes. Drag the window's background or minimap button to reposition it. Use + and − to adjust scale. The mouse wheel changes pages.
+
+## Use Coach
+
+Choose **Coach** or type `/fabook coach` for a timed itinerary. Use the [Coach guide](Coach.md) for the upgrade advisor, quest map, personal gathering spots, route earnings, dungeon checks, spec previews and optional mini dashboard. Right-click **Coach** to edit the compact display.
 
 ## Decide what to do next
 
@@ -184,6 +188,15 @@ Both `/accountbook` and `/fabook` support these commands.
 | Example | Result |
 | --- | --- |
 | `/fabook` | Open or close the window |
+| `/fabook coach` | Plan a session by activity and available minutes |
+| `/fabook advisor` | Rank upgrades by gain and effort |
+| `/fabook lens` | Explore quest pins, rewards and linked steps |
+| `/fabook harvest` | Record personal gathering visits and review circuits |
+| `/fabook profits` | Compare wallet and material rates for timed trials |
+| `/fabook ready` | Review wing checks, quests and loot |
+| `/fabook builds` | Compare current and alternate gear plans |
+| `/fabook mini` | Configure the compact gameplay display |
+| `/fabook mini toggle` | Toggle the current player’s mini dashboard |
 | `/fabook help` | Read the quick start |
 | `/fabook hour` or `/fabook questsession` | Plan an editable session. The older `/fabook session` command keeps its original purpose |
 | `/fabook gatherroute mining` | Browse skill-up loops. Also accepts herbalism, skinning or fishing |
@@ -252,7 +265,7 @@ Direct page shortcuts include `bags`, `bank`, `gear`, `money`, `quests`, `keys`,
 
 ## Data and compatibility
 
-Version 3.1.1 targets Forever 1.60.1, interface 16001. Navigation and common controls support English, German, Spanish, French and Brazilian Portuguese. Some instructions, plan names and data descriptions remain in English. The add-on uses game-localized names when the APIs provide them. The game persists `ForeverAccountBookDB` as account-wide SavedVariables on logout or UI reload. Each character is keyed by its game GUID. Different WoW accounts and installations maintain independent records. No external service or helper is needed. No data is transmitted. Avoid sharing SavedVariables files publicly.
+Version 3.2.0-beta.1 targets Forever 1.60.1, interface 16001. Navigation and common controls support English, German, Spanish, French and Brazilian Portuguese. Some instructions, plan names and data descriptions remain in English. The add-on uses game-localized names when the APIs provide them. The game persists `ForeverAccountBookDB` as account-wide SavedVariables on logout or UI reload. Each character is keyed by its game GUID. Different WoW accounts and installations maintain independent records. No external service or helper is needed. No data is transmitted. Avoid sharing SavedVariables files publicly.
 
 The add-on favors last observed values when data is unavailable. It waits until combat ends to collect again. Unavailable values, unvisited banks and characters that have never logged in cannot be reconstructed. Some fields vary by client build and unlocks. If the window is off-screen, run `/fabook reset`.
 

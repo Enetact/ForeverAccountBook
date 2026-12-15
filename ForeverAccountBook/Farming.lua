@@ -53,7 +53,7 @@ route("herbs","Barrens herbs",15,26,H,"The Barrens",1413,{{52,30,"The Crossroads
  "Sweep the grass and brush northwest of town. Track herbs and return along a parallel strip of open ground.",
  "Start with Peacebloom and Silverleaf. Only add Briarthorn at skill 70. Avoid occupied camps.",
  "Price each herb separately. List small lots suitable for a few potions before a large batch.","Herbalism",1)
-route("deviate","Oasis fishing",18,36,nil,"The Barrens",1413,{{46.8,39.4,"Lushwater Oasis"},{55,42.9,"The Stagnant Oasis"}},{6522},
+route("deviate","Deviate Fish circuit",18,36,nil,"The Barrens",1413,{{46.8,39.4,"Lushwater Oasis"},{55,42.9,"The Stagnant Oasis"}},{6522},
  "Bring a pole and lures. Try ten casts along a clear bank, then compare a second oasis.",
  "Move if nearby beasts interrupt your casts. Alliance players should avoid Horde guards and hubs.",
  "Compare raw Deviate Fish with cooked output only if you know the recipe. Include the lure cost.","Fishing",1)
@@ -225,7 +225,7 @@ local function recommendations(c,all)
         if all or (ready and fit) then
             local why=not party and (r.side.." route") or level<r.lo and ("Later at "..r.lo)
                 or not trained and req or same and "In zone" or level>r.hi and "Lower level"
-                or r.skill and req or "Level fit"
+                or r.skill and (r.skill.." "..r.rank.."+") or "Level fit"
             local score=(same and 45 or 0)+(r.skill and 12 or 0)-math.abs(level-(r.lo+r.hi)/2)
             if hist and hist.n>=2 and hist.elapsed>=1200 then
                 score=score+(hist.rate>0 and math.max(3,16-hist.place) or hist.rate<0 and -8 or 0)

@@ -43,7 +43,7 @@ end
 
 local A,B,J,P=ns.Focus,ns.GearCompare,ns.Journey,ns.Planner
 local j=J.sessions[c];local f
-assert(ns.PageCount()==118 and not c.focusClock)
+assert(ns.PageCount()==126 and not c.focusClock)
 cmd("focus 15");f=ForeverAccountBookWindow
 assert(f.recommend:visible() and f.windows:visible() and f.head.txt=="Quick plan")
 assert(A.minutes(c)==15 and not c.focusClock)
@@ -144,6 +144,6 @@ click(f.filters[4]);assert(f.rows[2].record and not f.rows[3].record)
 click(f.action);assert(not A.route)
 cmd("timer");click(f.timer.toggle);now=now+77;emit("PLAYER_LOGOUT")
 assert(c.focusClock and c.focusClock.seconds==77 and not A.clock(c).running)
-cmd("check");clean();assert(ns.check.passed==441 and c.focusClock.seconds==77)
+cmd("check");clean();assert(ns.check.passed==473 and c.focusClock.seconds==77)
 print("PASS - session budgets, pause/resume, notice and logout, gear pair selection, saved stats, map paths and farm rates")
 """)

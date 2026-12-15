@@ -3,9 +3,9 @@ local _,ns=...
 local Q,N,P,G,I,J=ns.Guide,ns.Nav,ns.Planner,ns.Gear,ns.Insights,ns.Journey
 local row,qrow=Q.row,Q.qrow
 Q.sections={
-    {"Quest guide",134400,{"For you","Near me","Gear quests","Access"}},
+    {"Quest guide",134269,{"For you","Near me","Gear quests","Access"}},
     {"Quest library",133741,{"All quests","In log","Turned in","By zone"}},
-    {"Quest details",134331,{"Steps","Chain","Rewards","Directions"}},
+    {"Quest details",134331,{"Overview","Chain","Rewards","Directions"}},
     {"Navigation",134269,{"Direction","Places","New pin","Options"}},
     {"Gold farms",133784,{"For you","All farms","Route","Markets"}},
     {"Farm log",134939,{"Session","Loot","History","Rankings"}},
@@ -48,7 +48,7 @@ local function library(ctx,mode,needle)
         for _,id in ipairs(ns.QuestIDs) do add(id) end
         for id in pairs(ctx.live) do if not ns.QuestIndex[id] then add(id) end end
     end
-    local info=(zone and zone.."   •   " or "")..#list.." quests   •   Click for details. Right-click to plan a route."
+    local info=(zone and zone.."   •   " or "")..#list..(#list==1 and " quest" or " quests").."   •   Click for details. Right-click to plan a route."
     local empty="No matches. Search by title, ID, giver or zone."
     ctx.library={key=key,rows=list,info=info,empty=empty}
     return list,info,empty
@@ -137,7 +137,7 @@ local function rewards(ctx,q)
         local v=r or {id=id,name=meta and meta.name or G.title({id=id}),source="Quest",questID=q.id}
         local title=v.name
         local b=row(title,r and ((G.labels[r.slot] or "Gear").."  •  "..(r.delta or r.note or "Compare")) or ("Item #"..id.."  •  Check eligibility. Click to track."),
-            choice[id] and "Choice" or "Reward",r and (r.gain and string.format("%+.1f pts",r.gain) or "Compare") or "Track",
+            choice[id] and "Choice" or "Reward",r and (r.gain and G.formatGain(r.gain).." pts" or "Compare") or "Track",
             function(mouse)
                 if mouse=="RightButton" then ns.ItemMenu(ctx.c,v)
                 elseif r then I.open(ctx.c,r)
@@ -436,7 +436,7 @@ local function toolbar(c,t,m,tile,action)
         if used then n=#used.group.steps end
         local link=(n>1) and ("Step "..(used and used.index or q.step or "?").." of "..n) or "Check links"
         local pt,status=Q.destination(ctx,q)
-        card(1,"QUEST   /   "..Q.lv(q),Q.state(ctx,q),q.zone or "Unknown zone",134400,40,1)
+        card(1,"QUEST   /   "..Q.lv(q),Q.state(ctx,q),q.zone or "Unknown zone",134331,40,1)
         card(2,"CHAIN",link,used and used.group.name or "Prerequisites and leads",134332,40,2)
         card(3,"REWARDS",#(q.rewards or {}).." items",#(q.choices or {})>0 and "Choose one alternative" or "Items and reputation",132637,40,3)
         card(4,"DIRECTIONS",status,pt and (pt.legacy and "Classic hint" or N.format(pt)) or "Review known points",134269,40,4)
@@ -448,7 +448,7 @@ local function toolbar(c,t,m,tile,action)
         card(2,"LIBRARY",#ns.QuestIDs.." quests",#(c.active or {}).." active   •   Search all",133741,39)
         if count==0 and t~=49 then card(3,"MY ROUTE","Build a route","Preview local stops",132620,49)
         else card(3,"MY ROUTE",count.." remaining","Next stop",132620,47,count>0 and 2 or 1) end
-        card(4,"COMPASS",p and p.label or "Navigation",p and N.format(p) or "Coordinates and places",134400,41)
+        card(4,"COMPASS",p and p.label or "Navigation",p and N.format(p) or "Coordinates and places",134269,41)
         if t==39 then action("Zones",go(46))
         elseif t==47 then action("Build",go(49))
         elseif t==49 then action("Queue",go(47))

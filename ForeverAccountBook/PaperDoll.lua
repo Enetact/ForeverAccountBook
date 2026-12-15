@@ -1,6 +1,7 @@
 -- Uses an actual PlayerModel only for the logged-in unit. Alts have their own saved gear.
 local _,ns=...
 local G,P=ns.Gear,ns.Planner
+local relicClass={DRUID=true,PALADIN=true,SHAMAN=true}
 local function stateColor(r)
     if r.state=="Equipped" then return "6ee0c6" end
     if r.owned then return "f0c989" end
@@ -88,8 +89,8 @@ function ns.NewDoll(parent,ui)
             local v=self.view
             local pick=self.best
             local body="Equipped    "..G.title(r.worn).."\nTarget    "..G.title(r.target)
-            if r.target then body=body.."\n"..G.source(r.target).."\n"..G.delta(r.worn,r.target) end
-            if pick then body=body.."\nSuggested  •  "..pick.name.."  ("..string.format("%+.1f",pick.gain)..")" end
+            if r.target then body=body.."  •  "..r.state.."\n"..G.source(r.target).."\n"..G.delta(r.worn,r.target) end
+            if pick then body=body.."\nSuggested  •  "..pick.name.."  ("..G.formatGain(pick.gain)..")" end
             body=body.."\nShift-click for all sources in this slot."
             ui.tip(self,G.labels[self.slot],body,v and (v.link or "item:"..v.id))
         end)
@@ -106,22 +107,29 @@ function ns.NewDoll(parent,ui)
         local m=G.compare(c,p)
         local best=ns.Insights and ns.Insights.best(c) or {}
         setModel(live,c)
-        self.plan:SetText(p.name.."    /    "..p.phase)
-        self.status:SetText(m.equipped.." equipped    •    "..m.owned.." of "..m.total.." owned")
+        self.plan:SetText("Plan  •  "..p.name.."  /  "..p.phase)
+        self.status:SetText("Targets    "..m.equipped.." equipped    •    "..m.owned.." of "..m.total.." owned")
         self.bar(m.total>0 and m.owned/m.total or 0,jade)
         for slot,b in pairs(self.cells) do
             local r=m.slots[slot]
             local v=r.worn
-            if P.mode==2 then v=r.target end
+            if P.mode==2 or (P.mode==3 and r.target) then v=r.target end
             b.r=r;b.view=v;b.best=best[slot]
+            local showGain=P.mode==1 and b.best
             ui.color(b.bg,slot==P.slot and "205061" or "122a39")
-            ui.color(b.edge,b.best and "6ee0c6" or stateColor(r))
+            ui.color(b.edge,showGain and jade or stateColor(r))
             b.art:SetTexture(v and (v.icon or G.icon(v.id)) or "Interface\\Buttons\\UI-EmptySlot")
             b.name:SetText(v and G.title(v) or (P.mode==2 and "No target" or (c.gear and "Empty" or "Unseen")))
             ui.paint(b.name,v and (ui.quality[v.quality] or ink) or ash)
-            local suffix=b.best and string.format("   +%.1f",b.best.gain) or (slot<16 and r.state and ("   •   "..r.state) or "")
-            b.where:SetText(G.labels[slot]..suffix)
-            ui.paint(b.where,b.best and "6ee0c6" or ash)
+            -- Ownership describes the plan target, never the item in the Worn view.
+            local title=G.labels[slot]
+            if slot==18 then title=relicClass[c.class] and "Relic" or "Ranged" end
+            if slot<16 then
+                if showGain then title=title.."   "..G.formatGain(b.best.gain)
+                elseif P.mode~=1 and r.state then title=title.."   •   "..r.state end
+            end
+            b.where:SetText(title)
+            ui.paint(b.where,showGain and jade or ash)
             if P.mode==3 and slot<16 and r.target and r.state~="Equipped" then
                 b.name:SetText(">  "..G.title(r.target));ui.paint(b.name,gold)
             end

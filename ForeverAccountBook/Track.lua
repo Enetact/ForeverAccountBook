@@ -18,6 +18,7 @@ for i,d in ipairs(T.sections) do P.groups[101+i]=d[3] end
 local N,D,L,R,B=ns.NextUp,ns.DungeonPrep,ns.LevelRoad,ns.FarmReview,ns.BagAtlas
 local handlers={S,E,C,H,A,N,D,L,R,B}
 function T.rows(c,n,m,q,context)
+    if n>=119 then return ns.Coach.rows(c,n,m,q,context) end
     if n>=112 then return ns.Hub.rows(c,n,m,q,context) end
     if n==108 then return D.rows(c,m,context) end
     return handlers[n-101].rows(c,m,q)
@@ -45,6 +46,7 @@ function T.delta(d)
     return not d and "No match" or d==0 and "Even" or (d<0 and "-" or "+")..S.format(math.abs(d))
 end
 function T.describe(c,n)
+    if n>=119 then return ns.Coach.describe(c,n) end
     if n>=112 then return ns.Hub.describe(c,n) end
     local s=handlers[n-101].summary(c)
     if n==102 then return S.format(s.elapsed),s.title.."   •   "..s.kills.." kills"
@@ -60,6 +62,7 @@ function T.describe(c,n)
 end
 local marks={"6ee0c6","f0c989","91cafe","d8b2ff"}
 function T.toolbar(c,t,m,tile,action,menu,entry)
+    if t>=119 then return ns.Coach.toolbar(c,t,m,tile,action,menu,entry) end
     if t>=112 then return ns.Hub.toolbar(c,t,m,tile,action,menu,entry) end
     local function go(mode) return function() ns.Navigate(t,mode) end end
     local function update(fn,...)

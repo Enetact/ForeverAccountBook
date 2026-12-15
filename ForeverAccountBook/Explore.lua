@@ -277,6 +277,7 @@ function E.homeMenu(c,r)
     E.menu(title(n),choices)
 end
 local function describe(c,n)
+    if n>=119 then return ns.Coach.describe(c,n) end
     if n>=112 then return ns.Hub.describe(c,n) end
     if n>=102 then return ns.Track.describe(c,n) end
     if n>=91 then return ns.Kit.describe(c,n) end
@@ -324,7 +325,7 @@ local function home(c,m)
     if m==1 then
         for i,n in ipairs(pins) do
             local value,note,progress=describe(c,n)
-            local group=n>=112 and "Hub" or n>=102 and "Track" or n>=91 and "Kit" or n>=84 and "Focus" or n>=74 and "Explore" or n>=62 and "Play" or n>=50 and "Tools" or n>=38 and "Guide" or n>=26 and "More" or n>=14 and "Planner" or "Account"
+            local group=n>=119 and "Coach" or n>=112 and "Hub" or n>=102 and "Track" or n>=91 and "Kit" or n>=84 and "Focus" or n>=74 and "Explore" or n>=62 and "Play" or n>=50 and "Tools" or n>=38 and "Guide" or n>=26 and "More" or n>=14 and "Planner" or "Account"
             local r=row(title(n),note,"0"..i.."   /   "..T(group),value,go(n),ns.PageIcon(n))
             r.page=n;r.home=true;r.progress=progress;r.caption=T("Open").." "..title(n)
             r.tint=({"6ee0c6","f0c989","91cafe","d8b2ff","ffaf93","94e1ac"})[i]

@@ -2,7 +2,18 @@
 
 ## December 15, 2026 compatibility review
 
-The active US Forever build and local ARM64 executable both report 1.60.1.71427. The [extracted UI comparison](https://github.com/Gethe/wow-ui-source/compare/733304ddcbc8d5253be566457fd2e95f59985d76...28a0b3411eda620d36866662e04400b8d27cdd2f) changed only version.txt. Two earlier FrameXML warnings referred to repeated AccountBook binding headers. The 3.1.1 manifest retains interface 16001. Tests exercise the binding XML, build display and item cache in simulation. A live 3.1.1 login remains unverified.
+The active US Forever build and local ARM64 executable both report 1.60.1.71427. The [extracted UI comparison](https://github.com/Gethe/wow-ui-source/compare/733304ddcbc8d5253be566457fd2e95f59985d76...28a0b3411eda620d36866662e04400b8d27cdd2f) changed only version.txt. Two earlier FrameXML warnings referred to repeated AccountBook binding headers. The 3.1.1 manifest retains interface 16001. Tests exercise the binding XML, build display and item cache in simulation. An interface reload confirmed 3.1.1 in the active game session. A fresh client launch remains untested.
+
+## 3.1.1 and 3.1.2 local betas on December 15, 2026
+
+The level 31 Priest remained stationary outside combat. The game reported build 1.60.1.71427 and interface 16001. The interface check rendered 441 of 441 views with zero caught errors on 3.1.1 and both betas.
+
+- **3.1.1 baseline** — Blizzard's talent screen showed Discipline 22/0/0. A separate Shadow plan appeared as the enchant specialization. Some occupied slots read “Missing”, a small gain appeared as +0.0 and the head comparison repeated Nature Resistance. Quest details had two Steps controls. The Felwood gathering preview placed six numbered stops on the World Map.
+- **3.1.2-beta.1 equipment** — Journal and Enchants showed Discipline. Equipment kept the Shadow plan separate. The 3D model, rings, trinkets and ranged label rendered correctly. The head comparison showed +10 Nature Resistance once. Truefaith Gloves showed +0.04 in Worn, Slot finder and Comparison, with 14.36 equipped and 14.40 proposed.
+- **3.1.2-beta.1 quests and gathering** — Washte Pawne opened on Overview and Steps opened its walkthrough. The tracker showed 32 quests over eight pages. Its Map button hid the tracker and displayed a gold marker at 44.9, 59.1 in The Barrens. Closing the map restored page one. Page two showed live objective counts. The tracker cleared chat and the player frame and was turned off again. Zygor's guide and arrow remained visible. Herbalism 174/225 showed Arathi as a level 34 preview and Hillsbrad as an earlier option with uncertain skill gains. All five Arathi stops matched the preview on the Blizzard map. Gold farms showed Skinning 150+ and separate fishing routes.
+- **3.1.2-beta.2** — Slot finder showed “Check access” for Everglowing Robe and “Min 15” for Grayson's Torch. The off-hand comparison identified the equipped two-handed staff and prompted a paired comparison. Open quest guide led to The Coastal Menace and its three reward choices. Diagnostics showed 17 equipment records, 32 active quests, 13 reputations and five professions. Both betas reported zero distinct issues via `/faberrors` after manual checks.
+
+The tests used interface reloads. The two earlier FrameXML binding warnings did not recur during the checks. Bank data came from an earlier visit. Combat, talent changes, switching characters, vendor and auction transactions, quest completion, actual gathering yields and gold per hour were outside the live pass.
 
 ## 3.1 beta on December 14, 2026
 

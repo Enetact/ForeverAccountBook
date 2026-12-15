@@ -64,6 +64,8 @@ local function art(view,id)
         end
     end
 end
+-- Shared by the quest lens. Each surface owns its own tile cache.
+M.art=art
 function M.rows(c,mode)
     local ctx=Q.context(c,mode<3)
     local here=c==J.player() and N.here()

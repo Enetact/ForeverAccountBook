@@ -194,6 +194,7 @@ assert(r.gain==2 and r.oldScore==13 and r.replaces=="Candidate 91005 + Candidate
 c.gear={list[1]}
 list={rec(91112,17,25)}
 assert(one(17).verdict=="Compare" and not one(17).gain and one(17).extra:match("two%-handed"))
+assert(one(17).requiresMainHand)
 list={rec(91113,16,25)}
 assert(one(16).verdict=="Compare" and not one(16).gain)
 c.gear=nil
