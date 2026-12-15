@@ -2,6 +2,10 @@
 
 Reviewed December 13, 2026 against version 3.0.0 for WoW Forever build 1.60.1.71346. The [MIT license](../LICENSE) covers original code. The [credits](../THIRD_PARTY_NOTICES.md) identify third-party material. The 3.1.0 decision is recorded below. A citation alone cannot establish whether a database was copied or independently checked.
 
+## 3.2.0 package review
+
+The Coach modules use the existing quest, equipment, map and gathering data, character snapshots and player-entered observations. The release adds no external data tables, packaged map art or third-party runtime dependencies. The map uses client-provided art when available. The existing license and third-party notices remain in the archive. The 3.1.0 clearance below covers the unchanged data inputs.
+
 ## 3.1.1 package review on December 15, 2026
 
 The update corrects individual game facts in the shipped catalog and removes an unavailable quest and its reputation link. The [equipment guide](Catalog.md) describes the stat conversions and the [credits](../THIRD_PARTY_NOTICES.md) identify the references. No external guides, images, executable dependencies or database files were added to the archive. Earlier decisions are recorded below.

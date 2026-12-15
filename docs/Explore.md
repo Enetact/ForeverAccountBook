@@ -43,7 +43,7 @@ All new features run inside the addon and use the same account SavedVariables. N
 
 ## Client verification
 
-1. With WoW closed, extract the ZIP into the Forever AddOns directory. Keep your existing WTF folder. Confirm version 3.2.0-beta.1, use `/fabook check` out of combat and look for 473 successful render checks. Use `/faberrors` for recorded errors.
+1. With WoW closed, extract the ZIP into the Forever AddOns directory. Keep your existing WTF folder. Confirm version 3.2.0, use `/fabook check` out of combat and look for 473 successful render checks. Use `/faberrors` for recorded errors.
 2. Rearrange cards, set the start page, reload and compare an alt. Check another character's notes and card order for isolation.
 3. Compare one projected item against the game tooltip. Revisit after changing talents, gear or level. Check a second ring slot.
 4. Pick a quest with a numerical objective. Verify the count, completion, compass and hand-in against the game. Try leaving combat without switching pages.
