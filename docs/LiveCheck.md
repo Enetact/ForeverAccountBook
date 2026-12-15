@@ -1,5 +1,11 @@
 # In-game test record
 
+## 3.3.0 verification scope
+
+No live Forever client or raid was available for this release. The maintainer requested an automated release. The [Raid Night guide](RaidNight.md) records the remaining client checks. In particular, no real subgroup, saved-instance response, map artwork, combat transition, performance or UI placement has been verified for 3.3.0.
+
+The offline tests use the actual addon manifest with Lua 5.1 and simulated frames. They exercise 17 raid pages, 10-, 20- and 40-player rosters, restricted data, encounter receipts, reconnects, lockout changes, shopping, archived nights, bingo, character separation and private notes. The pre-existing dashboard matrix covers 473 views across 72 profiles. Each clean-install rehearsal reads the extracted files, including the four raid test modules.
+
 ## 3.2.0 verification scope
 
 The 3.2 beta passed the simulated 473-view interface check and the level, faction and profile matrix. The beta was installed locally and its files were verified against its archive. A fresh launch, a live upgrade and the [Coach in-game checks](Coach.md#in-game-checks) remain unverified for 3.2. Earlier client results below apply only to the versions named.

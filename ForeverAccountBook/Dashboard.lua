@@ -964,6 +964,7 @@ local function listing(c,owners,context)
         row("Upgrade details","Compare weighted stats with equipped gear.","Hub","/fabook why",nil,113)
         row("Shopping list","Combine supplies, prices and personal extras.","Hub","/fabook shop",nil,114)
         row("Run companion","Review bosses, objectives and observed loot.","Hub","/fabook companion",nil,115)
+        row("Raid Night","Open Run companion, then Options and Raid Night.","Hub","/fabook raidnight",nil,115)
         row("Inbox","Review alerts and set quiet hours.","Hub","/fabook notices",nil,116)
         row("Quest session","Plan your next hour, compare rewards and edit the order.","Hub","/fabook hour",nil,117)
         row("Gather routes","Level a gathering profession or compare routes at skill 300.","Hub","/fabook gatherroute",nil,118)
@@ -1235,6 +1236,7 @@ render=function()
     ns.EndTimer("render",started)
 end
 showPage=function(n,which,mode,d,boss)
+    if ns.RaidNight then ns.RaidNight.hide() end
     ensureWindow()
     remember()
     win.overlay:Hide()
@@ -1340,6 +1342,7 @@ function ns.CheckUI()
 end
 function ns.FillInput(s) win.edit:SetText(s);win.edit:SetFocus() end
 function ns.Changed()
+    if ns.RaidNight then ns.RaidNight.refresh() end
     if win and win:IsShown() then render() end
 end
 local function open()
@@ -1392,6 +1395,12 @@ ns.FieldBar.install(fieldUI)
 ns.MiniDash.install(fieldUI,function() return win and win:IsShown() end)
 ns.Splits.install(fieldUI)
 ns.RunCompanion.install(fieldUI)
+if ns.RaidNight then
+    ns.RaidNight.install(fieldUI,function()
+        if win then win:Hide() end
+        if chosen~=ns.key then chosen=ns.key;stack={} end
+    end)
+end
 ns.QuickJump.install(fieldUI,open)
 ns.RewardChoices.install(fieldUI)
 ns.InstallCompanion({at=at,box=box,label=label,button=button,paint=paint,visible=visible})
@@ -1412,6 +1421,8 @@ SlashCmdList.FOREVERACCOUNTBOOK=ns.Guard("Slash command",function(msg)
         o.x,o.y,o.scale,o.angle,o.hidden=nil,nil,nil,nil,nil
         applyScale(); place(); showPage(1)
     elseif cmd=="minimap" then o.hidden=not o.hidden; minimap(); place()
+    elseif cmd=="raidnight" or (cmd=="raid" and arg~="") then
+        ns.RaidNight.command(J.player(),msg:match("^ *[^ ]+ *(.-) *$"))
     elseif cmd=="harvest" then ns.Harvest.command(current(),arg)
     elseif cmd=="mini" and arg=="toggle" then ns.MiniDash.toggle(ns.Journey.player())
     elseif ns.Coach.commands[cmd] then ns.Navigate(ns.Coach.commands[cmd],1)

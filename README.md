@@ -18,6 +18,10 @@ Look for **Forever AccountBook** on [CurseForge](https://www.curseforge.com/wow/
 
 WoW stores the last observed records locally in `ForeverAccountBookDB`. An unvisited bank is unknown. When updating, leave the `WTF` folder intact.
 
+## Raid Night in 3.3
+
+Open **Run companion → Options → Raid Night** or type `/fabook raidnight`. Start a private raid journal, compare drops against your wishlist, pack supplies, and review errands before leaving. Preserve the story behind an item or play a themed bingo card on a break. [Read the Raid Night guide](docs/RaidNight.md).
+
 ## What’s new in 3.1
 
 Open **Hub** and choose [Quest session](docs/SessionPlan.md) or [Gather routes](docs/GatherRoutes.md). Shortcuts include `/fabook hour`, `/fabook gatherroute mining` and `/fabook maxgold herbalism`. The gathering planner includes 42 outdoor scouting loops. A timed comparison keeps wallet changes and unsold material estimates separate.

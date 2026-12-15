@@ -84,6 +84,16 @@ function D.open(c,dungeon,who)
     if d then choose(c,d,boss(d,who)) end
     ns.Navigate(78,d and 2 or 1)
 end
+local function raidMarks(c,d)
+    local n=ns.RaidNight and ns.RaidNight.active(c)
+    if n and d==ns.RaidNight.wing(n) then return n.marks end
+end
+function D.raidMark(c,d,floor)
+    if not raidMarks(c,d) or not instances[d.name] then return end
+    local s=choose(c,d)
+    s.floor=floor
+    ns.Navigate(78,2)
+end
 local function state(c) return states[c] or choose(c,defaultDungeon(c)) end
 function D.selection(c)
     if not c then return end
@@ -211,6 +221,9 @@ local function levels(c,s)
     for _,key in ipairs(r.floors) do a[#a+1]=key end
     local current=interior(c,s.d,here(c))
     if current then a[#a+1]=current end
+    for _,v in ipairs(raidMarks(c,s.d) or {}) do
+        if positive(v.floor,100000) and not find(a,v.floor) then a[#a+1]=v.floor end
+    end
     for _,b in ipairs(s.d.bosses) do
         local p=point(c,s.d,b)
         if p and type(p.floor)=="number" and not find(a,p.floor) then a[#a+1]=p.floor end
@@ -454,13 +467,20 @@ function D.make(parent,ui)
             "Shift-click a Classic floor to place a marker manually. Shift-right-click a row to remove it."
     end)
     s:SetScript("OnClick",function(self)
-        if not read(IsShiftKeyDown) then return end
         local st=f.state
-        if not st.b then st.message="Select a boss in the list first.";ui.draw();return end
-        if not floors[st.floor] then st.message="Manual placement requires a Classic floor.";ui.draw();return end
+        local mark=read(IsAltKeyDown) and raidMarks(f.c,st.d)
+        if not mark and not read(IsShiftKeyDown) then return end
+        if not mark and not st.b then st.message="Select a boss in the list first.";ui.draw();return end
+        if not mark and not floors[st.floor] then st.message="Manual placement requires a Classic floor.";ui.draw();return end
         local x,y=read(GetCursorPosition)
         local left,top,scale=read(self.GetLeft,self),read(self.GetTop,self),read(self.GetEffectiveScale,self)
         if not x or not y or not left or not top or not scale or scale<=0 then return end
+        if mark then
+            local ok=ns.RaidNight.mark(f.c,st.d,st.floor,(x/scale-left)*100/w,(top-y/scale)*100/h)
+            st.message=ok and "Saved in Raid Night  •  Field notes" or "Check pin limit, current character and combat."
+            ui.draw()
+            return
+        end
         if setPin(f.c,st,st.b,st.floor,(x/scale-left)*100/w,(top-y/scale)*100/h) then ui.first() end
     end)
     f.portal=button(s,0,0,25,25,"E",function(_,mouse)
@@ -469,6 +489,23 @@ function D.make(parent,ui)
     end)
     bind(f.portal,function() return f.state.d.name,f.state.d.zone.."  "..coord(f.state.d).."\nClick for compass. Ctrl-click for World Map." end)
     ui.color(f.portal.bg,"5f4323");ui.paint(f.portal.cap,gold)
+    f.landmarks={}
+    local function showMarks(c,d,k)
+        local marks=raidMarks(c,d)
+        for i=1,8 do
+            local p=marks and marks[i]
+            local pin=f.landmarks[i]
+            if p and p.floor==k then
+                if not pin then
+                    pin=button(s,0,0,25,24,"R"..i,function() ns.RaidNight.go(f.c,16) end)
+                    ui.color(pin.bg,"245755")
+                    bind(pin,function() return pin.mark.label,"Raid Night  •  "..coord(pin.mark).."  •  Field notes" end)
+                    f.landmarks[i]=pin
+                end
+                pin.mark=p;place(pin,s,p,13);pin:Show()
+            elseif pin then pin.mark=nil;pin:Hide() end
+        end
+    end
     local function addRow(i)
         local function pick(_,mouse)
             local r=f.entries[i].record
@@ -527,6 +564,7 @@ function D.make(parent,ui)
         local approach=k=="entrance"
         local native=type(k)=="number"
         local art=showMap(self,approach and ref.zone or k)
+        showMarks(c,d,k)
         visible(self.portal,approach)
         visible(self.prev,#a>1);visible(self.next,#a>1)
         if approach then

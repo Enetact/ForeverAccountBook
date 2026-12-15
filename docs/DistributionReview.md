@@ -2,6 +2,10 @@
 
 Reviewed December 13, 2026 against version 3.0.0 for WoW Forever build 1.60.1.71346. The [MIT license](../LICENSE) covers original code. The [credits](../THIRD_PARTY_NOTICES.md) identify third-party material. The 3.1.0 decision is recorded below. A citation alone cannot establish whether a database was copied or independently checked.
 
+## 3.3.0 package review
+
+Raid Night adds original Lua code and player-entered notes. The loot, gear, quest, map, enchant and gathering data are unchanged from 3.2.0. The package uses the installed client's textures and the existing emblem. No additional database, art files, libraries or account records are included. The license, notices and existing data review remain applicable.
+
 ## 3.2.0 package review
 
 The Coach modules use the existing quest, equipment, map and gathering data, character snapshots and player-entered observations. The release adds no external data tables, packaged map art or third-party runtime dependencies. The map uses client-provided art when available. The existing license and third-party notices remain in the archive. The 3.1.0 clearance below covers the unchanged data inputs.

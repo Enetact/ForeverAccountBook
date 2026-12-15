@@ -22,7 +22,7 @@ local aliases={
     [109]="levelingpath progression level route planning", [110]="farmstats farming xp gold yield routes",
     [111]="bagatlas inventory slots storage owners locations bank",
     [112]="hub activitymap points markers layers coordinates quest rewards", [113]="why points weights compare stats gain upgrades",
-    [114]="shop basket buy cost supplies materials bills prices reagents", [115]="companion bosses loot objectives dungeon run hud",
+    [114]="shop basket buy cost supplies materials bills prices reagents", [115]="companion bosses loot objectives dungeon run hud raid night bingo museum",
     [116]="notices alerts history messages quiet snooze mute",
     [117]="quest session plan my next hour route leveling rewards reputation attunement",
     [118]="gather routes mining herbalism skinning fishing farm max skill gold hourly materials",

@@ -2,6 +2,10 @@
 
 These priorities may change as players report what they see in WoW Forever. They describe work to verify or explore, without scheduled release dates.
 
+## 3.3 — Raid Night
+
+The [Raid Night guide](docs/RaidNight.md) covers the private raid window, loot decisions, supply history, errands, postcards, museum, bingo, and weekly recap. The first release combines these features. Further work depends on live observations of roster restrictions, reconnects, location availability, layout at different scales and performance during full raid nights.
+
 ## 3.1 — Questing on WoW’s World Map
 
 The [3.1 quest guide](docs/QuestMap.md) focuses on the decision players make after opening the quest log. Where can I go next, and what will I do there?
