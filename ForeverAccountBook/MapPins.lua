@@ -110,12 +110,38 @@ end
 
 -- One shared snapshot for both surfaces. Keep only light references to a circuit.
 local cache
+local function activePlan(c)
+    if c and c==J.player() and ns.LevelRoute and ns.LevelRoute.current then return ns.LevelRoute.current(c) end
+end
+local levelColors={["Turn in"]={1,.79,.35},["Pick up"]={.51,.93,.74},
+    Entrance={1,.71,.51},Patrol={.51,.93,.74},Objective={.49,.8,1},Chain={.85,.65,1}}
+-- Keep the original number even after map filtering and pagination.
+function M.levelPage(plan,map,page)
+    local out,n={},0
+    if not plan or not mapID(map) or not size(page) or page%1~=0 then return out,0 end
+    for i,s in ipairs(plan.steps) do
+        if valid(s.p) and s.p.map==map then
+            n=n+1
+            if math.ceil(n/6)==page then
+                local p=N.copy(s.p)
+                p.token=tostring(i);p.active=i==1
+                p.label=s.stage.."  •  "..s.title
+                p.id=s.id;p.goal=s.goal;p.stage=s.stage
+                p.layer={rgb=(s.goal and s.goal~=s.id and levelColors.Chain) or levelColors[s.stage] or levelColors.Objective}
+                out[#out+1]=p
+            end
+        end
+    end
+    return out,math.ceil(n/6)
+end
 local function snapshot(c,o,isolated)
     local now=read(GetTime) or read(GetServerTime) or read(time) or 0
     local old=cache
+    local plan=not isolated and activePlan(c)
+    local rev=plan and plan.revision
     if not isolated and old and old.c==c and old.opts==c.mapLayers and old.dest==c.fabPoint and (old.live==c.active or now-old.at<1) and
-        old.level==c.level and now>=old.at and now-old.at<4 then return old end
-    local t={c=c,opts=c.mapLayers,dest=c.fabPoint,live=c.active,level=c.level,at=now,maps={},n=0}
+        old.rev==rev and old.level==c.level and now>=old.at and now-old.at<4 then return old end
+    local t={c=c,opts=c.mapLayers,dest=c.fabPoint,live=c.active,level=c.level,at=now,maps={},n=0,rev=rev}
     local function add(i,p,label,token,link)
         local layer=layers[i]
         local target=o[layer.key]
@@ -125,11 +151,34 @@ local function snapshot(c,o,isolated)
         a[#a+1]={map=p.map,x=p.x,y=p.y,label=label or p.label or layer.title,
             token=token or layer.mark,layer=layer,link=link,target=target}
     end
-    add(1,c.fabPoint)
+    if plan then
+        -- The optional circuit layer shows this plan while it is active. The
+        -- minimap gets only the current compass stop. Preserve saved filters.
+        local seen={}
+        for _,step in ipairs(plan.steps) do
+            local m=valid(step.p) and step.p.map
+            if m and not seen[m] then
+                seen[m]=true
+                for _,v in ipairs(M.levelPage(plan,m,1)) do
+                    local worldPin=o.circuit=="World" or o.circuit=="Both"
+                    local miniPin=v.active and (o.compass=="Mini" or o.compass=="Both")
+                    worldPin=worldPin or v.active and (o.compass=="World" or o.compass=="Both")
+                    if worldPin or miniPin then
+                        local group=t.maps[m] or {};t.maps[m]=group;t.n=t.n+1
+                        v.target=worldPin and (miniPin and "Both" or "World") or "Mini"
+                        v.levelStep=true
+                        v.layer.title="Leveling";v.layer.hint="Preview this zone's numbered route"
+                        v.layer.key="level";v.layer.icon=134269
+                        group[#group+1]=v
+                    end
+                end
+            end
+        end
+    else add(1,c.fabPoint) end
     if o.trail~="Off" and ns.Trails then
         for i,p in ipairs(ns.Trails.points(c)) do add(7,p,p.label,"T"..i,i) end
     end
-    if o.circuit~="Off" and ns.Circuits and not paused() then
+    if not plan and o.circuit~="Off" and ns.Circuits and not paused() then
         local path=ns.Circuits.points(c)
         for i=1,math.min(24,#path) do
             local p=path[i]
@@ -395,7 +444,9 @@ local function put(v,parent,p,x,y,n,scale,anchor,level)
         local z=read(parent.GetFrameLevel,parent)
         f.normalLevel=number(z) and z+5 or 5
     end
-    if level or f.previewLevel then emphasis(f,level,p.token=="!") end
+    if level or f.previewLevel or p.active or f.halo then emphasis(f,level,p.token=="!" or p.active) end
+    f.levelNumber=p.levelStep and p.token or nil
+    f.merged=0
     if f.px~=x or f.py~=y then
         f:ClearAllPoints();f:SetPoint("CENTER",parent,anchor,x,y)
         f.px=x;f.py=y
@@ -453,6 +504,7 @@ local function bindGroups(c,map,enabled)
         local f=world.pool[i]
         local items=f.items
         local g=f.glyph.group
+        if f.levelNumber then items=nil end
         if not enabled or not sameGroup(g,items,c,map) then
             g=enabled and items and {c=c,opts=c.mapLayers,map=map,items=items,
                 gear=c.gear,talents=c.talents,profile=c.bookProfile} or nil
@@ -465,6 +517,15 @@ local function bindGroups(c,map,enabled)
         end
     end
     if not keep and panel and panel.group then dismiss() end
+end
+local function collapse(marker,p,n)
+    if not marker.levelNumber or marker.levelNumber==p.token then return end
+    marker.merged=marker.merged+1
+    marker.token=marker.levelNumber.."+"..marker.merged
+    marker.text:SetText(marker.token)
+    marker.glyph:SetSize(math.max(n,6*#marker.token+5),n)
+    if STANDARD_TEXT_FONT then marker.text:SetFont(STANDARD_TEXT_FONT,10,"") end
+    marker.diameter=nil
 end
 local function drawWorld(c,o)
     local m=visibleMap()
@@ -489,7 +550,8 @@ local function drawWorld(c,o)
         for _,p in ipairs(route) do
             if p.x>=left and p.x<=right and p.y>=top and p.y<=bottom then
                 local marker=put(world,canvas,p,w*p.x/100,-h*p.y/100,o.size,zoom,"TOPLEFT",level)
-                if marker.token~=p.token then
+                if p.levelStep then collapse(marker,p,o.size)
+                elseif marker.token~=p.token then
                     -- Very close stops can share a glyph until the player zooms in.
                     marker.token=marker.token.."/"..p.token
                     marker.text:SetText(marker.token)
@@ -507,6 +569,7 @@ local function drawWorld(c,o)
     for _,p in ipairs(points and points.maps[m] or {}) do
         if p.target~="Mini" and p.x>=left and p.x<=right and p.y>=top and p.y<=bottom then
             local marker=put(world,canvas,p,w*p.x/100,-h*p.y/100,o.size,zoom,"TOPLEFT")
+            if p.levelStep then collapse(marker,p,o.size) end
             if p.layer==layers[8] and marker.token~="!" then
                 marker.items=marker.items or {}
                 marker.items[#marker.items+1]=p
@@ -534,6 +597,7 @@ local function facing()
         if number(angle) and angle>=0 and angle<=math.pi*2+.001 then return angle end
     end
 end
+M.miniFacing=facing
 local function drawMini(c,o)
     local f,api=Minimap,C_Minimap or {}
     if not f or not read(f.IsVisible,f) then clear(mini,"Minimap hidden");return end
@@ -550,7 +614,8 @@ local function drawMini(c,o)
     local sx,sy,measured=N.vector({map=map,x=0,y=0},{map=map,x=100,y=100})
     if not measured or not size(sx) or not size(sy) then clear(mini,"Map scale unknown");return end
     local points=snapshot(c,o)
-    local key=table.concat({map,p.x,p.y,w,h,radius,sx,sy,angle,o.size},"/")
+    local trail=ns.MinimapRoute and ns.MinimapRoute.drawn
+    local key=table.concat({map,p.x,p.y,w,h,radius,sx,sy,angle,o.size,trail and 1 or 0},"/")
     if mini.key==key and mini.data==points and mini.canvas==f then return end
     mini.canvas=f;mini.used=0
     local n=o.size-2
@@ -558,7 +623,7 @@ local function drawMini(c,o)
     local pixel=r/radius
     local sin,cos=math.sin(angle),math.cos(angle)
     for _,v in ipairs(points.maps[map] or {}) do
-        if v.target~="World" then
+        if v.target~="World" and not (trail and (v.layer==layers[1] or v.levelStep and v.active)) then
             local east=(v.x-p.x)*sx*pixel/100
             local north=(p.y-v.y)*sy*pixel/100
             local len=east*east+north*north
@@ -577,6 +642,7 @@ local driver=CreateFrame and CreateFrame("Frame")
 local elapsed=0
 local poiPending=false
 local function stop(reason)
+    if ns.MinimapRoute then ns.MinimapRoute.hide(reason) end
     poiPending=false
     selection=nil
     if driver then driver:SetScript("OnUpdate",nil) end
@@ -590,39 +656,83 @@ local function tryDraw(v,fn,c,o)
         v.failed=true
     end
 end
+local function levelSelection(c,plan,map,page,live)
+    local route=M.levelPage(plan,map,page)
+    if #route==0 then return end
+    for _,p in ipairs(route) do p.levelStep=true end
+    return {c=c,map=map,route=route,guidance=true,page=page,revision=plan.revision,live=live,plan=plan}
+end
+-- Map opening can trigger a burst of POI events. Retain the explicit
+-- request for this page, but never draw an invalidated set of positions.
+local function awaitLevelPage()
+    if selection.waiting then return end
+    selection.waiting=true;selection.route={}
+    clear(world,"Refreshing route")
+end
+local function validatePreview(c,checkPreview)
+    if not selection or not selection.guidance then return end
+    local active=activePlan(c)
+    if selection.live~=(active~=nil) then selection=nil;return end
+    if not active and not checkPreview then return end
+    local plan=active or ns.LevelRoute.preview(c)
+    if not plan then selection=nil;return end
+    if plan.refreshing then awaitLevelPage();return end
+    -- Only a freshly published snapshot may replace markers. A mutated
+    -- revision or coordinates on the old snapshot are still rejected.
+    if plan~=selection.plan and plan.revision~=selection.revision then
+        selection=levelSelection(c,plan,selection.map,selection.page,selection.live)
+        return
+    end
+    if selection.waiting or plan.revision~=selection.revision then selection=nil;return end
+    for _,v in ipairs(selection.route) do
+        local s=plan.steps[tonumber(v.token)]
+        if not s or s.id~=v.id or s.goal~=v.goal or s.stage~=v.stage or not valid(s.p)
+            or s.p.map~=v.map or s.p.x~=v.x or s.p.y~=v.y then selection=nil;return end
+    end
+end
 local function update()
     local c=J.player()
     local o=settings(c)
     local issue=paused()
     if issue then stop(issue);return end
     if selection and (selection.c~=c or selection.map~=visibleMap()) then selection=nil end
-    if not o.world and not o.mini and not selection then stop("Off");return end
+    validatePreview(c,false)
+    local guiding=ns.MinimapRoute and ns.MinimapRoute.wants(c)
+    if not o.world and not o.mini and not selection and not guiding then stop("Off");return end
+    if ns.MinimapRoute then ns.MinimapRoute.update(c) end
     if o.world or selection then
         tryDraw(world,drawWorld,c,o)
         if selection and world.selected~=selection then
             selection=nil
-            if not o.world and not o.mini then stop(world.status);return end
+            if not o.world and not o.mini and not guiding then stop(world.status);return end
         end
     else clear(world,"Off") end
     if o.mini then tryDraw(mini,drawMini,c,o) else clear(mini,"Off") end
 end
 local function tick(_,dt)
     elapsed=elapsed+dt
-    if elapsed<.2 then return end
+    if elapsed<(ns.MinimapRoute and ns.MinimapRoute.drawn and .1 or .2) then return end
     elapsed=0
     if poiPending then
         poiPending=false
-        if selection and (selection.point or selection.lens) and ns.QuestMap then read(ns.QuestMap.refresh,J.player()) end
+        if selection and (selection.point or selection.lens or selection.guidance) and ns.QuestMap then
+            read(ns.QuestMap.refresh,J.player())
+        end
     end
     update()
 end
 function M.refresh()
     cache=nil;elapsed=0;world.failed=nil;mini.failed=nil
     local o=settings(J.player())
-    if not o.world and not o.mini and not selection then stop("Off");return end
+    if not o.world and not o.mini and not selection and
+        not (ns.MinimapRoute and ns.MinimapRoute.wants(J.player())) then stop("Off");return end
     if not driver then stop("UI unavailable");return end
     driver:SetScript("OnUpdate",tick)
     update()
+end
+function M.routeChanged(c)
+    if not ns.MinimapRoute or ns.LevelRoute and ns.LevelRoute.painting then return end
+    if ns.MinimapRoute.wants(c) or ns.MinimapRoute.drawn then M.refresh() end
 end
 local function startPreview(v)
     selection=v
@@ -631,6 +741,21 @@ local function startPreview(v)
     update()
     if not selection then return false,"World map canvas unavailable." end
     return true
+end
+function M.previewLevel(c,plan,map,page,live)
+    if not driver or c~=J.player() or not c or paused() or visibleMap()~=map then
+        return false,"Open this zone outdoors after combat."
+    end
+    local v=levelSelection(c,plan,map,page,live)
+    if not v then return false,"No mapped stops here." end
+    return startPreview(v)
+end
+function M.levelPreview(c)
+    if selection and selection.guidance and selection.c==c then
+        validatePreview(c,true)
+        update()
+        return selection and selection.guidance and selection.route
+    end
 end
 local lensLayers={ready={rgb={1,.79,.45}},gain={rgb={.43,.88,.78}},earlier={rgb={.85,.7,1}},
     log={rgb={.57,.79,1}},lead={rgb={.92,.95,.97}}}
@@ -723,6 +848,11 @@ if driver then
     driver:SetScript("OnEvent",function(_,event)
         if event=="QUEST_POI_UPDATE" then
             -- Coalesce bursts without scanning the character or starting an idle driver.
+            if selection and selection.guidance and not selection.live then
+                awaitLevelPage();poiPending=true
+            end
+            if ns.LevelRoute and ns.LevelRoute.invalidate then ns.LevelRoute.invalidate("poi") end
+            cache=nil
             if selection and (selection.point or selection.lens) then poiPending=true end
         elseif event=="PLAYER_LEAVING_WORLD" or event=="PLAYER_LOGOUT" then cache=nil;stop("Loading")
         elseif event=="PLAYER_REGEN_DISABLED" then stop("Combat")
@@ -787,6 +917,7 @@ local function display(c,o)
         end),
         row("Hide both overlays","Keep your layer choices and saved locations.","Character","Hide",function()
             local current=settings(c);current.world=false;current.mini=false;c.mapLayers=current
+            if ns.MinimapRoute then c.miniGuide=false end
             if c==J.player() then selection=nil;M.refresh() end
         end),
         row(showing and "Hide quest log pins" or "Show quest log pins",
@@ -804,7 +935,9 @@ local function display(c,o)
         end,134332),
         row("Quest filter",o.questFilter=="Upgrades" and not c.gear and "No equipment recorded. Choose All to see other steps." or
             "Cycle all, in progress, ready to turn in, live waypoints or gear upgrades.",
-            "Quest log",o.questFilter,change(c,"questFilter",questFilters),132620)
+            "Quest log",o.questFilter,change(c,"questFilter",questFilters),132620),
+        ns.MinimapRoute and row("Minimap route","Gold leads to your current stop. Teal connects later stops in view.",
+            "Guidance",toggle(ns.MinimapRoute.enabled(c)),function() ns.MinimapRoute.toggle(c) end,134269)
     },"Each character opts in separately. Overlays pause during combat and instances."
 end
 local function filters(c,o)
@@ -818,6 +951,7 @@ local function filters(c,o)
 end
 local function inspect(c,p,mouse)
     local k=p.layer.key
+    if k=="level" then ns.QuestMap.showLevel(c,p.map);return end
     if k=="quests" then
         if c~=J.player() or paused() then P.message="Choose Current outdoors after combat.";return end
         if mouse=="RightButton" then ns.Guide.open(c,p.link);return end

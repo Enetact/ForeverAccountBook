@@ -23,25 +23,117 @@ local function cycle(q,live)
     if live and live.frequency==2 then return "weekly" end
     return q and q.cadence
 end
-function A.turnin(c,id,now)
+-- Reward events explain measured XP and must never add to the measured gain.
+-- Keep one short reconciliation window, also allowing XP to arrive first.
+local function reconcile(s,now)
+    local claim,gain=s.claim,s.unmatched
+    if not claim or not gain or claim.unknown or claim.xp~=gain.xp then return end
+    if claim.at<gain.at-2 or claim.at>gain.at or now-gain.at>0 then return end
+    s.questXP=s.questXP+gain.xp
+    s.otherXP=s.xp-s.questXP
+    local r=gain.route
+    if r and r==s.route and not r.paused then
+        r.questXP=r.questXP+gain.xp
+        r.otherXP=r.xp-r.questXP
+    end
+    s.claim,s.unmatched=nil,nil
+end
+function A.turnin(c,id,now,rewardXP)
     if not c or c~=J.player() or not valid(id) or id<1 or not valid(now) then return end
     local live
     for _,v in ipairs(c.active or {}) do if v.id==id then live=v;break end end
     local q=ns.QuestIndex[id]
     local kind=cycle(q,live)
     local list=c.fabTurnins or {}
-    if list[1] and list[1].id==id and now==list[1].at then return end
+    for _,entry in ipairs(list) do
+        if entry.at~=now then break end
+        if entry.id==id then return end
+    end
     local mark={id=id,at=now,cycle=kind,untilTime=expiry(kind,now),title=live and live.title or q and q.name}
     table.insert(list,1,mark);if #list>180 then table.remove(list) end
     c.fabTurnins=list
     local s=A.runs[c]
-    if s then s.quests=s.quests+1 end
+    if s then
+        s.quests=s.quests+1
+        if s.route and not s.route.paused then s.route.quests=s.route.quests+1 end
+        if not s.claim or now-s.claim.at>2 then s.claim={xp=0,at=now} end
+        if valid(rewardXP) then s.claim.xp=s.claim.xp+rewardXP else s.claim.unknown=true end
+        reconcile(s,now)
+    end
 end
 local function rate(xp,elapsed)
     if elapsed and elapsed>=60 and valid(xp) then return math.floor(xp*3600/elapsed+.5) end
 end
 local function speed(v) return v and v.." XP/h" or "Measuring" end
 local function elapsed(s,now) return math.max(0,(now or J.clock())-s.start) end
+local phases={travel=true,quest=true,wait=true,unknown=true}
+local function tick(r,now)
+    if now<r.at then return end
+    if not r.paused then
+        local seconds=now-r.at
+        local phase=r.inside and "dungeon" or r.phase
+        r.times[phase]=r.times[phase]+seconds
+        r.seconds=r.seconds+seconds
+    end
+    r.at=now
+    r.rate=not r.incomplete and rate(r.xp,r.seconds) or nil
+    r.dungeonRate=not r.incomplete and rate(r.dungeonXP,r.times.dungeon) or nil
+end
+function A.history(c)
+    return c and c.levelRouteLog or {}
+end
+-- This clock is independent of session time. Only active, observed segments
+-- contribute. SavedVariables hold numbers and labels, never runtime pointers.
+function A.route(c,action,context)
+    local s=currentRun(c)
+    if not s then return end
+    local now,r=J.clock(),s.route
+    context=context or {}
+    if r then tick(r,now) end
+    if r and (action=="end" or (action=="start" and r.paused)) then
+        r.ended=true
+        r.finish=c.level
+        r.replaced=action=="start"
+        local log=A.history(c)
+        table.insert(log,1,r)
+        if #log>30 then table.remove(log) end
+        c.levelRouteLog,c.levelRouteClock,s.route=log,nil,nil
+        if action=="end" then return r end
+        r=nil
+    end
+    local j=J.sessions[c]
+    if action=="start" and not r then
+        r={start=now,at=now,level=c.level,xp=0,seconds=0,quests=0,questXP=0,otherXP=0,
+            paused=false,ended=false,wing=context.wing,mode=context.mode,label=context.label,
+            times={travel=0,quest=0,wait=0,dungeon=0,unknown=0},phase="unknown",
+            dungeonXP=0,inside=j and j.run~=nil,incomplete=j and (j.xMissing or j.xPending~=nil)}
+        c.levelRouteClock,s.route=r,r
+    end
+    if not r then return end
+    if action=="pause" and not r.paused then
+        r.paused,r.interrupted=true,true
+    elseif action=="resume" and r.paused then
+        r.paused=false
+        r.inside=j and j.run~=nil
+    end
+    if phases[context.phase] then r.phase=context.phase end
+    return r
+end
+local function routeGain(s,j,gain,now,gap)
+    local r=s.route
+    if not r or r.paused then return end
+    if gap then r.incomplete=true end
+    r.xp=r.xp+gain
+    r.otherXP=r.xp-r.questXP
+    if r.inside then r.dungeonXP=r.dungeonXP+gain end
+    tick(r,now)
+    r.inside=j.run~=nil
+    if j.run then
+        r.group=j.run.largest or r.group
+        r.instance=j.run.name
+    end
+    return r
+end
 local function upsert(list,entry)
     if not list[1] or list[1].start~=entry.start then
         table.insert(list,1,entry)
@@ -52,16 +144,24 @@ function A.capture(c,now)
     local j=J.sessions[c]
     if not j or not valid(now) or not c.level or c~=J.player() then return end
     local s=A.runs[c]
-    if not s or j.start~=s.start then
+    if not s or j~=s.journey then
         s={start=j.start,level=c.level,lastLevel=c.level,lastAt=now,base=j.gained or 0,quests=0,
-            xp=0,deaths=0,areas={},blocks={},area=c.zone}
+            xp=0,deaths=0,areas={},blocks={},area=c.zone,journey=j,
+            questXP=0,otherXP=0,buckets={},since=now}
         A.runs[c]=s
+        local r=c.levelRouteClock
+        if r and not r.ended then
+            r.paused,r.reconnected,r.interrupted=true,true,true
+            s.route=r
+        end
     end
     if now<s.lastAt then return end
-    if c.level>s.lastLevel+1 or c.level<s.lastLevel then s.incomplete=true end
-    if c.level>s.lastLevel and not s.lastCap then s.incomplete=true end
-    if c.level~=s.lastLevel or not s.lastCap then
-        s.lastCap=valid(c.xpMax) and c.xpMax>0 and c.xpMax or nil
+    local gap=j.xMissing or j.xGaps~=s.gaps
+    if gap or not s.since then
+        s.incomplete,s.gaps=true,j.xGaps
+        s.claim,s.unmatched=nil,nil
+        s.buckets={}
+        s.since=not j.xMissing and now or nil
     end
     local total=math.max(0,(j.gained or 0)-s.base)
     local gain=math.max(0,total-s.xp)
@@ -73,25 +173,72 @@ function A.capture(c,now)
     if not s.areas[s.area] then s.areas[s.area]={name=s.area,xp=0,seconds=0} end
     s.lastAt=now;s.lastLevel=c.level;s.xp=total;s.deaths=j.deaths or 0
     s.net=j.net;s.reals=j.reals
+    local route=routeGain(s,j,gain,now,gap)
+    s.otherXP=s.xp-s.questXP
+    if gain>0 then
+        s.unmatched={at=now,xp=gain,route=route}
+        reconcile(s,now)
+        if s.claim then s.claim,s.unmatched=nil,nil end
+    end
+    -- Empty ten-second buckets are implicit. Store per-second totals within
+    -- each occupied bucket for exact rolling-window boundaries.
+    local slot=math.floor(now/10)
+    if gain>0 then
+        local b=s.buckets[slot] or {xp=0}
+        b.xp=b.xp+gain
+        b[now]=(b[now] or 0)+gain
+        s.buckets[slot]=b
+    end
+    if slot~=s.slot then
+        for k in pairs(s.buckets) do if k<slot-180 then s.buckets[k]=nil end end
+        s.slot=slot
+    end
     local index=math.floor(elapsed(s,now)/300)
     if gain>0 then s.blocks[index]=(s.blocks[index] or 0)+gain end
     for k in pairs(s.blocks) do if k<index-29 then s.blocks[k]=nil end end
     if elapsed(s,now)>=60 or s.xp>0 or s.quests>0 then
         c.paceLog=c.paceLog or {}
         upsert(c.paceLog,{start=s.start,at=now,xp=s.xp,level=s.level,finish=c.level,quests=s.quests,
-            seconds=elapsed(s,now),net=s.net,deaths=s.deaths,incomplete=s.incomplete})
+            seconds=elapsed(s,now),net=s.net,deaths=s.deaths,incomplete=s.incomplete or j.xPending~=nil,
+            questXP=s.questXP,otherXP=s.otherXP})
     end
 end
-function A.pace(c)
+local function estimate(c,minutes)
     local s=currentRun(c)
     local j=s and J.sessions[c]
-    -- The XP reset can arrive before its new level. Wait for a single
-    -- coherent sample before projecting the next level from these values.
-    if j and j.level==c.level and j.x and c.xp and c.xp<j.x then return nil,nil,nil end
-    local remaining=c.level and c.level<60 and c.xpMax and c.xpMax>0 and c.xp and math.max(0,c.xpMax-c.xp)
-    local v=s and not s.incomplete and rate(s.xp,elapsed(s)) or nil
+    if not c or not c.level or c.level>=60 or not valid(c.xp) or not valid(c.xpMax) or c.xp>=c.xpMax then return end
+    if j and (j.xPending or j.xMissing or j.xLevel~=c.level or c.xp~=j.x or c.xpMax~=j.cap) then return end
+    local remaining=c.xpMax-c.xp
+    if not s then return nil,nil,remaining end
+    local now=J.clock()
+    if now<s.lastAt then return end
+    local seconds,gained=elapsed(s,now),s.xp
+    if minutes then
+        if not s.since then return end
+        seconds=math.min(now-s.since,minutes*60)
+        gained=0
+        local cutoff=now-minutes*60
+        local first=math.floor(cutoff/10)
+        for k,b in pairs(s.buckets) do
+            if k>first then gained=gained+b.xp
+            elseif k==first then
+                for at,xp in pairs(b) do
+                    if at~="xp" and at>cutoff then gained=gained+xp end
+                end
+            end
+        end
+    end
+    local v=(minutes or not s.incomplete) and rate(gained,seconds) or nil
+    if j and j.xCapPending then remaining=nil end
     local eta=remaining and v and v>0 and math.ceil(remaining*3600/v) or nil
-    return v,eta,remaining
+    return v,eta,remaining,seconds
+end
+function A.pace(c)
+    return estimate(c)
+end
+function A.recent(c,minutes)
+    minutes=minutes or 15
+    if (minutes==5 or minutes==15 or minutes==30) and currentRun(c) then return estimate(c,minutes) end
 end
 local function intervals(s)
     local list={}
@@ -116,6 +263,28 @@ function A.graph(c,mode)
     end
     return points,"XP per hour  •  Sessions of at least one minute"
 end
+local function rollingRow(c,n)
+    local v,eta,_,seconds=A.recent(c,n)
+    local span=seconds and J.duration(seconds).." observed" or "Waiting for a clean XP reading"
+    local note=span.."   •   "..(eta and J.duration(eta).." to level" or "No estimate")
+    local r=row("Last "..n.." minutes",note,"Rolling",speed(v),go(51,1),134376)
+    if seconds and seconds<n*60 then r.progress=seconds/(n*60) end
+    r.extra="The bar fills as the window warms up. Empty intervals count toward elapsed time.\nMeasured after 60 seconds. Travel and rests are included."
+    return r
+end
+local function routeRow(r)
+    local t=r.times
+    local state=r.ended and "Last route" or r.paused and "Paused route" or "Active route"
+    local note=r.xp.." XP   •   "..r.quests.." turn-ins   •   "..r.questXP.." quest XP"
+    local value=r.incomplete and "Partial" or r.rate and speed(r.rate) or r.ended and "Short" or "Measuring"
+    local entry=row(state..(r.label and "  •  "..r.label or ""),note,J.duration(r.seconds),value,nil,134269)
+    entry.extra="Route timer excludes pauses. Session pace includes them.\n"..note.."   •   "..r.otherXP.." other / unknown XP"
+        .."\nTravel  "..J.duration(t.travel).."   •   Quest  "..J.duration(t.quest).."   •   Wait  "..J.duration(t.wait)
+        .."\nDungeon  "..J.duration(t.dungeon).."   •   Unclassified  "..J.duration(t.unknown)
+        ..(r.dungeonRate and "\nIn dungeon  "..speed(r.dungeonRate) or "")
+        ..(r.interrupted and "\nInterrupted run" or "")
+    return entry
+end
 function A.leveling(c,mode)
     local s=currentRun(c)
     local v,eta,remain=A.pace(c)
@@ -127,10 +296,20 @@ function A.leveling(c,mode)
             "Next level",capped and "At cap" or eta and J.duration(eta) or "No estimate",go(capped and 55 or 38),133743)
         if remain then list[1].progress=math.min(1,c.xp/c.xpMax) end
         if s then
-            list[2]=row("Session pace",s.xp.." XP over "..J.duration(elapsed(s)).." including downtime.",s.incomplete and "Partial" or "Observed",s.incomplete and "Unknown" or speed(v),go(51,2),134939)
-            list[3]=row("Rested experience","Reported bonus pool. It can change during the session.","Last scan",c.rested and c.rested.." XP" or "Unknown",go(9),132341)
-            list[4]=row("Quest turn-ins",s.quests.." this session   •   "..s.deaths..(s.deaths==1 and " death" or " deaths"),"Wallet",J.money(s.net),go(50,4),134400)
-            list[5]=row("Compare places","Compare XP gained and time in each observed zone.","Session","Zones",go(51,3),134269)
+            list[2]=row("Session pace",s.xp.." XP over "..J.duration(elapsed(s)).." including downtime.",s.incomplete and "Partial" or "Observed",capped and "At cap" or s.incomplete and "Unknown" or speed(v),go(51,2),134939)
+            if not capped then list[#list+1]=rollingRow(c,15) end
+            local sources=row("Quest turn-ins",s.quests.." this session   •   "..s.questXP.." quest XP   •   "..s.otherXP.." other / unknown XP","Wallet",J.money(s.net),go(50,4),134400)
+            sources.progress=s.xp>0 and s.questXP/s.xp or nil
+            sources.extra="Only XP matching a reported hand-in is credited to quests. Other gains include uncertain sources.\n"..s.deaths..(s.deaths==1 and " death" or " deaths").." this session."
+            list[#list+1]=sources
+            local route=A.route(c) or A.history(c)[1]
+            if route then list[#list+1]=routeRow(route) end
+            if not capped then
+                list[#list+1]=row("Rested experience","Reported bonus pool. Already reflected in measured XP.","Last scan",c.rested and c.rested.." XP" or "Unknown",go(9),132341)
+                list[#list+1]=rollingRow(c,5)
+                list[#list+1]=rollingRow(c,30)
+            end
+            list[#list+1]=row("Compare places","Compare XP gained and time in each observed zone.","Session","Zones",go(51,3),134269)
         else
             list[2]=row("Archived character","Visit Sessions to inspect recorded experience.","History","Sessions",go(51,2),134939)
         end
@@ -140,6 +319,7 @@ function A.leveling(c,mode)
             local r=row(date("%d %b   %H:%M",h.start).."  •  Lv "..h.level.." to "..h.finish,
                 h.xp.." XP   •   "..h.quests..(h.quests==1 and " turn-in" or " turn-ins").."   •   "..h.deaths..(h.deaths==1 and " death" or " deaths").."   •   "..J.money(h.net),J.duration(h.seconds),
                 h.incomplete and "Partial" or h.seconds<60 and "Short" or speed(rate(h.xp,h.seconds)),nil,134939)
+            if h.questXP then r.extra=r.note.."\n"..h.questXP.." quest XP   •   "..h.otherXP.." other / unknown XP" end
             list[#list+1]=r
         end
         return list,"Last 30 sessions through the latest scan. Short and partial sessions are excluded from the chart.","No recorded sessions yet."

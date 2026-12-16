@@ -80,6 +80,8 @@ a.children={b.id,d.id}
 b.parents={a.id}
 d.parents={a.id,d.id,a.id};d.children={e.id,e.id}
 e.parents={d.id,b.id}
+-- Preserve six overlapping pins without promoting the cyclic branch to a destination.
+local extra=quest(18)
 h.kind="dungeon";g.start.legacy=true;solo.start=point(67,53,1428)
 blocked.faction="Alliance"
 local finished=quest(9)
@@ -104,6 +106,7 @@ local rows=L.rows(c,2)
 assert(#rows==3 and rows[1].value=="+0.04 pts" and rows[3].verdict=="Future")
 local s=L.snapshot(c,1)
 assert(s.zone.id==1429 and #s.zones==2 and #s.rows==6 and s.rows[1].style=="ready",#s.rows)
+for _,r in ipairs(s.rows) do assert(r.questKey~=d.id and r.questKey~=e.id) end
 assert(s.rows[2].style=="gain" and s.rows[2].note:find("+0.04",1,true))
 assert(s.rows[3].style=="earlier" and s.rows[3].actual==a.id and s.rows[3].questKey==b.id)
 assert(not c.questLens)

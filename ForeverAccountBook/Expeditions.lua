@@ -119,16 +119,19 @@ local function quests(c,d)
     local rows,seen,names={},{},{}
     local n={active=0,turn=0,chain=0,checks=0}
     local function add(id,reason,fallback)
-        if seen[id] or not eligible(c,fallback or {id=id}) then return end
+        if seen[id] or (not ctx.live[id] and not eligible(c,fallback or {id=id})) then return end
         seen[id]=true
         local q=ns.QuestIndex[id] or fallback or Q.quest(ctx,id)
         local state=Q.state(ctx,q)
         local a=ctx.live[id]
-        local first=Q.root(ctx,q)
+        local e=ns.QuestEligibility and ns.QuestEligibility.resolve(ctx,id)
+        local first=e and e.q or Q.root(ctx,q)
         local earlier=first.id~=id
         local note=q.starter or q.zone or d.name
         local order=4
-        if a then
+        if e and (e.status=="blocked" or e.status=="unknown") then
+            order=6;note=(earlier and (first.name.."  •  ") or "")..e.reason
+        elseif a then
             if a.done then
                 n.turn=n.turn+1;order=2;note="Turn in  •  "..(q.finisher or q.zone or "Check log")
             else
@@ -137,7 +140,9 @@ local function quests(c,d)
                     if step:sub(1,3)~="[+]" then note=step;break end
                 end
             end
-        elseif ctx.done[id] then order=7
+        elseif e and e.status=="offer" and not earlier then
+            n.checks=n.checks+1;order=3;note=e.reason.."  •  "..note
+        elseif e and e.status=="done" or not e and ctx.done[id] then order=7
         elseif earlier then
             order=3;n.chain=n.chain+1
             note="First check  •  "..first.name.."  •  "..Q.state(ctx,first)
@@ -146,6 +151,7 @@ local function quests(c,d)
             else n.checks=n.checks+1 end
         end
         local info={reason.."  •  #"..id.."  •  "..state}
+        if e and e.reason~=state then info[#info+1]=e.reason end
         if q.starter then info[#info+1]="Start  •  "..q.starter end
         if q.finisher then info[#info+1]="Return  •  "..q.finisher end
         if q.repeatable then info[#info+1]="Repeatable. Check reset and current availability." end

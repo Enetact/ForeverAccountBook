@@ -5,6 +5,9 @@ local G,Q,J,N,P=ns.Gear,ns.Guide,ns.Journey,ns.Nav,ns.Planner
 local H={}
 ns.QuestTracker=H
 local function opt(k,d) return J.setting(k,d) end
+local function activeRoute(c)
+    if c and c==J.player() and ns.LevelRoute then return ns.LevelRoute.current(c) end
+end
 local function pos(c,id)
     for i,v in ipairs(c.questStars or {}) do if v==id then return i end end
 end
@@ -99,6 +102,8 @@ local function reward(ctx,q)
 end
 function H.entries(c,filter)
     local live=c==J.player() and not inCombat()
+    local plan=live and activeRoute(c)
+    local now=plan and plan.steps[1]
     local rewards=opt("questRewards",true)
     local ctx=Q.context(c,rewards and c.gear and live)
     local where=live and C_QuestLog and not C_QuestLog.GetDistanceSqToQuest and N.here()
@@ -110,7 +115,7 @@ function H.entries(c,filter)
         if ctx.done[id] and not a and filter~=2 then return end
         local star=pos(c,id)
         if filter==2 and not star or filter==3 and not route then return end
-        local follow=c.guideWatch==id
+        local follow=c.guideWatch==id or now and now.id==id
         local status=Q.state(ctx,q)
         local note,progress,count,lines=objective(a,q)
         if ctx.done[id] and not a then note="Turn-in recorded. Shift-click to remove this pin." end
@@ -230,6 +235,8 @@ function H.rows(c,mode)
         list[#list+1]=Q.row("Background opacity","Cycle between 100%, 80% and 60%. Text stays bright.","Opacity",opacity().."%",function()
             o.questOpacity=opacity()==60 and 100 or opacity()-20;H.refresh()
         end)
+        toggle("questGuidance","Leveling strip","Show Now and Next even when pins are filtered or zones are folded.",true)
+        toggle("questRecent","Recent XP pace","Use the Leveling window (5, 15 or 30 min). Turn off for whole-session pace.",true)
         return list,"Close AccountBook and the World Map to see the tracker. It hides in combat."
     end
     for _,v in ipairs(H.entries(c,mode)) do
@@ -280,6 +287,36 @@ function H.install(ui)
         monitor:SetScript("OnUpdate",nil)
         hide()
     end
+    -- Reuse the minimap's published state. Never ask for a new route or
+    -- assume the player can see a numbered pin when only a bearing is known.
+    local cues={
+        ["Follow gold to 1"]="Minimap • Follow the gold dots to 1",
+        ["Follow rim arrow"]="Minimap • Follow the arrow on the edge",
+        ["Close to pin"]="Minimap • Follow the arrow a little farther",
+        ["Bearing only"]="Minimap • The arrow shows direction only",
+        ["In transit"]="Check your route when you land",
+        ["Updating route"]="Checking your next stop…"
+    }
+    local function hint(b)
+        local plan=b.plan
+        if not plan or not b:IsShown() then return end
+        local c=f.c
+        local mini=ns.MinimapRoute
+        local state=mini and mini.enabled(c) and mini.status
+        local arrow=ForeverAccountBookCompass
+        local line
+        if activeRoute(c)~=plan or plan.refreshing then line="Checking your next stop…"
+        elseif not ns.LevelRoute.owns(c) then line="Click Map to check your next stop"
+        elseif state=="At destination" then
+            local _,_,action=N.stage(plan.steps[1])
+            line="You're here • "..action
+        elseif cues[state] then line=cues[state]
+        elseif state and state:find("^Travel to ") then line=state
+        elseif opt("showCompass",true) and arrow and arrow:IsShown() and arrow.cell then
+            line="Turn until the arrow points up"
+        else line="Click Map to find stop 1" end
+        if line~=b.cue then b.cue=line;b.hint:SetText(line) end
+    end
     -- The hidden panel receives no OnUpdate. Use its existing combat listener
     -- for cheap visibility checks and refresh quest data only when visible.
     local elapsed,check=0,0
@@ -292,6 +329,8 @@ function H.install(ui)
         elseif not f:IsShown() or elapsed>=4 then
             elapsed=0
             if not ns.Trap("Tracked quests",H.refresh) then stop() end
+        elseif f.strip.plan then
+            hint(f.strip)
         end
     end
     local function preview(c,id)
@@ -342,6 +381,63 @@ function H.install(ui)
         b:SetScript("OnEnter",function(self) tipOwner=self;ui.tip(self,title,note) end)
         b:SetScript("OnLeave",clearTip)
     end
+    local function openStep(b,mouse)
+        if not current() then return end
+        if b.idle then
+            clearTip();ns.LevelingViews.command(f.c,"")
+            if covered() then hide() end
+            return
+        end
+        if not b.plan then return end
+        local plan=activeRoute(f.c)
+        if not plan or plan.revision~=b.plan.revision then H.refresh();return end
+        local first=plan.steps[1]
+        clearTip()
+        if mouse=="Preview" or ns.QuestMap.modified(mouse) then ns.QuestMap.showLevel(f.c)
+        elseif first.id and G.read(IsShiftKeyDown) then H.star(f.c,first.id)
+        elseif mouse=="RightButton" and first.id then Q.open(f.c,first.id)
+        else ns.LevelingViews.command(f.c,"") end
+        if covered() then hide() end
+    end
+    local function makeStrip()
+        local b=button(f,8,0,344,83,"",openStep)
+        b:RegisterForClicks("LeftButtonUp","RightButtonUp")
+        ui.color(b.bg,"112f40")
+        b.rail=box(b,0,0,3,83,mint,"BORDER")
+        b.now=label(b,10,1,53,20,11,mint,"NOW 1")
+        b.title=label(b,65,1,223,20,13,ink)
+        b.action=label(b,10,22,324,18,12,mint)
+        b.hint=label(b,10,41,324,18,12,gold)
+        b.next=label(b,10,61,53,18,11,dim,"NEXT")
+        b.second=label(b,65,61,267,18,11,dim)
+        b.third=label(b,200,61,135,18,11,dim)
+        b.map=button(b,296,2,43,20,"Map",function() openStep(b,"Preview") end)
+        tip(b.map,"Leveling map","Preview the stops in this zone. Follow stays unchanged.")
+        b.resume=button(b,253,8,82,26,"Resume",function()
+            if not current() then return end
+            local c=f.c
+            -- A stale click must never start another trip or reclaim a
+            -- personal destination after the paused route has ended.
+            if b.paused and b.paused==c.levelRouteClock and b.paused.paused and not activeRoute(c)
+                and ns.Activity.route(c)==b.paused then
+                clearTip();ns.LevelRoute.command(c,"resume")
+            end
+            H.refresh()
+        end)
+        ui.color(b.resume.bg,"216355")
+        tip(b.resume,"Resume your trip","Check your quests again and follow the next stop. Your saved route settings stay the same.")
+        b:SetScript("OnEnter",function(self)
+            if self.idle then
+                tipOwner=self
+                ui.tip(self,"Leveling",self.paused and "Click Resume to continue, or click here to review your trip." or "Click here to review your trip.")
+            elseif self.plan then
+                tipOwner=self
+                ui.tip(self,self.plan.steps[1].title,self.detail)
+            end
+        end)
+        b:SetScript("OnLeave",clearTip)
+        f.strip=b
+    end
     local function make()
         f=CreateFrame("Frame","ForeverAccountBookQuests",UIParent)
         f.monitor=monitor
@@ -355,12 +451,17 @@ function H.install(ui)
         end)
         f.bg=box(f,0,0,width,290,"091521")
         box(f,0,0,width,2,mint);box(f,10,10,3,19,gold)
-        f.heading=label(f,20,5,122,28,14,ink)
-        f.zones=button(f,143,6,58,25,"",function()
+        f.heading=label(f,17,5,88,28,13,ink)
+        f.analyze=button(f,106,6,69,25,"Analyze",function()
+            if current() then ns.QuestAnalysis.open();if covered() then hide() end end
+        end)
+        ui.color(f.analyze.bg,"216355")
+        tip(f.analyze,"Analyze quests","See the next task, quest givers, dungeon comparison and estimated XP.")
+        f.zones=button(f,178,6,54,25,"",function()
             if current() then J.opts().questZones=not J.opts().questZones;H.refresh();ns.Changed() end
         end)
         tip(f.zones,"Group by zone","Switch between the priority list and foldable zone groups.")
-        f.open=button(f,204,6,65,25,"Guide",function(_,mouse)
+        f.open=button(f,235,6,54,25,"Guide",function(_,mouse)
             if current() then
                 ns.VisitCharacter(ns.key,52,mouse=="RightButton" and 4 or 1)
                 if covered() then hide() end
@@ -368,10 +469,11 @@ function H.install(ui)
         end)
         f.open:RegisterForClicks("LeftButtonUp","RightButtonUp")
         tip(f.open,"Quest tracker","Click for the full list. Right-click for display settings.")
-        f.fold=button(f,272,6,38,25,"-",function() J.opts().qFold=not J.opts().qFold;H.refresh() end)
-        f.close=button(f,313,6,38,25,"×",H.toggle)
+        f.fold=button(f,292,6,28,25,"-",function() J.opts().qFold=not J.opts().qFold;H.refresh() end)
+        f.close=button(f,323,6,28,25,"×",H.toggle)
         f.xp=label(f,10,35,340,18,11,dim)
         f.bar=bar(f,10,55,340,4)
+        makeStrip()
         f.rows={};f.headers={}
         for i=1,6 do
             local h=button(f,8,0,344,23,"",function(self)
@@ -444,6 +546,88 @@ function H.install(ui)
         alpha(b.bg);b:Show()
         return y+height+3
     end
+    local function upcoming(i,v)
+        if not v then return "" end
+        local task=v.visit and "Go to" or v.stage=="Objective" and "Finish" or v.stage
+        return i.."  "..task.." "..v.title
+    end
+    local function drawStrip(plan,y,compact,folded)
+        local b=f.strip
+        local s=plan and plan.steps[1]
+        local clock=f.c.levelRouteClock
+        local paused=not plan and clock and clock.paused and clock or nil
+        local idle=not s and opt("questGuidance",true) and (plan or paused)
+        if b.idle~=idle then clearTip(b);clearTip(b.map);clearTip(b.resume) end
+        b.idle=idle
+        if not s and not idle or folded then
+            clearTip(b);clearTip(b.map);clearTip(b.resume);b:Hide();b.plan=nil;b.paused=nil
+            return 0
+        end
+        b.paused=paused
+        ui.visible(b.resume,paused~=nil);ui.visible(b.hint,not idle)
+        b.action:SetWidth(paused and 235 or 324)
+        if idle then
+            b.plan=nil
+            place(b,f,8,y);alpha(b.bg)
+            b:SetHeight(42);b.bg:SetHeight(42);b.rail:SetHeight(42)
+            ui.color(b.rail,gold);ui.paint(b.now,gold);ui.paint(b.action,dim)
+            b.now:SetText("ROUTE")
+            b.title:SetText(not plan and "Paused" or plan.refreshing and "Refreshing" or "No confirmed stops")
+            b.action:SetText(paused and "Click Resume to keep going." or plan.refreshing and "Checking your quests…" or "Click Analyze above to find a quest.")
+            b.map:Hide();b.next:Hide();b.second:Hide();b.third:Hide();b:Show()
+            return 46
+        end
+        b.map:Show();b.now:SetText("NOW 1")
+        if b.plan and b.plan.revision~=plan.revision then clearTip(b) end
+        local _,tint,_,verb=N.stage(s)
+        local second,third=plan.steps[2],plan.steps[3]
+        local shared=(s.shared or 0)>1 and ("  •  "..s.shared.." nearby") or ""
+        local progress=s.progress and s.progress~="" and ("  •  "..s.progress) or ""
+        local height=not compact and second and 83 or 63
+        b.plan=plan;b:SetHeight(height);b.bg:SetHeight(height);b.rail:SetHeight(height)
+        place(b,f,8,y);alpha(b.bg)
+        ui.color(b.rail,tint);ui.paint(b.now,tint);ui.paint(b.action,tint)
+        local action=ns.QuestAnalysis and ns.QuestAnalysis.instruction and ns.QuestAnalysis.instruction(f.c,s)
+            or verb..progress
+        b.title:SetText(s.title);b.action:SetText(action)
+        b.second:SetText(upcoming(2,second))
+        b.third:SetText(upcoming(3,third))
+        -- Keep the next task on a single full-width line unless both
+        -- upcoming tasks fit. Full details remain available on hover.
+        local both=third and height==83 and
+            (G.read(b.second.GetUnboundedStringWidth,b.second) or math.huge)<130 and
+            (G.read(b.third.GetUnboundedStringWidth,b.third) or math.huge)<133
+        b.second:SetWidth(both and 132 or 267)
+        ui.visible(b.next,height==83);ui.visible(b.second,height==83);ui.visible(b.third,both)
+        local detail={action}
+        if action~=verb..progress or shared~="" then detail[#detail+1]=verb..progress..shared end
+        detail[#detail+1]=s.p and "Destination • "..N.format(s.p) or "Check the quest log"
+        if s.why and s.why~="" then detail[#detail+1]=s.why end
+        if s.nearby and s.nearby~="" then detail[#detail+1]=s.nearby end
+        for i=2,math.min(3,#plan.steps) do
+            local nextStep=plan.steps[i]
+            detail[#detail+1]=i.."   "..nextStep.stage.."  •  "..nextStep.title
+        end
+        detail[#detail+1]="Click for Leveling   •   Ctrl-click for map"
+        if s.id then detail[#detail+1]="Shift-click to pin   •   Right-click for the quest" end
+        b.detail=table.concat(detail,"\n")
+        b:Show();hint(b)
+        return height+4
+    end
+    local function drawPace(c)
+        local rate,eta,remaining,seconds
+        local span=ns.LevelRoute and ns.LevelRoute.options and ns.LevelRoute.options(c).window or 15
+        if opt("questRecent",true) and ns.Activity.recent then
+            rate,eta,remaining,seconds=ns.Activity.recent(c,span)
+        end
+        local window
+        if rate and seconds then window=seconds>=60*span and (span.."m") or J.duration(seconds)
+        else rate,eta=ns.Activity.pace(c);window="Session" end
+        local fraction=math.max(0,math.min(1,c.xp/c.xpMax))
+        local pace=rate and (window.."  "..rate.." XP/h") or "Measuring XP/h"
+        f.xp:SetText(string.format("Lv %d  %.1f%%",c.level,100*fraction).."   •   "..pace..(eta and "   •   "..J.duration(eta).." left" or ""))
+        f.bar(fraction,mint)
+    end
     function H.refresh()
         local c=J.player()
         local dungeon=J.sessions[c] and J.sessions[c].run
@@ -476,12 +660,9 @@ function H.install(ui)
         f.fold.cap:SetText(o.qFold and "+" or "-")
         f.heading:SetText((o.questPinOnly and "Pinned" or "Quests").."   /   "..#list)
         ui.visible(f.xp,pace and not o.qFold)
-        if pace and not o.qFold then
-            local rate,eta=ns.Activity.pace(c)
-            local fraction=math.min(1,c.xp/c.xpMax)
-            f.xp:SetText(string.format("Lv %d    %.1f%%",c.level,100*fraction)..(rate and "   •   "..rate.." XP/h" or "")..(eta and "   •   "..J.duration(eta).." left" or ""))
-            f.bar(fraction,mint)
-        else f.bar(nil) end
+        if pace and not o.qFold then drawPace(c) else f.bar(nil) end
+        local strip=drawStrip(opt("questGuidance",true) and activeRoute(c),y,compact,o.qFold)
+        y=y+strip
         local start=(f.page-1)*limit
         local last,rows,headers=nil,0,0
         if not o.qFold then
@@ -501,10 +682,10 @@ function H.install(ui)
         end
         for i=rows+1,#f.rows do f.rows[i].record=nil;f.rows[i]:Hide() end
         for i=headers+1,#f.headers do f.headers[i].group=nil;f.headers[i]:Hide() end
-        ui.visible(f.empty,#list==0 and not o.qFold)
-        if #list==0 then
+        ui.visible(f.empty,#list==0 and not o.qFold and strip==0)
+        if #list==0 and strip==0 then
             place(f.empty,f,10,y);y=y+37
-            f.empty:SetText(o.questPinOnly and "No open pins. Shift-click a Smart list row." or "Open Guide to add quests to your route.")
+            f.empty:SetText(o.questPinOnly and "No open pins. Shift-click a Smart list row." or "Click Analyze to find your next quest.")
         end
         local paged=not o.qFold and f.pages>1
         ui.visible(f.prev,paged);ui.visible(f.next,paged);ui.visible(f.pageInfo,paged)
@@ -524,7 +705,7 @@ function H.install(ui)
                 if not zones[v.zone] then zones[v.zone]=true;heads=heads+1 end
                 if heads==limit then break end
             end
-            local peak=(pace and 65 or 37)+6+(#list>limit and 23 or 0)+25*heads+
+            local peak=(pace and 65 or 37)+strip+6+(#list>limit and 23 or 0)+25*heads+
                 math.max(1,math.min(limit,#list))*(compact and 44 or 61)
             local x,y=defaultPosition(f,peak)
             f:SetPoint("TOPLEFT",UIParent,"TOPLEFT",x,-y)
@@ -533,4 +714,12 @@ function H.install(ui)
     end
     monitor:RegisterEvent("PLAYER_REGEN_DISABLED")
     monitor:SetScript("OnEvent",stop)
+end
+-- Event-driven HUD invalidation. Existing overlays retain their opt-in,
+-- combat and visibility rules, and their independent low-frequency timers.
+function ns.UpdateLevelHUD()
+    if N.refresh then ns.Trap("Compass",N.refresh) end
+    if H.refresh then ns.Trap("Tracked quests",H.refresh) end
+    if ns.QuestMap then ns.Trap("Leveling map",ns.QuestMap.refresh,J.player()) end
+    if ns.MapPins then ns.Trap("Map layers",ns.MapPins.refresh) end
 end

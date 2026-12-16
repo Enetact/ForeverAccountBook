@@ -57,6 +57,7 @@ local function blocked(ctx,q)
     if id and id>0 and not ctx.done[id] and (not ns.QuestIndex[id] or allowed(ctx.c,ns.QuestIndex[id])) then return id end
 end
 local function state(ctx,q)
+    if ns.QuestEligibility then return ns.QuestEligibility.label(ctx,q) end
     local s=known(ctx,q.id)
     if s then return s end
     if not allowed(ctx.c,q) then return "Other character" end
@@ -74,6 +75,7 @@ local function state(ctx,q)
 end
 Q.state=state
 local function root(ctx,q)
+    if ns.QuestEligibility then return ns.QuestEligibility.resolve(ctx,q.id).q end
     local seen={}
     for _=1,50 do
         local id=blocked(ctx,q)
@@ -103,8 +105,10 @@ end
 function Q.context(c,gear)
     local ctx=Q.cache
     if not ctx or ctx.c~=c or ctx.level~=c.level or ctx.liveList~=c.active or ctx.finished~=c.completed or
-        ctx.zone~=c.zone or ctx.faction~=c.faction or ctx.class~=c.class or ctx.race~=c.race or ctx.revision~=Q.revision then
+        ctx.zone~=c.zone or ctx.faction~=c.faction or ctx.class~=c.class or ctx.race~=c.race or ctx.revision~=Q.revision or
+        ctx.raceToken~=c.raceToken or ctx.bags~=c.bags or ctx.bank~=c.bank or ctx.skills~=c.skills or ctx.reps~=c.reps then
         ctx={c=c,level=c.level,liveList=c.active,finished=c.completed,zone=c.zone,faction=c.faction,class=c.class,race=c.race,
+            raceToken=c.raceToken,bags=c.bags,bank=c.bank,skills=c.skills,reps=c.reps,
             revision=Q.revision,live={},done=setOf(c.completed),steps={},label={},byQuest={},best={},views={}}
         for _,a in ipairs(c.active or {}) do ctx.live[a.id]=a end
         chainIndex(ctx)
@@ -162,52 +166,121 @@ local function liveStep(ctx,q,batch)
         if pt then pt.source="Live waypoint";return pt end
     end
 end
-local function objectiveDone(live,index)
-    local t=live and live.objectives and live.objectives[index]
-    return t and t:sub(1,3)=="[+]"
+local function visible(v) return not issecretvalue or not issecretvalue(v) end
+local function openLine(a,rows,o,i,single)
+    local k=o.line or i
+    if type(k)~="number" or k<1 or k~=math.floor(k) then return false end
+    local text,have,need
+    if rows then
+        local line=rows[k]
+        if not visible(line) or type(line)~="table" or not visible(line.finished) or line.finished~=false then return false end
+        text,have,need=line.text,line.numFulfilled,line.numRequired
+        if not visible(text) or not visible(have) or not visible(need) then return false end
+    else
+        text=a.objectives and a.objectives[k]
+        local counts=a.counts and a.counts[k]
+        if counts then have,need=counts.have,counts.need end
+        if type(text)=="string" and text:sub(1,3)=="[+]" then return false end
+        if not text and not counts then
+            -- Older snapshots sometimes omit all progress text. Only one
+            -- unambiguous objective is usable without an objective list.
+            return single and k==1 and not next(a.objectives or {}) and not next(a.counts or {})
+        end
+    end
+    if type(text)=="string" and not (type(need)=="number" and need>0) then
+        local x,y=text:match("(%d+)%s*/%s*(%d+)")
+        have,need=tonumber(x),tonumber(y)
+    end
+    if type(need)=="number" and need>0 then
+        if o.count and o.count~=need then return false end
+        if type(have)=="number" and have>=need then return false end
+    end
+    return true
+end
+local function same(p,v)
+    return p and v and p.map==v.map and type(v.x)=="number" and type(v.y)=="number"
+        and math.abs(p.x-v.x)<.001 and math.abs(p.y-v.y)<.001
+end
+local function usable(p)
+    return p and p.map and not (p.x==0 and p.y==0) and N.copy(p)
 end
 -- Do not point at a turn-in while objectives are still unfinished.
 function Q.destination(ctx,q,batch)
-    if ctx.done[q.id] and not ctx.live[q.id] then return nil,"Turned in" end
-    local actual=root(ctx,q)
+    local e=ns.QuestEligibility and ns.QuestEligibility.resolve(ctx,q.id)
+    if e then
+        if e.status=="done" then return nil,e.reason end
+        if e.status=="blocked" or e.status=="unknown" then return nil,e.reason,e.q end
+    elseif ctx.done[q.id] and not ctx.live[q.id] then return nil,"Turned in" end
+    local actual=e and e.q or root(ctx,q)
     local a=ctx.live[actual.id]
     local _,branch=blocked(ctx,actual)
-    if not a and branch then return nil,"Check branches",actual end
-    local p=liveStep(ctx,actual,batch)
-    if p then return p,"Live waypoint",actual end
+    if not e and not a and branch then return nil,"Check branches",actual end
     if a then
-        if a.done then return actual.finish,"Turn in",actual end
-        for i,o in ipairs(actual.objectives or {}) do
-            if o.map and not objectiveDone(a,o.line or i) then return o,"Objective",actual end
+        local ready=e and e.status=="turnin" or not e and a.done
+        local p=liveStep(ctx,actual,batch)
+        local rows
+        if not ready and e and e.checked and C_QuestLog.GetQuestObjectives then
+            rows=G.read(C_QuestLog.GetQuestObjectives,actual.id)
+            if type(rows)~="table" then return nil,"Refresh quest objectives",actual end
         end
+        local candidate,openPin,oldPin
+        for i,o in ipairs(actual.objectives or {}) do
+            if usable(o) then
+                local unfinished=not ready and openLine(a,rows,o,i,#actual.objectives==1)
+                if unfinished and not candidate then candidate=o end
+                if same(p,o) then
+                    if unfinished then openPin=openPin or o.line or i else oldPin=true end
+                end
+            end
+        end
+        -- A client POI can lag a log event. Keep genuine travel waypoints,
+        -- but reject a pin for the last stage or a finished objective.
+        if p and (openPin or ready and same(p,actual.finish) or
+            not oldPin and (ready or not same(p,actual.finish))) then
+            p.line=openPin
+            return p,"Live waypoint",actual
+        end
+        if ready then return usable(actual.finish) and actual.finish or nil,"Turn in",actual end
+        if candidate then return candidate,"Objective",actual end
         return nil,"Check live objectives",actual
     end
     if actual.startItem and not actual.start then return nil,"Find starting item",actual end
+    if e and e.status=="offer" then
+        -- A dialog is evidence for this interaction. An alternate giver's
+        -- recorded location may be in a different zone altogether.
+        local here=N.here()
+        if here and (not actual.start or actual.start.map~=here.map) then return here,"Offered here",actual end
+    end
+    if e then return actual.start,e.status=="offer" and "Offered here" or "Preview giver",actual end
     return actual.start,actual==q and "Pick up" or "Earlier quest",actual
 end
 function Q.follow(c,id)
-    local ctx=Q.context(c)
-    local p,status,actual=Q.destination(ctx,quest(ctx,id))
     if c~=J.player() then P.message="Choose Current to navigate.";return end
-    if not p or not p.map then P.message=status.."  •  No known position. Use Steps or enter coordinates.";return end
+    local ctx=ns.Circuits and ns.Circuits.context(c,false) or Q.context(c)
+    local e=ns.QuestEligibility and ns.QuestEligibility.resolve(ctx,id)
+    if e and not e.eligible then P.message=e.reason;return false end
+    local p,status,actual=Q.destination(ctx,quest(ctx,id))
+    if not usable(p) then P.message=status.."  •  No known position. Use Steps or enter coordinates.";return end
     local dest={map=p.map,x=p.x,y=p.y,label=(p.legacy and "Classic hint  •  " or "")..status.."  •  "..actual.name}
     local ok,err=N.set(c,dest,id)
     if not ok then P.message=err end
+    return ok
 end
 function Q.update(c)
     if c~=J.player() or not c.guideWatch then return end
-    local ctx=Q.context(c)
+    local ctx=ns.Circuits and ns.Circuits.context(c,false) or Q.context(c)
     local id=c.guideWatch
-    if ctx.done[id] and not ctx.live[id] then
+    local e=ns.QuestEligibility and ns.QuestEligibility.resolve(ctx,id)
+    if (e and e.status=="done") or (not e and ctx.done[id] and not ctx.live[id]) then
         c.guideWatch=nil;c.fabPoint=nil
         J.notify("Quest","Turned in  •  "..qname(id)..". Choose your next stop in My route.","guide"..id)
         if N.refresh then N.refresh() end
         return
     end
-    local p=Q.destination(ctx,quest(ctx,id))
-    if p and p.map then
-        local saved=P.message;Q.follow(c,id);P.message=saved
-    elseif c.fabPoint then
+    local saved=P.message
+    local ok=Q.follow(c,id)
+    P.message=saved
+    if not ok and c.fabPoint and c.guideWatch==id then
         c.fabPoint=nil
         if N.refresh then N.refresh() end
     end
@@ -264,7 +337,12 @@ local function rank(ctx,q,mode,here)
     local step=ctx.steps[q.id]
     local access=step and step.group.item
     if mode==2 and not localZone then return end
-    local missing,branch=blocked(ctx,q)
+    local e=ns.QuestEligibility and ns.QuestEligibility.resolve(ctx,q.id)
+    local missing,branch
+    if e then
+        if not a and e.status~="lead" and not e.eligible and not (ctx.live[e.id] and c~=J.player()) then return end
+        if e.id~=q.id then missing=e.id end
+    else missing,branch=blocked(ctx,q) end
     if a then missing,branch=nil,nil end
     local score=(a and (a.done and 1200 or 270) or 0)+(localZone and 95 or 0)+(access and 60 or 0)+
         (upgrade and 85+math.min(100,r.gain) or 0)-math.abs(delta)*8-((missing or branch) and 130 or 0)

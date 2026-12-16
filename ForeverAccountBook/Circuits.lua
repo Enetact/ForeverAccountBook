@@ -48,11 +48,19 @@ local function context(c,gear)
     return setmetatable({live=live},{__index=base})
 end
 local function resolve(ctx,q,opt,batch)
-    if ctx.done[q.id] and not ctx.live[q.id] then return nil,"Turned in" end
-    if not ctx.live[q.id] and not Q.allowed(ctx.c,q) then return nil,"Other character" end
-    local actual=Q.root(ctx,q)
+    local e=ns.QuestEligibility and ns.QuestEligibility.resolve(ctx,q.id)
+    if e then
+        if not e.eligible and not (opt.leads and e.status=="lead") and
+            not (ctx.c~=J.player() and ctx.live[e.id] and (e.status=="objective" or e.status=="turnin")) then
+            return nil,e.reason,e.q
+        end
+    else
+        if ctx.done[q.id] and not ctx.live[q.id] then return nil,"Turned in" end
+        if not ctx.live[q.id] and not Q.allowed(ctx.c,q) then return nil,"Other character" end
+    end
+    local actual=e and e.q or Q.root(ctx,q)
     local active=ctx.live[actual.id]
-    if not active then
+    if not active and not e then
         local issue=pickup(ctx,actual)
         if issue then return nil,issue,actual end
     end
@@ -62,7 +70,7 @@ local function resolve(ctx,q,opt,batch)
     end
     if p.legacy and not opt.legacy then return nil,"Classic hint off",actual,p end
     if active then stage=active.done and "Turn in" or "Objective" end
-    return {q=actual,p=p,stage=stage,title=active and active.title,
+    return {q=actual,p=p,stage=stage,title=active and active.title,preview=e and not e.eligible,
         source=p.legacy and "Classic hint" or p.source or "Reference",
         turn=active~=nil and active.done==true,live=active~=nil,goals={},gain=0}
 end
@@ -265,6 +273,10 @@ local function visit(c,v)
         -- Refresh the selected step before changing an existing waypoint.
         local ctx=context(c,false)
         local step=resolve(ctx,Q.quest(ctx,v.q.id),options(c))
+        if step and step.preview and v.preview then
+            if ns.QuestMap then ns.QuestMap.showQuest(c,v.q.id) else Q.open(c,v.q.id) end
+            return
+        end
         if not step or step.q.id~=v.q.id or step.p.map~=v.p.map or step.stage~=v.stage
             or math.abs(step.p.x-v.p.x)>.05 or math.abs(step.p.y-v.p.y)>.05 then
             P.message="Quest changed. Review your refreshed route before following.";return
@@ -317,7 +329,8 @@ local function describe(v)
         if i>3 then details[#details+1]="Plus "..(#v.goals-3).." later quests";break end
         details[#details+1]="Earlier step for  •  "..q.name.."  #"..q.id
     end
-    if not v.live then details[#details+1]="Check availability with the giver." end
+    if v.preview then details[#details+1]="Preview only. Verify this quest with the giver."
+    elseif not v.live then details[#details+1]="Check availability with the giver." end
     return table.concat(details,"\n")
 end
 local function instructions(c)
@@ -423,7 +436,7 @@ local function settings(c,m)
     add("Stop limit","Keep the trip short. See Deferred for stops beyond this limit.",opt.limit,cycle("limit",limits))
     add("Combine nearby quests","Use identical coordinates when map scale is missing.",
         opt.radius>0 and yards(opt.radius) or "Same point",cycle("radius",radii))
-    add("Suggest local pickups","Add up to 12 observed leads on your current map. Verify unlocks.",
+    add("Suggest local pickups","Preview up to 12 local leads. Only confirmed steps can use the compass.",
         opt.leads and "On" or "Off",cycle("leads"),134400)
     add("Allow Classic hints","Older starter and turn-in locations can differ in Forever.",
         opt.legacy and "On" or "Off",cycle("legacy"),134400)

@@ -121,6 +121,11 @@ click(z.buttons[1].pin,"RightButton")
 C_Map.GetMapArtLayers=nil;C_Map.GetMapArtID=function() return 2 end
 cmd("map");assert(not z.drawn and not z.tiles[1]:visible())
 cmd("clear")
+C_GossipInfo={GetAvailableQuests=function() return {{questID=7}} end}
+function C_QuestLog.GetNumQuestLogEntries() return 0,0 end
+function C_QuestLog.GetMaxNumQuestsCanAccept() return 20 end
+function C_QuestLog.IsComplete(id) if id==7 then return handIn end end
+emit("GOSSIP_SHOW")
 cmd("quest Kobold Camp Cleanup")
 assert(f.rows[1].record.questKey==7)
 click(f.rows[1],"RightButton")
@@ -130,13 +135,14 @@ assert(f.head.txt=="Quest details" and f.rows[1].record.kind=="#7")
 click(f.rows[2]);assert(c.guideWatch==7 and near(c.fabPoint.x,48.86))
 assert(not pin)
 c.active={{id=7,title="Kobold Camp Cleanup",objectives={"[-] Vermin 0/10"}}}
+emit("GOSSIP_CLOSED")
 Q.update(c)
 assert(c.fabPoint and near(c.fabPoint.y,36.33))
 cmd("map");click(f.filters[3])
 assert(z.buttons[1].record.questKey==7 and z.buttons[1].record.loc.map==1429)
 click(z.buttons[1].pin);assert(f.head.txt=="Quest details" and Q.selected[c]==7)
 liveMark=true;Q.update(c);assert(near(c.fabPoint.x,55))
-liveMark=false;c.active[1].done=true;Q.update(c)
+liveMark=false;handIn=true;c.active[1].done=true;Q.update(c)
 assert(near(c.fabPoint.y,41.66))
 c.completed={7,783,9121,6141};c.active={};Q.update(c)
 assert(not c.fabPoint and not c.guideWatch)

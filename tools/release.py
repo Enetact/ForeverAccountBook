@@ -126,7 +126,12 @@ def smoke(root, path):
                          "test_rollgames.py", "test_socialcards.py", "test_pullsummary.py",
                          "test_socialnetwork.py", "test_socialviews.py", "test_partynight.py",
                          "test_socialrecovery.py", "test_socialstats.py", "test_gallery.py",
-                         "test_heroes.py", "test_themeviews.py", "test_icons.py", "test_iconkinds.py", "test_play.py"):
+                         "test_heroes.py", "test_themeviews.py", "test_icons.py", "test_iconkinds.py", "test_play.py",
+                         "test_levelroute35.py", "test_guidance35.py", "test_eligibility35.py", "test_pace35.py",
+                         "test_minimap_route.py", "test_simple_tracker.py",
+                         "test_analyze_find.py", "test_analyze_dungeons.py", "test_analyze_arrow.py",
+                         "test_quest_effort.py", "test_quest_analysis.py", "test_level_horizon.py",
+                         "test_activity.py", "test_levelparty35.py", "test_cashflow.py", "test_trade.py", "test_transfers.py"):
             shutil.copyfile(root / "tests" / filename, tests / filename)
         for test in sorted(tests.glob("*.py")):
             subprocess.run([sys.executable, "-B", str(test)], cwd=install, check=True)

@@ -405,9 +405,17 @@ local function steps(c,m)
     local ctx=Q.context(c)
     local turned=ctx.done[q.id] and not a
     local function add(name,desc,point,done,num,required,kind)
+        local function preview()
+            return ns.QuestEligibility and not ns.QuestEligibility.canFollowAt(c,q.id,point)
+        end
         local r=row(name,point and point.map and ((point.legacy and "Classic hint   •   " or "")..N.format(point)) or desc,
-            kind,done and "Done" or num and (num.." / "..required) or point and point.map and "Mark" or "Guide",function()
+            kind,done and "Done" or num and (num.." / "..required) or point and point.map and (preview() and "Preview" or "Follow") or "Guide",function()
                 if point and point.map then
+                    if preview() then
+                        if ns.QuestMap then ns.QuestMap.showPoint(c,point,name) else Q.open(c,q.id,4) end
+                        return
+                    end
+                    if ns.QuestEligibility then Q.follow(c,q.id);return end
                     local ok,why=N.set(c,{map=point.map,x=point.x,y=point.y,label=(point.legacy and "Classic hint  •  " or "")..name})
                     if not ok then P.message=why end
                 else Q.open(c,q.id,1) end
@@ -432,7 +440,7 @@ local function steps(c,m)
         add("Check the live quest log","No objective list available for this quest.",nil,false,nil,nil,"Guide")
     end
     add(q.finisher or "Turn in quest",a and a.done and "Ready to hand in" or "Check quest hand-in details.",q.finish,turned,nil,nil,"Finish")
-    return rows,"Follow uses the next known step. Clicking a mapped row sets a fixed destination."
+    return rows,"Follow the confirmed step. Other mapped rows preview their locations."
 end
 
 -- Save only player-authored text and the minimum reference needed to return.

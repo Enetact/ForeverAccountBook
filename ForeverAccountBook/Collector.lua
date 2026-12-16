@@ -60,8 +60,10 @@ local function identity()
     c.faction = text(get(UnitFactionGroup,"player")) or c.faction
     local level = number(get(UnitLevel,"player"))
     if level and level > 0 then c.level = level end
-    c.xp = number(get(UnitXP, "player")) or c.xp
-    c.xpMax = number(get(UnitXPMax, "player")) or c.xpMax
+    local xp,cap=number(get(UnitXP,"player")),number(get(UnitXPMax,"player"))
+    recent.levelMissing=not level or level<=0
+    recent.xpMissing=not xp or not cap
+    if xp and cap and not recent.levelMissing then c.xp,c.xpMax=xp,cap end
     c.rested = number(get(GetXPExhaustion))
     c.zone = text(get(GetRealZoneText)) or text(get(GetZoneText)) or c.zone
     recent.money=number(get(GetMoney))
@@ -459,6 +461,11 @@ local function capture(flags)
     if ns.RaidNight and ns.RaidNight.active(c) then trap("Raid observations",ns.RaidNight.observe,c,flags) end
     if ns.Activity then trap("Leveling",ns.Activity.capture,c,now) end
     if ns.Play then trap("Session baseline",ns.Play.capture,c,now,flags) end
+    if ns.LevelRoute and ns.LevelRoute.invalidate then
+        local scan=all or flags.quests or flags.completed or flags.player or flags.bags or
+            flags.gear or flags.bank or flags.rep or flags.skills or flags.lockouts
+        if scan or flags.stats then trap("Route refresh",ns.LevelRoute.invalidate,scan and "scan" or "tick") end
+    end
     if ns.Guide and c.guideWatch and (all or flags.quests or flags.completed or flags.player) then trap("Quest directions",ns.Guide.update,c) end
     if ns.QuestMap and (all or flags.quests or flags.completed or flags.player) then trap("Quest map",ns.QuestMap.refresh,c) end
     if ns.QuestTracker and ns.QuestTracker.refresh then trap("Quest tracker",ns.QuestTracker.refresh) end
@@ -508,7 +515,7 @@ local sections = {
     CURRENCY_DISPLAY_UPDATE="wallet"
 }
 for event in pairs(sections) do pcall(events.RegisterEvent, events, event) end
-events:SetScript("OnEvent", function(_, event, arg)
+events:SetScript("OnEvent", function(_, event, arg, rewardXP)
     if event=="ADDON_LOADED" then
         if arg==addon then init() end
         return
@@ -521,6 +528,7 @@ events:SetScript("OnEvent", function(_, event, arg)
     elseif event=="PLAYER_LOGOUT" then
         loggedIn = false
         capture()
+        if ns.Activity and ns.Activity.route then trap("Route checkpoint",ns.Activity.route,ns.Journey.player(),"pause") end
         return
     elseif event=="BANKFRAME_OPENED" then
         inBank = true
@@ -529,7 +537,7 @@ events:SetScript("OnEvent", function(_, event, arg)
         return
     elseif event=="QUEST_TURNED_IN" then
         dirty.quests = true
-        if ns.Activity and number(arg) then trap("Turn-in",ns.Activity.turnin,ns.Journey.player(),arg,ns.Journey.clock()) end
+        if ns.Activity and number(arg) then trap("Turn-in",ns.Activity.turnin,ns.Journey.player(),arg,ns.Journey.clock(),number(rewardXP)) end
     elseif (event=="UNIT_STATS" or event=="UNIT_RESISTANCES") and public(arg)~="player" then
         return
     end

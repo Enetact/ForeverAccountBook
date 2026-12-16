@@ -128,6 +128,7 @@ function L.snapshot(c)
     return s
 end
 function L.rows(c,m,s)
+    if ns.LevelingViews and ns.LevelingViews.enabled(c) then return ns.LevelingViews.rows(c,m,s) end
     s=s or L.snapshot(c)
     if m==1 then return s.steps,"Time estimates   •   Click for details. Right-click a quest for branches." end
     if m==2 then return s.options,"Outside the current plan   •   Click to inspect.","Everything fits. Adjust your plan in Settings." end
@@ -154,10 +155,16 @@ function L.rows(c,m,s)
     return out,"Changes apply to this character. Select the goal or time above to change it."
 end
 function L.toolbar(c,t,m,tile,action,menu,entry)
+    if ns.LevelingViews and ns.LevelingViews.enabled(c) then
+        return ns.LevelingViews.toolbar(c,m,tile,action,menu,entry)
+    end
     local s=L.snapshot(c)
     local function picker(key,title,list,value)
         return function()
             local items={}
+            if key=="coachGoal" and ns.LevelingViews then
+                items[1]=entry("Smart leveling",function() ns.LevelingViews.command(c,"") end,134269)
+            end
             for _,x in ipairs(list) do
                 if not (s.cap and x=="Leveling") then
                     items[#items+1]=entry(type(x)=="number" and x.." minutes" or x,function()
@@ -174,6 +181,7 @@ function L.toolbar(c,t,m,tile,action,menu,entry)
     tile(3,"PLAY STYLE",s.groups and "Group" or "Solo",s.goal=="Dungeons" and not s.groups and "Enable group runs" or s.localOnly and "Nearby only" or "Review preferences",132485,jump(120,4),blue)
     local xp=ns.FieldBar.info(c,"xp")
     tile(4,"LEVEL "..(c.level or "?"),s.cap and "Endgame" or xp.value,"See upcoming goals",133743,jump(120,3),purple)
-    action("Map",jump(121))
+    if ns.LevelingViews then action("Level",function() ns.LevelingViews.command(c,"") end)
+    else action("Map",jump(121)) end
     return s
 end

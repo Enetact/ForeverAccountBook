@@ -22,6 +22,12 @@ WoW stores the last observed records locally in `ForeverAccountBookDB`. An unvis
 
 [Find an item on an alt](docs/Gallery.md#find-an-item) · [Check upgrades](docs/Gallery.md#spot-upgrades) · [Follow a quest chain](docs/Gallery.md#trace-a-quest-chain) · [Level a gathering skill](docs/Gallery.md#level-a-gathering-skill) · [Host Bingo](docs/Gallery.md#play-bingo-together)
 
+## Leveling in the 3.5 beta
+
+Click **Analyze quests** or type `/fabook analyze`. **My plan** shows what to do first. **To 60** compares quest hubs across level ranges. **Find quests** separates confirmed offers from possible pickups, and **XP & loot** explains the estimates. See the [leveling walkthrough](docs/LevelingBeta.md).
+
+Choose **Start route** or **Resume**. Follow the gold dots and edge arrow on the minimap toward **1**. At **HERE**, check the task and how many you have left. Right-click a numbered plan step for instructions, the turn-in and possible rewards. The trail points straight toward the task. Pick a safe way around obstacles.
+
 ## Hero gallery in 3.4
 
 Click the character portrait or type **`/fabook gallery`**. Pick one of eight palettes, pin a pixel landscape and preview the login card. Switch to the game portrait for your current character. [Explore the artwork and controls](docs/HeroGallery.md).

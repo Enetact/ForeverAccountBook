@@ -3,6 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from hashlib import sha256
 import re
+from readonly import check_read_only
 from release import current_version, notice_files
 
 if not __debug__:
@@ -16,8 +17,8 @@ version=current_version(root)
 assert "## SavedVariables: ForeverAccountBookDB" in manifest
 assert "## Interface: 16001" in manifest
 modules=[s.strip() for s in manifest.splitlines() if s.strip() and not s.startswith("#")]
-assert modules==["Locale.lua","LootData.lua","BisData.lua","Rewards.lua","Access.lua","Goals.lua","History.lua","Gear.lua","Collector.lua","Trade.lua","Catalog.lua","Enchants.lua","Sources.lua","Upgrades.lua","Planner.lua","Journey.lua","IconData.lua","IconKinds.lua","Icons.lua","Insights.lua","QuestData.lua","Navigation.lua","Farming.lua","Social.lua","Guide.lua","GuidePages.lua","Activity.lua","QuestTracker.lua","Market.lua","Expeditions.lua","Fieldwork.lua","Itinerary.lua","Supplies.lua","Renown.lua","Pack.lua","Encounters.lua","Training.lua","MapData.lua","DungeonMaps.lua","Explore.lua","ExploreViews.lua","Play.lua","PlayViews.lua","Toolkit.lua","ZoneMap.lua","Workbench.lua","PaperDoll.lua","Hunts.lua","Transfers.lua","Circuits.lua","GearCompare.lua","Focus.lua","FocusViews.lua","MapPins.lua","QuestMap.lua","Loadouts.lua","SkillRoute.lua","Progress.lua","FieldBar.lua","Kit.lua","KitViews.lua","RewardChoices.lua","Deadlines.lua","BagReview.lua","SlotBoard.lua","QuickJump.lua","FieldViews.lua","Splits.lua","Enhancements.lua","Cashflow.lua","QuestPaths.lua","Trails.lua","DungeonPrep.lua","LevelRoad.lua","FarmReview.lua","BagAtlas.lua","NextUp.lua","Inbox.lua","ActivityMap.lua","GearReasons.lua","Shopping.lua","RunCompanion.lua","GatherData.lua","GatherRoutes.lua","SessionPlan.lua","Hub.lua","Track.lua","PlanViews.lua","HubViews.lua","TrackViews.lua","Advisor.lua","Builds.lua","Harvest.lua","Profits.lua","QuestLens.lua","QuestLensViews.lua","Readiness.lua","LevelCoach.lua","MiniDash.lua","Coach.lua","CoachViews.lua","RaidNight.lua","RaidLoot.lua","RaidPacking.lua","RaidStories.lua","RaidPages.lua","RaidViews.lua","RollGames.lua","SocialCards.lua","SocialCardViews.lua","PullSummary.lua","PullViews.lua","SocialStats.lua","SocialRoom.lua","SocialNetwork.lua","SocialViews.lua","Heroes.lua","Art.lua","Dashboard.lua"]
-files=[toc,*modules,"Mark.tga","Heroes.tga","Realms.tga","Icons.tga","Bindings.xml"]
+assert modules==["Locale.lua","LootData.lua","BisData.lua","Rewards.lua","Access.lua","Goals.lua","History.lua","Gear.lua","Collector.lua","Trade.lua","Catalog.lua","Enchants.lua","Sources.lua","Upgrades.lua","Planner.lua","Journey.lua","IconData.lua","IconKinds.lua","Icons.lua","Insights.lua","QuestData.lua","Navigation.lua","Farming.lua","Social.lua","Guide.lua","QuestEligibility.lua","GuidePages.lua","Activity.lua","QuestTracker.lua","Market.lua","Expeditions.lua","Fieldwork.lua","Itinerary.lua","Supplies.lua","Renown.lua","Pack.lua","Encounters.lua","Training.lua","MapData.lua","DungeonMaps.lua","Explore.lua","ExploreViews.lua","Play.lua","PlayViews.lua","Toolkit.lua","ZoneMap.lua","Workbench.lua","PaperDoll.lua","Hunts.lua","Transfers.lua","Circuits.lua","GearCompare.lua","Focus.lua","FocusViews.lua","MapPins.lua","MinimapRoute.lua","QuestMap.lua","Loadouts.lua","SkillRoute.lua","Progress.lua","FieldBar.lua","Kit.lua","KitViews.lua","RewardChoices.lua","Deadlines.lua","BagReview.lua","SlotBoard.lua","QuickJump.lua","FieldViews.lua","Splits.lua","Enhancements.lua","Cashflow.lua","QuestPaths.lua","Trails.lua","DungeonPrep.lua","LevelRoad.lua","FarmReview.lua","BagAtlas.lua","NextUp.lua","Inbox.lua","ActivityMap.lua","GearReasons.lua","Shopping.lua","RunCompanion.lua","GatherData.lua","GatherRoutes.lua","SessionPlan.lua","Hub.lua","Track.lua","PlanViews.lua","HubViews.lua","TrackViews.lua","Advisor.lua","Builds.lua","Harvest.lua","Profits.lua","QuestLens.lua","QuestLensViews.lua","Readiness.lua","LevelCoach.lua","RouteSolver.lua","QuestEffort.lua","LevelHorizon.lua","LevelRoute.lua","LevelingViews.lua","QuestAnalysis.lua","MiniDash.lua","Coach.lua","CoachViews.lua","RaidNight.lua","RaidLoot.lua","RaidPacking.lua","RaidStories.lua","RaidPages.lua","RaidViews.lua","RollGames.lua","SocialCards.lua","SocialCardViews.lua","PullSummary.lua","PullViews.lua","SocialStats.lua","SocialRoom.lua","SocialNetwork.lua","SocialViews.lua","Heroes.lua","Art.lua","Dashboard.lua"]
+files=[toc,*modules,"Mark.tga","Heroes.tga","Realms.tga","Icons.tga","Direction.tga","Bindings.xml"]
 from xml.etree import ElementTree as ET
 bindings=ET.parse(src/"Bindings.xml").getroot()
 assert bindings.tag=="Bindings" and len(bindings)==3
@@ -33,6 +34,8 @@ for f in files:
     path=src/f
     assert path.is_file() and not path.is_symlink()
     b=path.read_bytes()
+    if f.endswith((".lua", ".xml")):
+        check_read_only(f, b.decode("utf-8"))
     if f.endswith(".lua"):
         code=b.decode("utf-8")
         assert not re.search(r"(?:RunScript|loadstring|SendChatMessage|io\.open|os\.execute)\s*\(",code)

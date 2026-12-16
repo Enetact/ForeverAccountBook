@@ -239,7 +239,7 @@ local function categories(c,a)
         rows[#rows+1]=r
     end
     table.sort(rows,function(x,y) return x.name<y.name end)
-    return rows,"Context at the time of a change. A transfer can affect totals.","No recorded wallet changes for this period."
+    return rows,"Read only. Labels show where a change was observed. AccountBook never moves gold.","No recorded wallet changes for this period."
 end
 local function changes(c,a)
     local active=selected[c]
