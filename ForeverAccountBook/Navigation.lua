@@ -181,17 +181,30 @@ function N.parse(s,where)
     if C_Map and C_Map.GetMapInfo and not read(C_Map.GetMapInfo,pt.map) then return nil,"Map unavailable. Check the map ID." end
     return pt
 end
+local function takeOver(c)
+    local r=ns.LevelRoute
+    if r and r.current and not r.painting and r.current(c) then r.pause(c,"Manual destination") end
+end
 function N.set(c,p,questID)
     if not c or c~=J.player() then return nil,"Choose Current to navigate." end
     if read(InCombatLockdown) then return nil,"Set a destination after combat." end
     local dest=copy(p)
     if not dest then return nil,"No reliable coordinates for this step." end
+    if questID and ns.QuestEligibility then
+        local e=ns.QuestEligibility.resolve(ns.Guide.context(c),questID)
+        if not e or not e.eligible then return nil,e and e.reason or "Check quest availability." end
+        if ns.QuestEligibility.canFollowAt and not ns.QuestEligibility.canFollowAt(c,questID,p) then
+            return nil,"Quest step changed • Check your log"
+        end
+    end
+    takeOver(c)
     c.fabPoint=dest;c.guideWatch=questID
     if N.refresh then N.refresh() end
     P.message="Following  •  "..N.format(dest)
     return true
 end
 function N.clear(c)
+    takeOver(c)
     c.fabPoint=nil;c.guideWatch=nil;P.message="Compass cleared"
     if N.refresh then N.refresh() end
 end
@@ -224,12 +237,16 @@ local function result(ok,err) if not ok then P.message=err end end
 local function row(a,b,k,v,fn)
     return {name=a,note=b,kind=k,value=v,action=fn,icon=134269}
 end
+local function opacity()
+    local v=J.opts().compassOpacity
+    return finite(v) and math.max(0,math.min(100,math.floor(v+.5))) or 20
+end
 function N.rows(c,mode)
     local list={}
     local here=c==J.player() and N.here()
     local p=c.fabPoint
     if mode==1 then
-        local a,d,b=N.bearing(here,p,read(GetPlayerFacing))
+        local _,d,b=N.indicator(here,p,read(GetPlayerFacing),false,N.blocked())
         list[1]=row("Your location",here and N.format(here) or "Select Current in the open world, outside combat.",here and "Map "..here.map or "No position",here and "Save place" or "Unavailable",function() result(N.save(c,here)) end)
         if p then
             list[2]=row(p.label,N.format(p),d and string.format("%.0f yd",d) or "Bearing",here and b or "No position",function() ns.Navigate(41,4) end)
@@ -262,7 +279,8 @@ function N.rows(c,mode)
                 if N.refresh then N.refresh() end
             end)
         end
-        toggle("showCompass","Direction arrow","Show the floating compass when you have a destination.",true)
+        list[#list+1]=row("Direction arrow","Show the floating compass when you have a destination.",
+            "Display",J.setting("showCompass",true) and "On" or "Off",function() N.toggleArrow() end)
         toggle("alwaysCoords","Always show coordinates","Keep a small position readout even without a destination.",false)
         toggle("smallCompass","Compact compass","Use a smaller floating tracker.",false)
         list[#list+1]=row("Restore position","Return the compass to the top of your screen.","Move","Reset",function()
@@ -271,34 +289,251 @@ function N.rows(c,mode)
         end)
         list[#list+1]=row("How to read it","Straight-line direction only. Roads, floors, transport and blocked paths can differ.","Arrival","12 yards")
         list[#list+1]=row("Unavailable positions","Combat, instances and map restrictions can hide the direction. A compass letter is absolute.","North","N")
+        toggle("contrastCompass","High contrast","Use a white rim, vivid yellow arrow and brighter directions.",false)
+        toggle("stillCompass","Still compass","Keep north up and show a fixed compass letter instead of a rotating arrow.",false)
+        list[#list+1]=row("Arrow background","Drag to adjust the box. The arrow and text stay visible.",
+            "Opacity",opacity().."%",function() N.arrowSettings(ForeverAccountBookWindow) end)
     end
-    return list,"Click the floating compass to reopen the guide. Drag to reposition."
+    return list,"Click for the guide. Right-click the compass for opacity. Drag to reposition."
 end
--- A line-drawn, rotating chevron and a stable text fallback on older clients.
+-- Angles in the sheet advance clockwise from straight ahead. Never infer facing.
+function N.heading(a)
+    if finite(a) then return math.floor(a*16/math.pi+.5)%32 end
+end
+local stages={
+    ["Turn in"]={"?","ffcd5a","Hand in"},
+    ["Pick up"]={"!","83edbd","Talk to giver"},
+    Objective={"Q","7ecbff","Search here"},
+    Entrance={"D","ffb482","Check entrance"},
+    Patrol={"P","83edbd","Look around"},
+}
+function N.stage(step)
+    local art=stages[step.stage] or stages.Objective
+    if step.goal and step.goal~=step.id then return "+","d9a5ff",art[3],"Chain • "..step.stage end
+    return art[1],art[2],art[3],step.stage
+end
+-- A measured arrival belongs to this destination alone. Seeing it never
+-- accepts a quest, advances the route or marks any objective as complete.
+function N.indicator(here,p,facing,near,blocking)
+    if not p then return nil,nil,"XY" end
+    if blocking then return nil,nil,blocking end
+    if not here then return nil,nil,"Check map" end
+    if here.map~=p.map then return nil,nil,"Review travel" end
+    if not finite(facing) or facing<0 or facing>2*math.pi+.001 then facing=nil end
+    local a,d,dir=N.bearing(here,p,facing)
+    if d and d<=(near and 18 or 12) then return nil,d,"Arrived" end
+    if dir=="Arrived" then return nil,nil,"Check map" end
+    return a,d,dir
+end
+function N.blocked()
+    if ns.MapPins and not ns.MapPins.outdoors() then return "Check instance" end
+    if read(UnitOnTaxi,"player") or read(UnitInVehicle,"player") then return "Review travel" end
+end
+local function same(a,b)
+    return a and b and a.map==b.map and a.x==b.x and a.y==b.y
+end
+local function texture(t)
+    if not t.GetTexture or not t.SetTexCoord then return end
+    local path="Interface\\AddOns\\ForeverAccountBook\\Direction"
+    local ok,result=pcall(t.SetTexture,t,path,"CLAMP","CLAMP","NEAREST")
+    if not ok or result==false then ok,result=pcall(t.SetTexture,t,path) end
+    return ok and result~=false and read(t.GetTexture,t)
+end
+N.directionArt=texture
+local function updateText(t,s)
+    if t.fabText~=s then t:SetText(s);t.fabText=s end
+end
+-- Use the very same heading cell as the arrow. Zero points straight ahead,
+-- 8 right, 16 behind and 24 left. Near 180 degrees either turn works.
+local cardinal={N="north",NE="northeast",E="east",SE="southeast",
+    S="south",SW="southwest",W="west",NW="northwest"}
+local function instruction(a,d,dir,cue)
+    if dir=="Arrived" then return cue and ("Arrived • "..cue) or "Arrived" end
+    local absolute=cardinal[dir:match("^(%u%u?)")]
+    if not absolute then return dir end
+    local i=not J.opts().stillCompass and N.heading(a)
+    local turn
+    if not i then turn="Head "..absolute
+    elseif i==0 then turn="Straight ahead"
+    elseif i>=15 and i<=17 then turn="Turn around"
+    elseif i<16 then turn="Turn right"
+    else turn="Turn left" end
+    return turn..(d and string.format(" • %.0f yd",d) or " • approx.")
+end
+local function task(step)
+    local q=step.q
+    local verb=step.stage
+    if verb=="Objective" then
+        if q and ns.QuestAnalysis and ns.QuestAnalysis.instruction then
+            local action=ns.QuestAnalysis.instruction(J.player(),step)
+            if action:find("^Defeat ") or action:find("^Collect ") then
+                return (step.goal and step.goal~=step.id and "Chain • " or "")..action
+            end
+        end
+        verb="Find objective"
+        -- Only name a task at this exact point. A live quest waypoint may
+        -- identify a different location than the first line in the atlas.
+        local name
+        for _,v in ipairs(q and q.objectives or {}) do
+            if same(step.p,v) and v.name then
+                if name and name~=v.name then name=nil;break end
+                name=v.name
+            end
+        end
+        if name then verb="Find "..name end
+    elseif verb=="Turn in" then
+        verb=q and q.finisher and same(step.p,q.finish) and "Turn in at "..q.finisher or "Turn in quest"
+    elseif verb=="Pick up" then verb="Pick up quest"
+    elseif verb=="Entrance" then verb="Go to dungeon entrance"
+    elseif verb=="Patrol" then verb="Look for nodes" end
+    if step.goal and step.goal~=step.id then verb="Chain • "..verb end
+    if step.progress and step.progress~="" and step.progress~="Ready" then verb=verb.." • "..step.progress end
+    return verb
+end
+-- One movable compass, with a line-drawn chevron on older clients.
 function N.install(ui)
-    local f,elapsed
+    local f,elapsed,popup
+    -- Tint the plates individually. Fading the whole frame would also dim
+    -- the heading, the quest badge and the text against bright scenery.
+    local function backdrop()
+        if not f then return end
+        local alpha=opacity()/100
+        for _,t in ipairs(f.plates) do if t.SetAlpha then t:SetAlpha(alpha) end end
+    end
+    function N.toggleArrow()
+        if popup then popup:Hide() end
+        local enabled=not J.setting("showCompass",true)
+        J.opts().showCompass=enabled
+        N.refresh()
+        if ns.Changed then ns.Changed() end
+        return enabled
+    end
+    local function makeSettings()
+        local p=CreateFrame("Frame","ForeverAccountBookArrowSettings",UIParent)
+        p:Hide();p:SetSize(264,108);p:SetFrameStrata("DIALOG");p:SetClampedToScreen(true);p:EnableMouse(true)
+        ui.box(p,0,0,264,108,"091521")
+        ui.box(p,0,0,264,2,"6ee0c6","BORDER")
+        ui.label(p,14,6,164,24,14,"ecf4f7","Arrow background")
+        p.percent=ui.label(p,176,6,45,24,14,"6ee0c6","","RIGHT")
+        local function control(x,y,w,title,fn)
+            local b=CreateFrame("Button",nil,p)
+            b:SetPoint("TOPLEFT",p,"TOPLEFT",x,-y);b:SetSize(w,23)
+            ui.box(b,0,0,w,23,"173547")
+            local hover=ui.box(b,0,0,w,23,"6ee0c6","HIGHLIGHT")
+            if hover.SetAlpha then hover:SetAlpha(.15) end
+            ui.label(b,0,0,w,23,12,"ecf4f7",title,"CENTER")
+            b:SetScript("OnClick",fn)
+            return b
+        end
+        p.close=control(229,7,24,"×",function() p:Hide() end)
+        ui.box(p,19,47,226,6,"274658","BORDER")
+        p.fill=ui.box(p,19,47,1,6,"6ee0c6","ARTWORK")
+        local slider=CreateFrame("Slider",nil,p)
+        p.slider=slider
+        slider:SetPoint("TOPLEFT",p,"TOPLEFT",13,-36);slider:SetSize(238,28)
+        slider:SetOrientation("HORIZONTAL");slider:SetMinMaxValues(0,100);slider:SetValueStep(1)
+        if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
+        slider:EnableMouse(true);slider:EnableMouseWheel(true)
+        local thumb=slider:CreateTexture(nil,"OVERLAY")
+        thumb:SetColorTexture(1,.83,.49,1);thumb:SetSize(12,22);slider:SetThumbTexture(thumb)
+        ui.label(p,13,69,60,23,12,"9fb9c7","Clear")
+        ui.label(p,191,69,60,23,12,"9fb9c7","Solid","RIGHT")
+        p.reset=control(85,70,94,"Reset 20%",function() slider:SetValue(20) end)
+        local function display(value)
+            updateText(p.percent,value.."%")
+            p.fill:SetWidth(math.max(1,226*value/100));ui.visible(p.fill,value>0)
+        end
+        slider:SetScript("OnValueChanged",function(_,value)
+            if p.syncing or not finite(value) then return end
+            J.opts().compassOpacity=math.max(0,math.min(100,math.floor(value+.5)))
+            p.changed=true;p.idle=0
+            display(opacity());backdrop()
+        end)
+        slider:SetScript("OnMouseWheel",function(self,delta) self:SetValue(opacity()+delta*5) end)
+        slider:SetScript("OnMouseDown",function() p.dragging=true end)
+        slider:SetScript("OnMouseUp",function() p.dragging=nil end)
+        p:SetScript("OnHide",function()
+            p.anchor=nil;p.dragging=nil;p:ClearAllPoints()
+            if p.changed and ns.Changed and not read(InCombatLockdown) then ns.Changed() end
+            p.changed=nil
+        end)
+        p:SetScript("OnUpdate",function(self,dt)
+            local anchor=self.anchor
+            if not anchor or read(anchor.IsVisible,anchor)==false or read(InCombatLockdown) then self:Hide();return end
+            if self.dragging and read(IsMouseButtonDown,"LeftButton")==false then self.dragging=nil end
+            if self.dragging or read(self.IsMouseOver,self) or
+                (anchor~=UIParent and anchor~=ForeverAccountBookWindow and read(anchor.IsMouseOver,anchor)) then
+                self.idle=0
+            else
+                self.idle=self.idle+dt
+                if self.idle>1.25 or read(IsMouseButtonDown,"LeftButton") then self:Hide() end
+            end
+        end)
+        p.sync=function()
+            p.syncing=true;slider:SetValue(opacity());p.syncing=nil
+            display(opacity())
+        end
+        return p
+    end
+    function N.arrowSettings(anchor)
+        if read(InCombatLockdown) then return end
+        anchor=anchor or UIParent
+        if not popup then popup=makeSettings() end
+        local p=popup
+        if p:IsShown() and p.anchor==anchor then p:Hide();return end
+        if GameTooltip then GameTooltip:Hide() end
+        p:ClearAllPoints()
+        if anchor==UIParent or anchor==ForeverAccountBookWindow then p:SetPoint("CENTER",anchor,"CENTER",0,0)
+        else p:SetPoint("TOPRIGHT",anchor,"BOTTOMRIGHT",0,-4) end
+        p.anchor=anchor;p.idle=0;p.sync();p:Show()
+        return p
+    end
     local function layout()
         local o=J.opts()
         f:ClearAllPoints()
         if o.nx and o.ny then f:SetPoint("CENTER",UIParent,"CENTER",o.nx,o.ny)
         else f:SetPoint("TOP",UIParent,"TOP",0,-142) end
         f:SetScale(o.smallCompass and .82 or 1)
+        ui.color(f.bg,o.contrastCompass and "000000" or "091521")
+        ui.color(f.face,o.contrastCompass and "000000" or "173547")
+        ui.paint(f.info,o.contrastCompass and "ffffff" or "6ee0c6")
+        backdrop()
+        for _,t in ipairs(f.labels) do
+            local font,size=read(t.GetFont,t)
+            if font and size then t:SetFont(font,size,"OUTLINE") end
+            if t.SetShadowColor then t:SetShadowColor(0,0,0,1) end
+            if t.SetShadowOffset then t:SetShadowOffset(1,-1) end
+        end
     end
-    local function paint()
-        local c=J.player()
-        local p=c and c.fabPoint
-        local here=N.here()
-        local a,d,dir=N.bearing(here,p,read(GetPlayerFacing))
-        if not p then a=nil;dir="XY" elseif not here then dir="--" end
-        local arrived=dir=="Arrived"
-        local shade=arrived and "6ee0c6" or "f0c989"
-        ui.color(f.rail,shade)
-        f.nameText:SetText(p and p.label or (here and N.zone(here.map) or "Position unavailable"))
-        local current=here and string.format("%.1f, %.1f",here.x,here.y) or "Waiting for position"
-        f.text:SetText(p and N.format(p) or current)
-        f.info:SetText(p and ((d and string.format("%.0f yd   ",d) or "")..dir.."   •   "..current) or (here and "Map "..here.map.."   •   Click for guide" or "Open world only"))
+    local function dial(a,dir,arrived,mark)
+        local o=J.opts()
+        local i=not o.stillCompass and N.heading(a)
+        local cell=i and (i+(o.contrastCompass and 32 or 0))
+        local letter=arrived and (mark or "OK") or dir:match("^(%u%u?) approx") or (#dir<=3 and dir or "MAP")
+        if f.cell==cell and f.fallback==letter then return end
+        f.cell=cell;f.fallback=letter
         for _,line in ipairs(f.lines) do line:Hide() end
-        if a and #f.lines>0 then
+        f.arrow:Hide();f.tip:Hide()
+        if f.shadow then f.shadow:Hide() end
+        -- The outer jewel tracks the same discrete bearing as the atlas.
+        -- Keep it off for arrival, unknown facing and fixed-letter mode.
+        if i and (f.hasArt or #f.lines>0) then
+            local radians=i*math.pi/16
+            f.tip:ClearAllPoints()
+            f.tip:SetPoint("CENTER",f.dial,"CENTER",math.floor(31*math.sin(radians)+.5),math.floor(31*math.cos(radians)+.5))
+            ui.color(f.tip.gem,o.contrastCompass and "ffff00" or "59ffda")
+            f.tip:Show()
+        end
+        if cell and f.hasArt then
+            local x,y=cell%8*32,math.floor(cell/8)*32
+            f.arrow:SetTexCoord((x+.5)/256,(x+31.5)/256,(y+.5)/256,(y+31.5)/256)
+            if f.shadow then
+                f.shadow:SetTexCoord((x+.5)/256,(x+31.5)/256,(y+.5)/256,(y+31.5)/256)
+                f.shadow:Show()
+            end
+            f.arrow:Show();f.letter:Hide()
+        elseif i and #f.lines>0 then
+            a=i*math.pi/16
             local ca,sa=math.cos(a),math.sin(a)
             local function draw(i,x,y,u,v)
                 local l=f.lines[i]
@@ -309,19 +544,111 @@ function N.install(ui)
             draw(1,0,18,-14,-6);draw(2,0,18,14,-6);draw(3,0,12,0,-16)
             f.letter:Hide()
         else
-            f.letter:SetText(arrived and "OK" or (#dir<=3 and dir or dir:find("approx",1,true) and dir:match("^%u+") or "MAP"))
+            updateText(f.letter,letter)
             f.letter:Show()
         end
+    end
+    local function paint()
+        local c=J.player()
+        if not c then f:Hide();return end
+        local p=c.fabPoint
+        local r=ns.LevelRoute
+        local plan=r and r.current and r.current(c)
+        local step=plan and plan.steps[1]
+        if plan and (not step or not same(p,step.p) or not r.painting and not r.owns(c)) then
+            f.arrival=nil;f:Hide();return
+        end
+        local blocked=N.blocked()
+        local here=not blocked and N.here()
+        local id=step and step.id or c.guideWatch
+        local near=same(f.arrival,p) and f.arrivalQuest==id and f.arrivalStage==(step and step.stage)
+        local a,d,dir=N.indicator(here,p,not blocked and read(GetPlayerFacing),near,blocked)
+        local arrived=dir=="Arrived"
+        f.arrival=arrived and p or nil
+        f.arrivalQuest=id;f.arrivalStage=step and step.stage
+        local mark,tint,cue
+        if step then mark,tint,cue=N.stage(step) end
+        local accent=arrived and "6ee0c6" or tint or "f0c989"
+        if f.accent~=accent then
+            f.accent=accent;ui.color(f.rail,accent);ui.paint(f.text,accent);ui.paint(f.letter,accent)
+        end
+        local title=p and p.label
+        if title and c.guideWatch then title=title:gsub("^Live waypoint%s*•%s*","") end
+        updateText(f.nameText,step and ("Stop 1 • "..step.title) or title or (here and N.zone(here.map) or "Position unavailable"))
+        if p then
+            updateText(f.text,step and task(step) or "Destination • "..N.zone(p.map))
+            local line=instruction(a,d,dir,cue)
+            if here and here.map~=p.map then
+                updateText(f.info,"Review travel • Go to "..N.zone(p.map))
+            elseif here and not blocked then
+                -- A long distance or larger font must not truncate a pair
+                -- of coordinates. The tooltip always carries the full pin.
+                local full=line..string.format(" • Pin %.1f, %.1f",p.x,p.y)
+                if full~=f.full or f.large~=J.opts().large then
+                    f.full=full;f.large=J.opts().large
+                    updateText(f.info,full)
+                    local width=read(f.info.GetUnboundedStringWidth,f.info)
+                    f.compact=finite(width) and width>f.info:GetWidth()-2
+                end
+                updateText(f.info,f.compact and line or full)
+            else updateText(f.info,line) end
+        else
+            updateText(f.text,here and string.format("You • %.1f, %.1f",here.x,here.y) or "Waiting for position")
+            updateText(f.info,here and "Map "..here.map.."   •   Click for guide" or "Open world only")
+        end
+        if f.mark~=mark then
+            f.mark=mark;ui.visible(f.badge,mark~=nil)
+            f.text:ClearAllPoints();f.text:SetPoint("TOPLEFT",f,"TOPLEFT",mark and 101 or 79,-27)
+            f.text:SetWidth(mark and 230 or 252)
+            if mark then
+                updateText(f.badge.symbol,mark);ui.paint(f.badge.symbol,tint)
+                ui.visible(f.badge.symbol,mark~="+");ui.visible(f.badge.link,mark=="+")
+            end
+        end
+        dial(a,dir,arrived,mark)
     end
     local function make()
         f=CreateFrame("Button","ForeverAccountBookCompass",UIParent)
         f:SetSize(342,74);f:SetFrameStrata("MEDIUM");f:SetClampedToScreen(true)
         f:SetMovable(true);f:EnableMouse(true);f:RegisterForDrag("LeftButton")
-        ui.box(f,0,0,342,74,"091521");f.rail=ui.box(f,0,0,342,2,"f0c989")
+        f:RegisterForClicks("LeftButtonUp","RightButtonUp")
+        f.bg=ui.box(f,74,2,268,72,"091521");f.rail=ui.box(f,0,0,342,2,"f0c989")
         f.dial=CreateFrame("Frame",nil,f)
-        f.dial:SetPoint("TOPLEFT",f,"TOPLEFT",8,-9);f.dial:SetSize(56,56)
-        ui.box(f,8,9,56,56,"173547")
-        f.letter=ui.label(f,8,9,56,56,16,"6ee0c6","","CENTER")
+        f.dial:SetPoint("TOPLEFT",f,"TOPLEFT",6,-5);f.dial:SetSize(64,64)
+        f.face=ui.box(f,0,2,74,72,"173547")
+        f.plates={f.bg,f.face,f.rail}
+        f.arrow=f.dial:CreateTexture(nil,"ARTWORK")
+        f.arrow:SetAllPoints(f.dial);f.hasArt=texture(f.arrow)
+        if f.hasArt and f.arrow.SetVertexColor then
+            local shadow=f.dial:CreateTexture(nil,"BACKGROUND")
+            if texture(shadow) then
+                f.shadow=shadow
+                shadow:SetSize(64,64);shadow:SetPoint("CENTER",f.dial,"CENTER",1,-2)
+                shadow:SetVertexColor(0,0,0,.95)
+            else shadow:Hide() end
+        end
+        f.tip=CreateFrame("Frame",nil,f.dial)
+        f.tip:SetSize(11,11)
+        for _,r in ipairs({{4,0,3,11},{2,2,7,7},{0,4,11,3}}) do
+            ui.box(f.tip,r[1],r[2],r[3],r[4],"000000")
+        end
+        f.tip.gem=ui.box(f.tip,3,3,5,5,"59ffda","ARTWORK")
+        ui.box(f.tip,4,3,2,2,"ffffff","OVERLAY")
+        f.badge=CreateFrame("Frame",nil,f)
+        f.badge:SetPoint("TOPLEFT",f,"TOPLEFT",79,-28);f.badge:SetSize(17,17)
+        f.badge.symbol=ui.label(f.badge,0,0,17,17,14,"ffcd5a","","CENTER")
+        -- Two square links overlap around a bright diagonal highlight.
+        local link=CreateFrame("Frame",nil,f.badge)
+        f.badge.link=link;link:SetAllPoints(f.badge)
+        for _,v in ipairs({{2,7},{7,2}}) do
+            local x,y=v[1],v[2]
+            for _,r in ipairs({{1,0,6,2},{1,6,6,2},{0,1,2,6},{6,1,2,6}}) do
+                ui.box(link,x+r[1],y+r[2],r[3],r[4],"d9a5ff")
+            end
+        end
+        for i=0,4 do ui.box(link,6+i,10-i,2,2,"fff6ff","ARTWORK") end
+        f.badge:Hide()
+        f.letter=ui.label(f,6,5,64,64,18,"6ee0c6","","CENTER")
         f.lines={}
         if f.CreateLine then
             for i=1,3 do
@@ -330,18 +657,64 @@ function N.install(ui)
                 f.lines[i]=line
             end
         end
-        f.nameText=ui.label(f,74,5,257,23,15,"ecf4f7")
-        f.text=ui.label(f,74,27,257,19,12,"f0c989")
-        f.info=ui.label(f,74,47,257,19,11,"6ee0c6")
-        f:SetScript("OnDragStart",function(self) if not J.opts().lock then self:StartMoving() end end)
+        f.nameText=ui.label(f,79,5,252,23,15,"ecf4f7")
+        f.text=ui.label(f,79,27,252,19,12,"f0c989")
+        f.info=ui.label(f,79,47,252,19,12,"6ee0c6")
+        f.labels={f.nameText,f.text,f.info,f.letter,f.badge.symbol}
+        f:SetScript("OnDragStart",function(self)
+            if popup and popup.anchor==self then popup:Hide() end
+            if not J.opts().lock then self:StartMoving() end
+        end)
         f:SetScript("OnDragStop",function(self)
             self:StopMovingOrSizing()
             local x,y=self:GetCenter();local u,v=UIParent:GetCenter()
             if x and u then J.opts().nx=x-u;J.opts().ny=y-v end
         end)
-        f:SetScript("OnClick",function()
+        f:SetScript("OnEnter",function()
             local c=J.player()
-            if c and c.guideWatch and ns.Guide then ns.Guide.open(c,c.guideWatch)
+            local plan=c and ns.LevelRoute and ns.LevelRoute.current(c)
+            local s=plan and plan.steps[1]
+            if GameTooltip and not (popup and popup.anchor==f) then
+                GameTooltip:SetOwner(f,"ANCHOR_RIGHT")
+                local dest=c and c.fabPoint
+                local here=not N.blocked() and N.here()
+                GameTooltip:SetText(s and s.title or dest and dest.label or "Direction arrow",1,.85,.51)
+                if dest then GameTooltip:AddLine("Destination • "..N.format(dest),.45,.9,.8,true) end
+                if here then GameTooltip:AddLine("You • "..N.format(here),.82,.86,.93,true) end
+                if s then
+                    GameTooltip:AddLine(task(s),1,.85,.51,true)
+                    GameTooltip:AddLine(s.why or s.stage,.72,.88,.96,true)
+                    if s.nearby and s.nearby~="" then GameTooltip:AddLine(s.nearby,.45,.9,.8,true) end
+                end
+                if here and dest and here.map~=dest.map then
+                    GameTooltip:AddLine("Travel to the destination zone first. The arrow resumes on that map.",.82,.82,.82,true)
+                elseif f.arrival then
+                    GameTooltip:AddLine("You are near the pin. Check the objective before moving on.",.82,.82,.82,true)
+                elseif f.cell then
+                    GameTooltip:AddLine("Turn until the arrow points up. Yards are straight-line distance, so follow safe terrain.",.82,.82,.82,true)
+                elseif dest and here then
+                    GameTooltip:AddLine("Compass letters use map north. Check the map for a path.",.82,.82,.82,true)
+                end
+                GameTooltip:AddLine(s and "Click to preview stops." or "Click to open the guide.",.82,.82,.82,true)
+                GameTooltip:AddLine("Right-click for background opacity. Drag to move.",.45,.9,.8,true)
+                GameTooltip:Show()
+            end
+        end)
+        local function hideTooltip()
+            if GameTooltip and read(GameTooltip.IsOwned,GameTooltip,f) then GameTooltip:Hide() end
+        end
+        f:SetScript("OnLeave",hideTooltip)
+        f:SetScript("OnHide",function()
+            hideTooltip()
+            if popup and popup.anchor==f then popup:Hide() end
+        end)
+        f:SetScript("OnClick",function(_,button)
+            hideTooltip()
+            if button=="RightButton" then N.arrowSettings(f);return end
+            if popup then popup:Hide() end
+            local c=J.player()
+            if c and ns.LevelRoute and ns.LevelRoute.current and ns.LevelRoute.current(c) then ns.QuestMap.showLevel(c)
+            elseif c and c.guideWatch and ns.Guide then ns.Guide.open(c,c.guideWatch)
             else ns.VisitCharacter(ns.key,41,1) end
         end)
         elapsed=0
@@ -354,16 +727,20 @@ function N.install(ui)
     end
     function N.refresh()
         local c=J.player()
+        if ns.MapPins and ns.MapPins.routeChanged then ns.MapPins.routeChanged(c) end
         if not c or read(InCombatLockdown) or not (c.fabPoint and J.setting("showCompass",true) or not c.fabPoint and J.opts().alwaysCoords) then
             if f then f:Hide() end
             return
         end
         if not f then make() end
-        layout();paint();f:Show()
+        layout();f:Show();paint()
     end
     local e=CreateFrame("Frame")
     for _,k in ipairs({"PLAYER_ENTERING_WORLD","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}) do pcall(e.RegisterEvent,e,k) end
     e:SetScript("OnEvent",function(_,k)
-        if k=="PLAYER_REGEN_DISABLED" then if f then f:Hide() end else ns.Trap("Compass",N.refresh) end
+        if k=="PLAYER_REGEN_DISABLED" then
+            if f then f:Hide() end
+            if popup then popup:Hide() end
+        else ns.Trap("Compass",N.refresh) end
     end)
 end

@@ -2,6 +2,55 @@
 
 ## Unreleased
 
+## 3.5.0
+
+### Smart leveling and quest guidance
+
+- Click **Analyze quests** or type `/fabook analyze` to see what to do first. **Find quests** checks your level, prerequisites, log space and current offers. Possible pickups stay separate from confirmed quests.
+- Choose **Start route** and follow the gold minimap trail toward **1**. The edge arrow points to distant stops. Teal numbers show later steps. At **HERE**, check your task and remaining count. Choose a safe way around obstacles.
+- Right-click a step in **My plan** for objectives, turn-ins, rewards and follow-ups. Toggle **Map trail** and **Arrow** independently, adjust the arrow background with **Opacity**, or resume a paused trip from the floating tracker.
+- Compare zones with **To 60**. Use **XP & loot** to inspect travel, hand-in XP, estimated kills, drops and gear upgrades. **Pace** shows measured XP per hour and time to your next level when enough data is available.
+- Use `/fabook level` to set a time budget, prepare dungeon quests and review gathering detours. Pin, skip or undo a stop. Group quest matching starts off and shares quest IDs and stages only when you choose **Send once**.
+- Travel, pickups and hand-ins stay under your control. The mailbox and ledger record observations without sending mail or moving gold.
+
+## 3.5.0-beta.5
+
+- Follow gold dots on the minimap toward the edge arrow or stop **1**. Teal numbers mark upcoming stops. **HERE** means look around and complete the task. Toggle **Map trail** and the floating **Arrow** separately.
+- Read plain directions and remaining counts on the trip and tracker. Resume a paused trip, right-click a step in **My plan** for instructions, or see the next level and measured pace under **XP & loot**.
+- Review quest clues, reward items, hand-ins and possible follow-ups. The guide checks the current step before using a pin and drops outdated objectives when the log changes. Route estimates now check the return journey and open quest offers more carefully.
+
+## 3.5.0-beta.4
+
+- Choose **Analyze quests** on any page, **Analyze** on the tracker or `/fabook analyze` for your next task, quest order, coordinates, possible pickups and a dungeon comparison. Start guidance only when ready.
+- Select **To 60** to compare quest hubs and their connections in four-level ranges. Analysis considers travel across zones, removes the nearby cutoff, discounts older quests and continues planning past intermediate levels. Manual routes retain their preferences.
+- **XP & loot** shows turn-ins, gear gains, coin, remaining kills and quest items. Compare solo XP samples with estimated work and try a drop rate when the actual yield is unknown. Shared kills contribute XP once.
+- Toggle **Arrow** beside Analyze. Open **Opacity** or right-click the compass to adjust its background from clear to solid. The larger pixel arrow, direction marker and outlined text stay visible.
+
+## 3.5.0-beta.3
+
+- Restore your previous local waypoint or followed quest when you pause or end guidance. Keep a new manual destination if you chose one during the route.
+- Recheck a restored quest against the current log and quest chain before showing its direction. The watched quest survives interface reloads even with the arrow turned off.
+
+## 3.5.0-beta.2
+
+- Keep numbered route stops on the World Map when WoW refreshes quest locations. Stale positions stay hidden until the route is ready.
+- Toggle the direction arrow from Smart leveling and see its setting on the card. The compass shows both destination coordinates, with the full zone on hover.
+- Preserve custom XP and guidance strip settings when toggling the floating tracker.
+- Count stationary time away from an objective under Other in Pace. Hover the route for the full time breakdown.
+
+## 3.5.0-beta.1
+
+### Smart leveling and quest guidance
+
+- Open **/fabook level** to preview a quest loop, budget 15 to 120 minutes and start guidance. Use **Now**, **Errands**, **Pace** and **Options**. The existing planner remains available.
+- Check level, chain requirements, current offers and quest-log space before suggesting a pickup. A missing offer or unclear branch remains a lead. The guide never accepts or turns in quests.
+- Compare known hand-ins by deadline or aim for your next level. Pin a stop, skip and undo, pause for a manual destination or review a shared camp.
+- Prepare dungeon quests from the board, review keys and lockouts, and reserve one visit in Run now. Review gathering stops and town errands along the way.
+- Try the new pixel compass, map pages, floating tracker and measured XP/hour over 5, 15 or 30 minutes. Route history and travel samples stay on this character.
+- Optional group quest matching shares quest IDs and stages with your party or raid only after you select Send once. It starts off.
+- Mailbox and ledger labels clarify that AccountBook observes balances and attachments. It never sends mail or moves gold.
+- Beta estimates use mapped stops and base XP. Unmapped objectives, uncertain branches and travel between zones may require manual review.
+
 ## 3.4.1
 
 ### Pixel icons and clearer gear comparisons

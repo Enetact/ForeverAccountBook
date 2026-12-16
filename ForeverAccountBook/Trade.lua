@@ -390,7 +390,7 @@ local function commerce(t,mode)
             "Open your mailbox and wait for it to load." or "Open My Auctions to record your listings."
     end
     local info="Last scan  •  "..stamp(data.at)
-    if mode=="mail" then info=info.."  •  "..#data.rows.." / "..data.total.." messages loaded" end
+    if mode=="mail" then info=info.."  •  "..#data.rows.." / "..data.total.." loaded  •  Read only. No mail or gold is moved." end
     for i,r in ipairs(data.rows) do
         local expires=r.expires and "  •  Expires "..stamp(r.expires) or ""
         if mode=="mail" then

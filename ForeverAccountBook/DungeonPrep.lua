@@ -26,6 +26,7 @@ function D.open(c,v,m)
     if not c then return end
     local d=lookup(v)
     if d then c.dungeonChoice=d.name end
+    if ns.LevelRoute then ns.LevelRoute.invalidate("wing") end
     ns.Navigate(108,d and (m or 2) or 1)
 end
 local function lockout(c,d,now)
@@ -115,6 +116,7 @@ function D.pin(c,v)
     local t=c.dungeonShortlist or {}
     t[d.name]=not t[d.name] or nil
     c.dungeonShortlist=next(t) and t or nil
+    if ns.LevelRoute then ns.LevelRoute.invalidate("wing") end
     ns.Planner.message=(t[d.name] and "Shortlisted   •   " or "Removed   •   ")..d.name
 end
 local function supplies(c,s)
@@ -335,4 +337,158 @@ function D.rows(c,m,context)
     if m==3 then return quests(c,s) end
     if m==4 then return loot(c,s) end
     return checklist(c,supplies(c,s))
+end
+
+-- Analyze uses the current log and the same wing links as Run now. Never
+-- substitute a prerequisite, an offered quest or a pending hand-in for work
+-- inside a dungeon. An atlas quest can be linked to several wings.
+local function objectives(c,s,d)
+    local list,seen={},{}
+    for _,a in ipairs(d.quests or {}) do
+        local id=a.id
+        local live=s.ctx.live[id]
+        if live and not seen[id] and not s.state.skip[id] and not s.exclusions["q"..id] and
+            (not a.side or a.side=="Both" or a.side==c.faction) then
+            local e=ns.QuestEligibility.resolve(s.ctx,id)
+            if e.eligible and e.id==id and e.status=="objective" and Q.allowed(c,e.q) then
+                list[#list+1]={id=id,title=live.title or e.q.name or a.name}
+                seen[id]=true
+            end
+        end
+    end
+    return list
+end
+local function unavailable(c,s,d,n)
+    if s.inside then return "Already inside • Check run objectives" end
+    if s.state.visited==d.name then return "Visit finished • Check hand-ins" end
+    if s.state.skip.visit then return "Skipped this visit" end
+    if B.fit(c,d)~="Level fit" then return "Suggested "..levels(d) end
+    local block=ns.LevelRoute.visitBlock(c,d)
+    if block then return block end
+    if type(n)~="number" or not d.players then return "Check party size" end
+    if n~=d.players then return "Party "..n.."/"..d.players.." • Check group size" end
+    for i=1,n-1 do
+        local unit="party"..i
+        if G.read(UnitIsConnected,unit)==false then return "Party member offline" end
+        local level=G.read(UnitLevel,unit)
+        if type(level)=="number" and level>0 and level<d.min then return "Party below suggested level" end
+    end
+end
+local function compare(v,s,minutes)
+    v.recommend=false
+    local pace=v.xp and math.floor(v.xp*60/minutes)
+    local total=s.totalXP or s.xp
+    local outside=total>0 and s.cost>0 and math.floor(total*60/s.cost)
+    v.rate=pace
+    if v.block then v.reason=v.block
+    elseif #s.steps==0 and v.held>0 then
+        v.recommend=true
+        v.reason=v.held.." in log • No outdoor stops fit"
+    elseif s.cap then v.reason="At level cap • Finish outdoor steps first"
+    elseif s.levelAt and (not s.progression or s.ctx.level==59) then v.reason="Outdoor route reaches next level"
+    elseif not pace then v.reason="Need 3 matching clears to compare XP"
+    elseif #s.steps>0 and (not outside or s.known<s.rewards) then v.reason="Outdoor XP is uncertain"
+    elseif pace>(outside or 0) then
+        v.recommend=true
+        v.reason="Est. "..pace.." XP/h with travel"..(outside and " vs "..outside or "")
+    else v.reason="Quest pace matches or beats run" end
+    local sample=pace and #v.clearXP.." matching clears • "..pace.." estimated XP/h with travel and wait."
+        or #v.clearXP.."/3 matching clears with measured XP."
+    v.detail=levels(v.wing).." • "..v.wing.zone.." • "..v.held.." active dungeon quests."
+    if not v.block then
+        v.detail=v.detail.."\nAbout "..math.ceil(minutes).." min through exit. Confirm party roles."
+        if not s.cap then
+            v.detail=v.detail.."\n"..sample.." No quest rewards assumed for the run."
+            if outside then v.detail=v.detail.."\nOutdoor route projects "..outside.." XP/h." end
+        end
+    end
+end
+-- A nearby wing can be a useful source of giver leads when the player has
+-- no dungeon objectives. This is a preview only, even with a full party.
+local function prepLead(c,s,nearby)
+    if s.inside or not s.origin or s.state.skip.visit then return end
+    local best
+    for _,v in ipairs(nearby) do
+        local d=v.wing
+        local p=d.x and d.y and {map=v.map,x=d.x,y=d.y}
+        local distance=ns.RouteSolver.distance(s.origin,p)
+        if distance and (not best or distance<best.distance) and not B.hostile(c,d) and
+            not lockout(c,d,J.clock()) and s.state.visited~=d.name then
+            for _,a in ipairs(d.quests or {}) do
+                if not s.ctx.live[a.id] and not s.state.skip[a.id] and not s.exclusions["q"..a.id] and
+                    (not a.side or a.side=="Both" or a.side==c.faction) then
+                    local e=ns.QuestEligibility.resolve(s.ctx,a.id)
+                    if (e.status=="lead" or e.status=="offer") and not s.state.skip[e.id] and
+                        not s.exclusions["q"..e.id] then
+                        best=v
+                        v.distance=distance
+                        v.block="No active dungeon objectives • Check quest prep"
+                        v.reason=v.block
+                        v.recommend=false
+                        v.detail=levels(d).." • "..d.zone.." • Check quest givers before planning a run."
+                        break
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+local function preferred(a,b)
+    if a.recommend~=b.recommend then return a.recommend end
+    if (a.block==nil)~=(b.block==nil) then return not a.block end
+    if (a.rate or 0)~=(b.rate or 0) then return (a.rate or 0)>(b.rate or 0) end
+    if a.held~=b.held then return a.held>b.held end
+    if a.distance~=b.distance then return a.distance<b.distance end
+    return a.wing.name<b.wing.name
+end
+function B.analyze(c,outdoor)
+    if not c or c~=J.player() or not outdoor or outdoor.ctx.c~=c or not c.active or not c.completed or
+        outdoor.ctx.liveList~=c.active or outdoor.ctx.finished~=c.completed or outdoor.ctx.level~=c.level then return end
+    local R,n,list,nearby=ns.LevelRoute,G.read(GetNumGroupMembers),{},{}
+    for _,d in ipairs(atlas) do
+        if not d.raid then
+            local quests=objectives(c,outdoor,d)
+            local map=B.entrances[d.zone]
+            local v={style="Run now",wing=d,map=outdoor.map,held=#quests,quests=quests}
+            -- Only a measured history can justify a trip without a quest.
+            if v.held>0 or (map and (map==outdoor.map or outdoor.progression) and B.fit(c,d)=="Level fit") then
+                R.comparable(c,v)
+                if not outdoor.cap and #v.clearXP>=3 then
+                    table.sort(v.clearXP)
+                    v.xp=v.clearXP[math.ceil(#v.clearXP/2)]
+                end
+                if v.held>0 or (v.xp or 0)>0 then
+                    v.block=unavailable(c,outdoor,d,n)
+                    local p=map and d.x and d.y and {map=map,x=d.x,y=d.y}
+                    local dist=ns.RouteSolver.distance(outdoor.origin,p,outdoor.progression)
+                    v.distance=dist or math.huge
+                    local minutes=(v.clear or 45)+outdoor.wait+3+v.distance/outdoor.speed
+                    if not v.block and not dist then v.block="Review travel to "..d.zone
+                    elseif not v.block and minutes>outdoor.left then v.block="Visit exceeds budget" end
+                    compare(v,outdoor,minutes)
+                    list[#list+1]=v
+                else nearby[#nearby+1]=v end
+            end
+        end
+    end
+    -- Rank all links cheaply, then verify at most two actual routes. A
+    -- requested entrance can disappear after mandatory stops or hub rules.
+    table.sort(list,preferred)
+    local best
+    for i=1,math.min(2,#list) do
+        local v=list[i]
+        if not v.block then
+            local plan=R.snapshot(c,nil,true,{style="Run now",wing=v.wing,analyze=outdoor.analyze,rate=outdoor.rate,
+                hubPoint=outdoor.hubPoint})
+            local visit
+            for _,step in ipairs(plan.steps) do if step.visit then visit=step;break end end
+            if plan.block or not visit or not plan.visit or plan.wing~=v.wing then
+                v.block=plan.block or "Entrance does not fit this route"
+            else v.plan=plan end
+            compare(v,outdoor,visit and visit.eta or math.huge)
+        end
+        if not best or preferred(v,best) then best=v end
+    end
+    return best or prepLead(c,outdoor,nearby)
 end

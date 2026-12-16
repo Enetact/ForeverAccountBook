@@ -26,6 +26,10 @@ local function copy(t)
     for k,v in pairs(t) do out[k]=v end
     return out
 end
+function S.preferences(c)
+    local a=state(c)
+    return copy(a.skip),copy(a.order)
+end
 local function remember(a)
     local stack=a.undo
     stack[#stack+1]={skip=copy(a.skip),order=copy(a.order),selected=a.selected}

@@ -62,9 +62,16 @@ local function routeLink(c,id)
 end
 local function locationRow(ctx,q,p,title,note)
     local valid=p and p.map
+    local function preview(character)
+        return ns.QuestEligibility and not ns.QuestEligibility.canFollowAt(character,q.id,p)
+    end
     local r=row(title,note or (valid and Q.location(p) or "No mapped position"),valid and (p.legacy and "Classic hint" or p.source or "Reference") or "Quest",
-        valid and "Directions" or "Check log",valid and function(mouse)
-            if ns.QuestMap and ns.QuestMap.modified(mouse) then ns.QuestMap.showPoint(ctx.c,p,title);return end
+        valid and (preview(ctx.c) and "Preview" or "Directions") or "Check log",valid and function(mouse)
+            if preview(ctx.c) or (ns.QuestMap and ns.QuestMap.modified(mouse)) then
+                if ns.QuestMap then ns.QuestMap.showPoint(ctx.c,p,title) else P.message="Preview only" end
+                return
+            end
+            if ns.QuestEligibility then Q.follow(ctx.c,q.id);return end
             local ok,err=N.set(ctx.c,{map=p.map,x=p.x,y=p.y,label=(p.legacy and "Classic hint  •  " or "")..(p.label or title)})
             if not ok then P.message=err end
         end or nil,valid and 134269 or 134400)
@@ -73,6 +80,14 @@ local function locationRow(ctx,q,p,title,note)
 end
 local function followRow(ctx,q)
     local p,s,actual=Q.destination(ctx,q)
+    local e=ns.QuestEligibility and ns.QuestEligibility.resolve(ctx,q.id)
+    if e and not e.eligible and ctx.c.guideWatch~=q.id then
+        local lead=p and p.map and e.status=="lead"
+        local note=(e.id~=q.id and (e.q.name.."  •  ") or "")..e.reason
+        return row(lead and "Preview giver" or "Check before traveling",note,e.step,lead and "Map" or "Review",function()
+            if lead and ns.QuestMap then ns.QuestMap.showQuest(ctx.c,q.id) else Q.open(ctx.c,q.id,2) end
+        end,lead and 134269 or 134332)
+    end
     local name="Directions  •  "..s
     local note=actual and actual.id~=q.id and (actual.name.."  •  ") or ""
     local can=p and p.map
@@ -182,7 +197,7 @@ local function details(ctx,mode)
         end
         if q.finish or q.finisher then list[#list+1]=locationRow(ctx,q,q.finish,"Turn in  •  "..(q.finisher or q.name)) end
         list[#list+1]=row("Custom destination","Type a coordinate pair for this map or add a map ID.","Compass","New pin",go(41,3),134269)
-        return list,"Select a location to set a fixed direction. Steps can follow quest changes."
+        return list,"Follow the current step or preview other reference points on the World Map."
     end
     local desc={q.zone or "Unassigned",q.kind or "Quest"}
     for _,s in ipairs({"faction","class","race","repReq"}) do if q[s] then desc[#desc+1]=q[s] end end
@@ -324,6 +339,7 @@ function Q.build(c,mode)
     for _,id in ipairs(c.routeQuests or {}) do seen[id]=true end
     local function offer(id)
         local goal=Q.quest(ctx,id)
+        if ns.QuestEligibility and not ns.QuestEligibility.resolve(ctx,id).eligible then return end
         local q=Q.root(ctx,goal)
         local a=ctx.live[q.id]
         if seen[q.id] or not a and (not q.observed or q.event or q.repeatable or q.repReq or

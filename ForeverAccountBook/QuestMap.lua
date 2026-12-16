@@ -70,7 +70,17 @@ local function open(c,map,d,id)
         return refuse("Could not confirm the requested zone. Check the World Map or use the Activity map.")
     end
     watch=nil
-    if d and d.lens then
+    if d and d.guidance then
+        local marked,reason=M.previewLevel(c,d.guidance,map,d.page,d.live)
+        if marked then
+            watch={guidance=true}
+            message(N.zone(map).."  •  "..(d.live and "Guidance" or "Preview").."  •  Page "..d.page.."/"..d.pages..
+                "  •  Route numbers. + shows extra stops."..(d.pages>1 and "  /fabook questmap next" or ""))
+        else
+            M.previewQuest(c,nil)
+            message(reason or "Route markers unavailable.")
+        end
+    elseif d and d.lens then
         local marked,reason=M.previewLens(c,d.points)
         if marked then
             watch={lens=d.lens,route=M.lensPreview(c)}
@@ -100,6 +110,34 @@ local function open(c,map,d,id)
 end
 function W.show(c,map)
     return open(c,map)
+end
+-- An explicit preview may use the candidate plan before starting. Never
+-- acquire the compass, change a Blizzard pin, or automatically open a map.
+function W.showLevel(c,map,page)
+    if ns.checking then return false end
+    local ok,why=available(c)
+    if not ok then return refuse(why) end
+    local r=ns.LevelRoute
+    local active=r and r.current and r.current(c)
+    local plan=active or (r and r.preview and r.preview(c))
+    if not plan or not plan.steps or not plan.steps[1] then return refuse("No confirmed stops. Check the log.") end
+    if map==nil then
+        for _,s in ipairs(plan.steps) do
+            local p=point(s.p)
+            if p then map=p.map;break end
+        end
+    end
+    if not integer(map,100000) then return refuse("No mapped steps. Open the quest log.") end
+    local _,pages=M.levelPage(plan,map,1)
+    if pages==0 then return refuse("No mapped steps in this zone.") end
+    if page=="next" then
+        page=(watch and watch.guidance and watch.map==map and watch.page or 0)%pages+1
+    end
+    if page==nil then page=1 end
+    if not integer(page,pages) then return refuse("Choose a mapped page.") end
+    local shown=open(c,map,{guidance=plan,page=page,pages=pages,live=active~=nil})
+    if shown and watch and watch.guidance then watch.map=map;watch.page=page end
+    return shown
 end
 function W.showRoute(c,map,points)
     if not integer(map,100000) or (issecretvalue and issecretvalue(points)) or
@@ -163,6 +201,10 @@ end
 -- Never move them to another map or reactivate a dismissed marker.
 function W.refresh(c)
     if not watch or c~=J.player() then return end
+    if watch.guidance then
+        if not M.levelPreview(c) then watch=nil end
+        return
+    end
     if watch.lens then
         if not watch.route or M.lensPreview(c)~=watch.route then watch=nil;return end
         local ctx,batch=Q.context(c),{}
@@ -246,10 +288,12 @@ function W.command(c,cmd,arg)
     local ok,why=available(c)
     if not ok then return refuse(why) end
     if arg=="" then
+        if ns.LevelRoute and ns.LevelRoute.current and ns.LevelRoute.current(c) then return W.showLevel(c) end
         local id=c.guideWatch or Q.selected[c] or picks(c)
         if id then return W.showQuest(c,id) end
         return refuse("Select a quest or use /fabook questmap <quest ID>.")
     end
+    if arg=="next" then return W.showLevel(c,watch and watch.guidance and watch.map or nil,"next") end
     if not arg:match("^%d+$") then return refuse("Use /fabook questmap <quest ID>.") end
     return W.showQuest(c,tonumber(arg))
 end

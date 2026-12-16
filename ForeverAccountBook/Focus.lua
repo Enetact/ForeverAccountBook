@@ -212,9 +212,9 @@ local function suggestions(c,m)
             add(3,mins>=30 and 69 or 48,math.min(30,mins),"Gold farm",f.r.title,f.r.zone.."   •   "..f.why,42,1,
                 function() F.review(c,f.r.key) end,f.r.loop.."\n"..f.r.risk)
         end
-        local pace,eta=ns.Activity.pace(c)
+        local pace,eta=ns.Activity.recent(c,15)
         if pace and eta and eta<=mins*60 then
-            add(3,78,math.ceil(eta/900)*15,"XP pace","Work toward level "..(c.level+1),math.ceil(eta/60).." min at your observed pace. XP rates change.",51,1)
+            add(3,78,math.ceil(eta/900)*15,"XP pace","Work toward level "..(c.level+1),math.ceil(eta/60).." min at your recent pace. XP rates change.",51,1)
         end
         add(3,29,15,"Quest guide","Review quest rewards","Check level, faction and known prerequisites.",38,3)
     end

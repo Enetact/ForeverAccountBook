@@ -160,6 +160,59 @@ local function noticeChanges(s,c)
         s.quests[q.id]=q.done or false
     end
 end
+-- UnitLevel, UnitXP and UnitXPMax don't always change in a single event.
+-- xLevel belongs to the last accepted XP pair, while level tracks notices.
+local function experience(s,c,now,recent)
+    if s.xAt and now<s.xAt then return end
+    s.xAt=now
+    local level,x,cap=c.level,c.xp,c.xpMax
+    local function baseline()
+        s.xLevel,s.x,s.cap=level,x,cap
+        s.xPending,s.xMissing,s.xCapPending=nil,nil,nil
+    end
+    local function gap()
+        if not s.xMissing then s.xGaps=(s.xGaps or 0)+1 end
+        s.xLevel,s.x,s.cap=nil,nil,nil
+        s.xPending,s.xMissing,s.xCapPending=nil,true,nil
+    end
+    if not level or level<1 or (recent and recent.levelMissing) then gap();return end
+    if level>=60 then
+        if s.xLevel and level==60 and s.xLevel==59 then
+            s.gained=s.gained+s.cap-s.x
+        elseif s.xLevel and level~=s.xLevel then gap() end
+        x,cap=0,0
+        baseline()
+        return
+    end
+    -- Never combine the last saved XP value with the current scan's cap.
+    if (recent and recent.xpMissing) or not x or not cap or cap<=0 or x<0 then
+        gap()
+        return
+    end
+    -- A full old bar can precede the XP reset. Never use it as a baseline.
+    if x>=cap then
+        s.xPending=s.xPending or now
+        if not s.xLevel or now-s.xPending>=5 then gap() end
+        return
+    end
+    if not s.xLevel then baseline();return end
+    local step=level-s.xLevel
+    if step<0 or step>1 then gap();baseline();return end
+    local stale=step==0 and (x<s.x or cap~=s.cap and not s.xCapPending)
+        or step==1 and (x==s.x and x>0 or cap==s.cap and x>=s.x)
+    if stale then
+        s.xPending=s.xPending or now
+        if now-s.xPending>=5 then gap();baseline() end
+        return
+    end
+    -- The reset and level can agree before the new XP maximum arrives.
+    -- A provisional maximum never drives an ETA or another rollover.
+    if step==1 and s.xCapPending then gap();baseline();return end
+    local pending=cap==s.cap and (step==1 or s.xCapPending)
+    s.gained=s.gained+x-s.x+(step==1 and s.cap or 0)
+    baseline()
+    s.xCapPending=pending
+end
 function J.observe(c,now,flags,recent)
     local s=J.sessions[c]
     if not s then
@@ -170,15 +223,7 @@ function J.observe(c,now,flags,recent)
         s.currentMoney=recent.money
         if recent.wallet then s.currentReals=recent.reals end
     else s.currentMoney,s.currentReals=c.money,c.reals end
-    if s.x and c.xp and c.level and s.level then
-        if s.level==c.level then
-            if c.xp>=s.x then s.gained=s.gained+c.xp-s.x end
-        elseif c.level==s.level+1 and s.cap then
-            s.gained=s.gained+math.max(0,s.cap-s.x)+c.xp
-        end
-    end
-    -- XP can reset one event before the new level arrives. Retain the old baseline until then.
-    if s.level~=c.level or not s.x or (c.xp and c.xp>=s.x) then s.x,s.cap=c.xp,c.xpMax end
+    experience(s,c,now,recent)
     measure(s,c,s,now)
     instance(c,s,now)
     if (s.level and c.level and c.level>s.level) or not flags or flags.all or flags.bags or flags.gear or flags.talents or flags.rep or flags.quests or flags.wallet then

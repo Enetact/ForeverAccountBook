@@ -1,6 +1,6 @@
 # Forever AccountBook player guide
 
-A self-contained WoW Forever add-on for equipment planning, dungeon loot, quest and reputation progress, crafting, shopping lists and account history. Version 3.4.1 targets the Forever 1.60.1 client. Open **Account** for your journal, **Planner** for equipment, **Guide** for quest routes, gold and groups, and **More** for the slot finder, runs and reminders.
+A self-contained WoW Forever add-on for equipment planning, dungeon loot, quest and reputation progress, crafting, shopping lists and account history. Version 3.5.0 targets the Forever 1.60.1 client. Open **Account** for your journal, **Planner** for equipment, **Guide** for quest routes, gold and groups, and **More** for the slot finder, runs and reminders.
 
 [Back to the project](../README.md) · [Illustrated how-to guide](Gallery.md) · [Commands](#commands) · [Gear](#find-upgrades) · [Quest routes](#pick-a-quest-and-get-directions) · [Account records](#what-the-journal-records)
 
@@ -16,7 +16,7 @@ Open [Raid Night](RaidNight.md) with `/fabook raidnight`. Choose Tonight to star
 
 ## What's new in 3.1
 
-With 3.4.1, **Settings → Checks** and **About** show the actual client build when WoW supplies it. Build 71427 keeps interface 16001. See [equipment corrections](Catalog.md) and [quest availability](QuestData.md) for what changed. For caster gear marked **Spell bonus unverified**, inspect the item, then open the comparison again.
+With 3.5.0, **Settings → Checks** and **About** show the actual client build when WoW supplies it. Build 71427 keeps interface 16001. See [equipment corrections](Catalog.md) and [quest availability](QuestData.md) for what changed. For caster gear marked **Spell bonus unverified**, inspect the item, then open the comparison again.
 
 - Plan your next 15 to 120 minutes from **Hub → [Quest session](SessionPlan.md)**. Change goals, inspect the time and travel estimate or edit the order.
 - Choose **Hub → [Gather routes](GatherRoutes.md)** to scout skill-up circuits and compare skill 300 farms with timed results.
@@ -137,6 +137,12 @@ Click **Start** in the Journal or use `/fabook start` for a walkthrough. Search 
 
 ## Pick a quest and get directions
 
+**For a recommendation**, click **Analyze quests** at the top of the window or **Analyze** on the tracker. **My plan** shows the next action and location. Click **To 60** for future quest hubs, **Dungeon** for a run comparison or **XP & loot** to inspect rewards and workload. Choose **Start route** when ready. Use **Arrow** to show or hide the direction indicator and **Opacity** to change its background. [See the full walkthrough](LevelingBeta.md).
+
+**Follow the gold trail.** You are in the center of the minimap. Head toward the edge arrow or gold **1**. The teal numbers come later. Turn until the floating arrow points up. At **HERE**, do the task shown. The trail points straight toward the goal, so choose a safe way around obstacles. Right-click a step in **My plan** to see your remaining tasks, hand-in and rewards. Click **Resume** if your trip is paused. **Map trail** and **Arrow** work independently.
+
+**To choose a quest yourself**, use the guide.
+
 1. Open **Guide → Quest guide**. Try **Gear quests** for rewards that improve your active build, **Near me** for your zone or **Access** for entry chains. The complete [reference](QuestData.md) is under **Quest library**. Search by name, giver, zone or quest ID.
 2. Click a quest. Read **Steps**, open **Chain** to check earlier stages, and inspect **Rewards** before traveling. Click **Follow** for the next mapped step. **Directions** also lets you choose a fixed location. Classic hints are labeled. If the client supplies no valid position, check the live objectives.
 3. Open **Route builder** to preview up to six nearby stops. Select **Add route** to append them to this character's queue. Right-click any quest in the guide to toggle it manually. Choose **My route → Next stop**, then **Follow**. Shift-click a queued step to move it to the front.
@@ -198,6 +204,8 @@ Both `/accountbook` and `/fabook` support these commands.
 | Example | Result |
 | --- | --- |
 | `/fabook` | Open or close the window |
+| `/fabook analyze` | [Find quests and compare routes to 60](LevelingBeta.md) |
+| `/fabook level` | [Plan a leveling trip, dungeon errands and XP pace](LevelingBeta.md) |
 | `/fabook coach` | Plan a session by activity and available minutes |
 | `/fabook advisor` | Rank upgrades by gain and effort |
 | `/fabook lens` | Explore quest pins, rewards and linked steps |
@@ -279,7 +287,7 @@ Direct page shortcuts include `bags`, `bank`, `gear`, `money`, `quests`, `keys`,
 
 ## Data and compatibility
 
-Version 3.4.1 targets Forever 1.60.1, interface 16001. Navigation and common controls support English, German, Spanish, French and Brazilian Portuguese. Some instructions, plan names and data descriptions remain in English. The add-on uses game-localized names when the APIs provide them. The game persists `ForeverAccountBookDB` as account-wide SavedVariables on logout or UI reload. Each character is keyed by its game GUID. Different WoW accounts and installations maintain independent records. No external service or helper is needed. Optional Raid Social sync shares version and game messages within the current group. Individual votes go to the host. The journal, inventory and portraits remain local. Avoid sharing SavedVariables files publicly.
+Version 3.5.0 targets Forever 1.60.1, interface 16001. Navigation and common controls support English, German, Spanish, French and Brazilian Portuguese. Some instructions, plan names and data descriptions remain in English. The add-on uses game-localized names when the APIs provide them. The game persists `ForeverAccountBookDB` as account-wide SavedVariables on logout or UI reload. Each character is keyed by its game GUID. Different WoW accounts and installations maintain independent records. No external service or helper is needed. Optional Raid Social sync shares version and game messages within the current group. Individual votes go to the host. The journal, inventory and portraits remain local. Avoid sharing SavedVariables files publicly.
 
 The add-on favors last observed values when data is unavailable. It waits until combat ends to collect again. Unavailable values, unvisited banks and characters that have never logged in cannot be reconstructed. Some fields vary by client build and unlocks. If the window is off-screen, run `/fabook reset`.
 

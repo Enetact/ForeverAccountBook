@@ -48,7 +48,7 @@ Click a route to filter individual runs, materials and sample quality. Right-cli
 
 ## Client verification
 
-1. With WoW closed, update the single ForeverAccountBook folder. Leave the existing WTF folder in place. Check version 3.4.1 after login. Run `/fabook check` outside combat. Expect 473 successful views and inspect `/faberrors`.
+1. With WoW closed, update the single ForeverAccountBook folder. Leave the existing WTF folder in place. Check version 3.5.0 after login. Run `/fabook check` outside combat. Expect 473 successful views and inspect `/faberrors`.
 2. Change the plan budget, pin a card and save an agenda item. Check another character for isolation.
 3. Start a timer. Gain XP or turn in a quest, pause, resume and finish. Test a normal reload during another timer and verify it reopens paused.
 4. Verify a known quest waypoint against the map. Check the next step after a turn-in. Follow the [circuit checks](Circuits.md) for multiple stops and alternate maps.

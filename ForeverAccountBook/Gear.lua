@@ -1,7 +1,7 @@
 -- Saved sets and goal comparisons. This module never equips or destroys anything.
 local _,ns=...
 -- A bounded per-session diagnostic log. Do not hook Blizzard's global handler.
-ns.build="3.4.1"
+ns.build="3.5.0"
 ns.issues={}
 function ns.Trap(section,fn,...)
     local ok,value=pcall(fn,...)

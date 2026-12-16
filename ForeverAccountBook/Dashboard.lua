@@ -167,6 +167,7 @@ local function remember()
     if not win or not win:IsShown() or ns.checking then return end
     local a={tab=tab,page=page,area=area,all=allOwners,finished=finished,metric=metric,query=query,key=chosen,detail=I.detail,quest=Q.selected[current()],region=Q.zones[current()],path=tab==105 and current() and current().pathQuest}
     for _,k in ipairs({"mode","dungeon","boss","slot","chain","browse","preview"}) do a[k]=P[k] end
+    a.analyzed=tab==120 and P.analysis~=nil
     stack[#stack+1]=a
     if #stack>24 then table.remove(stack,1) end
 end
@@ -175,6 +176,7 @@ local function back()
     if not a then return showPage(1) end
     chosen,tab,area,allOwners,finished,metric,query=a.key,a.tab,a.area,a.all,a.finished,a.metric,a.query
     P.reset(tab)
+    if a.analyzed and current()==J.player() then P.analysis=ns.QuestAnalysis.evaluate(current()) end
     for _,k in ipairs({"mode","dungeon","boss","slot","chain","browse","preview"}) do P[k]=a[k] end
     I.detail=a.detail
     if tab==40 then Q.selected[current()]=a.quest end
@@ -455,7 +457,7 @@ ensureWindow=function()
     end
     f.hub=button(f,10,56,44,26,"Hub",function(_,mouse) ns.Navigate(mouse=="RightButton" and 81 or 112,1) end)
     f.coach=button(f,57,56,61,26,"Coach",function(_,mouse) ns.Navigate(mouse=="RightButton" and 126 or 120,1) end)
-    f.coach:SetScript("OnEnter",function(self) tip(self,"Coach","Plan a session, compare upgrades and explore the quest map. Right-click for the mini dashboard.") end)
+    f.coach:SetScript("OnEnter",function(self) tip(self,"Coach","Open Smart leveling for quest guidance, dungeon errands and XP/hour. Right-click for the mini dashboard.") end)
     f.inbox=button(f,121,56,73,26,"",function(_,mouse) ns.Navigate(116,mouse=="RightButton" and 2 or 1) end)
     for _,b in ipairs({f.hub,f.coach,f.inbox}) do
         b:RegisterForClicks("LeftButtonUp","RightButtonUp")
@@ -565,7 +567,29 @@ ensureWindow=function()
     f.focus:RegisterForClicks("LeftButtonUp","RightButtonUp")
     f.focus:SetScript("OnEnter",function(self) tip(self,"Focus","Plan the next 15, 30, 60 or 120 minutes. While timing, click for the timer or right-click for Quick plan.") end)
     f.focus:SetScript("OnLeave",hideTip)
-    f.sub=label(f,222,47,777,21,12,ash)
+    f.sub=label(f,222,48,331,24,12,ash)
+    f.analyze=button(f,559,51,142,23,"Analyze quests",function() ns.QuestAnalysis.open() end)
+    color(f.analyze.bg,"216355");paint(f.analyze.cap,"ecfff6")
+    f.analyze:SetScript("OnEnter",function(self)
+        tip(self,"Analyze quests","Find quests, order your next stops and compare dungeons for your current character. Preview only until you start.")
+    end)
+    f.miniGuide=button(f,705,51,110,23,"",function() ns.MinimapRoute.toggle(J.player()) end)
+    f.miniGuide:SetScript("OnEnter",function(self)
+        local c=J.player()
+        local status=not ns.MinimapRoute.enabled(c) and "Click to turn on minimap guidance." or
+            c.fabPoint and ns.MinimapRoute.status or "Start a route or follow a quest to see the trail."
+        tip(self,"Minimap route",status.."\nFollow the gold dots. The rim arrow points toward a distant stop. Gold 1 marks your task. Teal numbers show what comes next.")
+    end)
+    f.arrow=button(f,819,51,103,23,"",function(self,mouse)
+        if mouse=="RightButton" then N.arrowSettings(self) else N.toggleArrow() end
+    end)
+    f.arrow:RegisterForClicks("LeftButtonUp","RightButtonUp")
+    f.arrow:SetScript("OnEnter",function(self)
+        tip(self,"Direction arrow","Toggle the compass for your current character. Start guidance or follow a destination to see it.")
+    end)
+    f.opacity=button(f,926,51,80,23,"Opacity",function(self) N.arrowSettings(self) end)
+    f.opacity:SetScript("OnEnter",function(self) tip(self,"Arrow opacity","Adjust the background behind the arrow and text.") end)
+    for _,b in ipairs({f.analyze,f.miniGuide,f.arrow,f.opacity}) do b:SetScript("OnLeave",hideTip) end
     local function scale(d)
         local o=options()
         if o then o.scale=math.max(.65,math.min(1.4,(o.scale or 1)+d)); applyScale() end
@@ -1008,6 +1032,8 @@ local function listing(c,owners,context)
 end
 
 local function filter(i)
+    if tab==120 and P.analysis then return ns.QuestAnalysis.tabs[i],i==P.mode end
+    if tab==120 and ns.LevelingViews.enabled(current()) then return ns.LevelingViews.tabs[i],i==P.mode end
     if tab>=14 then return P.groups[tab][i],i==P.mode end
     if tab==12 then return metricNames[i],i==metric end
     if tab==2 then return ({"Name","Level","Gold","Recent"})[i],i==(options().rosterSort or 1) end
@@ -1029,7 +1055,18 @@ render=function()
     f.player:SetText(c.name)
     f.class:SetText("Lv "..fmt(c.level).."   •   "..fmt(c.class))
     f.head:SetText(tab==13 and "Forever AccountBook" or T(pages[tab][1]))
+    local arrow=J.setting("showCompass",true)
+    f.arrow.cap:SetText(arrow and "Arrow on" or "Arrow off")
+    paint(f.arrow.cap,arrow and jade or gold)
+    local trail=ns.MinimapRoute.enabled(J.player())
+    f.miniGuide.cap:SetText(trail and "Map trail on" or "Map trail off")
+    paint(f.miniGuide.cap,trail and jade or gold)
     f.sub:SetText(c.name..(c.realm and "   /   "..c.realm or "").."   /   "..fmt(c.faction).."      •      "..(chosen==ns.key and "Current" or "Saved").."   "..stamp(c.updated))
+    if tab==120 and P.analysis then
+        f.head:SetText(P.mode==7 and "How to do this step" or P.mode>=5 and "Road to 60" or "Quest analysis")
+        f.sub:SetText("Level "..fmt(c.level)..(P.analysis.plan.progression and " to 60" or "")..
+            "  •  "..P.analysis.plan.budget.." min  •  "..(c.zone or "Check map"))
+    end
     if tab==25 or tab==26 or tab==28 or tab==35 then f.sub:SetText(G.talentLabel(c,chosen==ns.key)) end
     if tab==14 or tab==15 then
         f.sub:SetText(G.talentLabel(c,chosen==ns.key).."    •    Planning  "..G.plan(c).name)
@@ -1247,12 +1284,13 @@ render=function()
     f.footer:SetText(T(info or ""))
     ns.EndTimer("render",started)
 end
-showPage=function(n,which,mode,d,boss)
+showPage=function(n,which,mode,d,boss,analysis)
     if ns.RaidNight then ns.RaidNight.hide() end
     ensureWindow()
     remember()
     win.overlay:Hide()
     P.reset(n)
+    P.analysis=analysis
     local c=current()
     if c then E.recent(c,n,mode) end
     if (n==40 or n==82) and c and not Q.selected[c] and not c.guideWatch and c.active and c.active[1] then Q.selected[c]=c.active[1].id end
@@ -1294,6 +1332,10 @@ function ns.VisitCharacter(key,n,m,d,boss)
     I.detail=nil
     chosen=key;ns.Navigate(n,m,d,boss)
     stack={}
+end
+function ns.ShowQuestAnalysis(a,m)
+    if current()~=a.c then chosen=ns.key;I.detail=nil;stack={} end
+    showPage(120,1,m or 1,nil,nil,a)
 end
 function ns.ApplyOptions()
     local o=options()
@@ -1406,7 +1448,7 @@ local function minimap()
     mini:SetScript("OnLeave",hideTip)
     place()
 end
-N.install({box=box,label=label,color=color})
+N.install({box=box,label=label,color=color,paint=paint,visible=visible})
 ns.QuestTracker.install({box=box,label=label,button=button,bar=bar,icon=icon,visible=visible,paint=paint,color=color,tip=tip,hideTip=hideTip})
 local fieldUI={at=at,box=box,label=label,button=button,bar=bar,icon=icon,visible=visible,paint=paint,color=color,tip=tip,hideTip=hideTip,quality=quality}
 ns.FieldBar.install(fieldUI)
@@ -1475,6 +1517,9 @@ SlashCmdList.FOREVERACCOUNTBOOK=ns.Guard("Slash command",function(msg)
         groupCommand(cmd,msg:match("^%s*%S+%s*(.-)%s*$") or "")
     elseif cmd=="harvest" then ns.Harvest.command(current(),arg)
     elseif cmd=="mini" and arg=="toggle" then ns.MiniDash.toggle(ns.Journey.player())
+    elseif cmd=="analyze" or cmd=="analyse" then ns.QuestAnalysis.open()
+    elseif cmd=="level" or cmd=="leveling" or cmd=="pace" then
+        ns.LevelingViews.command(current(),cmd=="pace" and "pace" or arg)
     elseif ns.Coach.commands[cmd] then ns.Navigate(ns.Coach.commands[cmd],1)
     elseif cmd=="gatherroute" or cmd=="farmroutes" or cmd=="maxgold" then ns.GatherRoutes.command(current(),cmd,arg)
     elseif cmd=="questmap" or cmd=="worldmap" or cmd=="questpins" then ns.QuestMap.command(current(),cmd,arg)

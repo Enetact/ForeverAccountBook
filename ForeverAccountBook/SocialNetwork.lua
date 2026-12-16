@@ -19,11 +19,24 @@ local function canSend()
         and not blocked(C_ChatInfo and C_ChatInfo.AreOutgoingAddonChatMessagesRestricted)
 end
 local function senderAPI() return C_ChatInfo and C_ChatInfo.SendAddonMessage end
+-- Quest sharing lives only for this group and this login. The group transport
+-- is public to its members. Opting in to receive never sends a quest list.
+local sharing,shareAfter,loginAt
+local function cancelQuests()
+    for i=#S.out,1,-1 do
+        if S.out[i].questAt then table.remove(S.out,i) end
+    end
+end
+local function stopSharing()
+    sharing=nil
+    cancelQuests()
+end
 function S.delivery()
     return S.owner~=nil and S.owner==J.player() and S.prefs().enabled==true and S.channel~=nil
         and senderAPI()~=nil and canSend()
 end
 local function clear()
+    sharing,shareAfter=nil,nil
     S.room=nil;S.peers={};S.roster={};S.out={};S.rates={};S.auto={};S.lines={}
     S.wait=0;S.last=0;S.channel=nil;S.me=nil;S.info=nil;S.owner=J.player()
     S.hello=nil;S.failures=0;S.turn=nil;S.voted=nil;S.rescan=nil
@@ -35,11 +48,97 @@ local function queue(msg,target)
     S.out[#S.out+1]={msg,target}
     return true
 end
+local function questPeer(name,stamp)
+    local p,d=S.peers[name],S.roster[name]
+    return name~=S.me and d and d.online and p and p.compatible and p.seen<=stamp and stamp-p.seen<=60
+end
+local function questList(c)
+    local ids,lines={},{}
+    if not c.active or (loginAt and (not c.questAt or c.questAt<loginAt-1)) then return ids end
+    for _,q in ipairs(c.active) do
+        local id=not hidden(q.id) and S.integer(q.id,1,9999999)
+        if id and not ids[id] and not hidden(q.done) then
+            ids[id]=q.done==true and "R" or "A"
+            if #lines<25 then lines[#lines+1]=id..ids[id] end
+        end
+    end
+    return ids,#lines>0 and ("Q1~"..table.concat(lines,",")) or nil
+end
+local function receiveQuests(n,data,stamp)
+    if not sharing or S.paused() or not questPeer(n,stamp) then return end
+    local previous=sharing[n]
+    if previous and stamp-previous.at<10 then return end
+    local ids,count={},0
+    for item in (data:sub(4)..","):gmatch("(.-),") do
+        local digits,stage=item:match("^([1-9]%d*)([AR])$")
+        if not digits or #digits>7 or count>=25 then return end
+        local id=tonumber(digits)
+        if ids[id] then return end
+        ids[id]=stage
+        count=count+1
+    end
+    if count>0 then
+        sharing[n]={at=stamp,ids=ids}
+        S.dirty()
+    end
+end
+local function pruneQuests(stamp)
+    if not sharing then return end
+    for n,p in pairs(sharing) do
+        if not questPeer(n,stamp) or p.at>stamp or stamp-p.at>=120 then sharing[n]=nil;S.dirty() end
+    end
+end
+function S.questSync(c,action)
+    local out={enabled=false,matches={},ready={},same={},peers=0,note="Join a group and enable discovery in Party."}
+    if not c or c~=J.player() or S.owner~=c or not S.channel or not S.prefs().enabled then return out end
+    if action=="toggle" and sharing then
+        stopSharing()
+    elseif S.rescan or S.paused() then
+        out.enabled=sharing~=nil
+        out.note="Matching paused until the group is available."
+        return out
+    elseif action=="toggle" then sharing={} end
+    if not sharing then
+        out.note="Matching off. Enable to receive. Send shares IDs and stages with the group."
+        return out
+    end
+    local stamp=now()
+    local own,msg=questList(c)
+    pruneQuests(stamp)
+    out.enabled=true
+    for _,p in pairs(sharing) do
+        out.peers=out.peers+1
+        for id,stage in pairs(p.ids) do
+            if own[id] then
+                out.matches[id]=(out.matches[id] or 0)+1
+                if stage=="R" then out.ready[id]=(out.ready[id] or 0)+1 end
+                if stage==own[id] then out.same[id]=(out.same[id] or 0)+1 end
+            end
+        end
+    end
+    out.note=out.peers.." reports • Expire in 2 min. Send shares up to 25 IDs and stages with the group."
+    if action=="send" then
+        if not msg then out.note="No current quests to share."
+        elseif shareAfter and stamp<shareAfter then out.note="Send again in "..(shareAfter-stamp).."s."
+        elseif not S.delivery() or not queue(msg) then out.note="Unable to queue. Try again when group chat is available."
+        else
+            S.out[#S.out].questAt=stamp
+            shareAfter=stamp+10
+            out.note="Queued IDs and stages for the current "..S.channel:lower().."."
+        end
+    end
+    return out
+end
 function S.flush()
     if #S.out==0 or S.rescan or not canSend() then return end
     if not S.prefs().enabled or S.owner~=J.player() or not S.channel then S.out={};return end
     local m=S.out[1]
     local dst=m[2]
+    if m.questAt then
+        local age=now()-m.questAt
+        local _,current=questList(J.player())
+        if not sharing or dst or age<0 or age>5 or m[1]~=current then table.remove(S.out,1);return end
+    end
     local r=S.room
     if dst then
         local g=r and r.game
@@ -116,10 +215,10 @@ function S.scan(force,guests)
     if S.owner~=J.player() then clear() end
     if S.paused() then S.rescan=true;return end
     S.rescan=nil
-    local old=S.roster
+    local old,channel=S.roster,S.channel
     S.roster={}
     S.me=present("player") or J.player().name
-    if not S.safe(S.me,88) then S.me=nil;S.channel=nil;S.out={};return end
+    if not S.safe(S.me,88) then S.me=nil;S.channel=nil;S.out={};stopSharing();return end
     S.roster[S.me]=S.roster[S.me] or {class=J.player().class or "UNKNOWN",group=1,online=true}
     local enabled=S.prefs().enabled
     local players=enabled or guests or (S.room and S.room.guests)
@@ -133,6 +232,7 @@ function S.scan(force,guests)
     for n in pairs(old) do if not S.roster[n] then change=true elseif n~=S.me then common=true end end
     for n in pairs(S.roster) do if not old[n] then change=true end end
     for n in pairs(S.peers) do if not S.roster[n] then S.peers[n]=nil;S.rates[n]=nil end end
+    if not S.channel or channel~=S.channel or change then stopSharing() else pruneQuests(now()) end
     local r=S.room
     if not count or change and not common then
         S.out={}
@@ -370,6 +470,7 @@ function S.receive(prefix,data,channel,sender)
     local z=S.rates[n]
     if not z or stamp~=z.at then z={at=stamp,total=0};S.rates[n]=z end
     z.total=z.total+1;if z.total>32 then return end
+    if data:sub(1,3)=="Q1~" then receiveQuests(n,data,stamp);return end
     if data=="D" then
         if not S.hello or stamp-S.hello>=3 then announce();S.hello=stamp end
         return
@@ -440,6 +541,7 @@ function S.tick(dt)
         if now()-S.last>=12 and canSend() then
             announce(now()-S.last>=55);S.last=now()
             for n,p in pairs(S.peers) do if now()-p.seen>60 then S.peers[n]=nil;S.dirty() end end
+            pruneQuests(now())
         end
         if r and r.sharedMode and not r.closed then
             if S.delivery() then
@@ -492,14 +594,16 @@ end
 local driver=CreateFrame("Frame")
 local function onEvent(_,event,...)
     if event=="PLAYER_LOGIN" then
+        loginAt=now()
         clear()
         if S.prefs().enabled then S.enable(true) end
-    elseif event=="PLAYER_REGEN_DISABLED" then S.combat=true;if S.hide then S.hide() end
+    elseif event=="PLAYER_LOGOUT" then stopSharing()
+    elseif event=="PLAYER_REGEN_DISABLED" then cancelQuests();S.combat=true;if S.hide then S.hide() end
     elseif event=="PLAYER_REGEN_ENABLED" then S.combat=false;S.rescan=true
     elseif event=="PLAYER_LEAVING_WORLD" then
-        S.transition=true;S.rescan=true;if S.hide then S.hide() end
+        cancelQuests();S.transition=true;S.rescan=true;if S.hide then S.hide() end
     elseif event=="PLAYER_ENTERING_WORLD" then S.transition=nil;S.rescan=true
-    elseif event=="GROUP_ROSTER_UPDATE" or event=="UNIT_CONNECTION" then S.rescan=true
+    elseif event=="GROUP_ROSTER_UPDATE" or event=="UNIT_CONNECTION" then cancelQuests();S.rescan=true
     elseif event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then S.dirty()
     elseif event=="CHAT_MSG_ADDON" then S.receive(...)
     elseif event=="CHAT_MSG_SYSTEM" then S.native((...),select(11,...))
@@ -507,7 +611,7 @@ local function onEvent(_,event,...)
     elseif S.room and (event=="CHAT_MSG_PARTY" or event=="CHAT_MSG_PARTY_LEADER" or
         event=="CHAT_MSG_RAID" or event=="CHAT_MSG_RAID_LEADER") then S.guestAnswer(event,...) end
 end
-for _,e in ipairs({"PLAYER_LOGIN","PLAYER_LEAVING_WORLD","PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED",
+for _,e in ipairs({"PLAYER_LOGIN","PLAYER_LOGOUT","PLAYER_LEAVING_WORLD","PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED",
         "CHAT_MSG_PARTY","CHAT_MSG_PARTY_LEADER","CHAT_MSG_RAID","CHAT_MSG_RAID_LEADER",
         "GROUP_ROSTER_UPDATE","UNIT_CONNECTION","CHAT_MSG_ADDON","CHAT_MSG_SYSTEM","DISPLAY_SIZE_CHANGED","UI_SCALE_CHANGED","QUEST_TURNED_IN"}) do
     pcall(driver.RegisterEvent,driver,e)

@@ -20,6 +20,7 @@ local groups={
 P.groups=groups
 local trade={[21]={"recipes","materials","shopping"},[22]={"mail","auctions","storage","economy"}}
 function P.reset(tab)
+    P.analysis=nil
     P.preview=nil;P.browse=nil;P.mode=1;P.boss=nil;P.dungeon=nil;P.chain=nil;P.slot=1;P.message=nil;P.confirm=nil
 end
 function P.choose(c,t,i)

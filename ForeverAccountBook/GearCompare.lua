@@ -50,10 +50,16 @@ function B.questAccess(c,r)
         local ctx=ns.Guide.context(c)
         local q=ns.Guide.quest(ctx,r.questID)
         local gate=ns.Guide.state(ctx,q)
+        local e=ns.QuestEligibility and ns.QuestEligibility.resolve(ctx,r.questID)
+        if e and not ctx.live[r.questID] and (not e.eligible or e.id~=r.questID) and e.status~="done" then
+            gate=(e.id~=r.questID and "Earlier   •   "..e.q.name or "Check access").."   •   "..e.reason
+        end
         if not ctx.live[r.questID] and not ctx.done[r.questID] then
             if (q.min or 0)>0 and (c.level or 0)>=q.min then gate="Min "..q.min.."   •   "..gate
             elseif (q.min or 0)<=0 and (q.level or 0)<=0 and
-                (gate=="Verify quest" or gate=="Check giver" or gate=="Check log") then gate="Check access   •   Quest level unknown" end
+                (e and e.status=="unknown" or gate=="Verify quest" or gate=="Check giver" or gate=="Check log") then
+                gate="Check access   •   Quest level unknown"
+            end
         end
         return gate,q.name,ctx.live[r.questID]~=nil
     end

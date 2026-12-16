@@ -42,6 +42,10 @@ local function gain(r) return G.formatGain(r.gain).." pts" end
 -- ineligible while a second item from the same quest is a usable upgrade.
 local function rewardEligible(ctx,q)
     if ctx.live[q.id] then return true end
+    if ns.QuestEligibility then
+        local e=ns.QuestEligibility.resolve(ctx,q.id)
+        if not e.eligible and e.status~="lead" then return false end
+    end
     local l=ctx.c.level or 0
     return not ctx.done[q.id] and Q.allowed(ctx.c,q) and q.observed and not q.event and
         (q.min or 0)<=l and (not q.max or q.max<=0 or q.max>=l) and (q.level or 0)>0 and q.level<=l+3
@@ -72,6 +76,10 @@ local function node(ctx,q)
     local r=Q.row(title(ctx,q),desc,q.kind or "Quest",condition,nil,v and (v.icon or G.icon(v.id)) or ctx.live[id] and 134332 or 134331)
     r.questKey=id;r.accent=accent;r.upgrade=v
     r.extra=desc.."\n"..condition..(v and "\n"..v.name.."  •  "..gain(v) or "")
+    if ns.QuestEligibility then
+        local e=ns.QuestEligibility.resolve(ctx,id)
+        if e.reason~=condition then r.extra=r.extra.."\n"..e.reason end
+    end
     r.keywords=desc.." "..(v and v.name or "").." "..(q.starter or "")
     return r
 end
@@ -150,7 +158,8 @@ local function rewards(s)
         local q=Q.quest(ctx,id)
         if rewardEligible(ctx,q) then
             local how=Q.state(ctx,q)
-            local blocked=how=="Check branches" or how=="Check chain"
+            local e=ns.QuestEligibility and ns.QuestEligibility.resolve(ctx,id)
+            local blocked=e and (not e.eligible or e.id~=id) or how=="Check branches" or how=="Check chain"
             for _,v in pairs(choices) do
                 if v.verdict=="Upgrade" and v.gain and v.gain>0 then
                     local r=Q.row(v.name,title(ctx,q).."  •  "..how,G.labels[v.slot] or "Gear",gain(v),function(mouse)
