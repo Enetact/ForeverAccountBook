@@ -110,6 +110,11 @@ live.counts[2].have=12
 assert(not Y.instruction({active={live}},task):find("Wolves"))
 live.counts[2].need=15
 assert(not Y.instruction({active={live}},task):find("left"))
+local moved={id=1,stage="Objective",q={objectives={task.q.objectives[1]}},p={map=1442,x=52,y=61}}
+live.objectives={"[-] 4/10 Leaves"}
+assert(Y.instruction({active={live}},moved)=="Collect Leaves  •  6 left")
+live.objectives={"[-] 4/10 Berries"}
+assert(Y.instruction({active={live}},moved)=="4/10 Berries")
 click(f.filters[4]);click(row(2))
 for _,b in ipairs(f.menu.entries) do
     if b.choice and b.choice.name=="Assume 25% per kill" then click(b);break end

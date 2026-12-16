@@ -146,7 +146,12 @@ x=.5;c.fabPoint=point(54,0);tick()
 -- Suspend and resume through the real driver. No map layer needs enabling.
 Minimap:Hide();tick();hidden()
 Minimap:Show();Minimap:SetSize(80,80);tick();hidden()
-Minimap:SetSize(192,192);shownMap=1430;tick();hidden()
+Minimap:SetSize(192,192)
+for _,id in ipairs({1430,0,"secret",false}) do
+    shownMap=id or nil;tick()
+    assert(T.status=="Bearing only" and root.arrow:visible() and root.used>0)
+    for _,b in ipairs(root.markers) do assert(not b:visible()) end
+end
 shownMap=map;c.fabPoint.map=1430;tick();hidden()
 c.fabPoint.map=map;taxi=true;tick();hidden()
 taxi=nil;vehicle=true;tick();hidden()

@@ -1,4 +1,4 @@
-# Smart leveling • 3.5 beta
+# Smart leveling in Forever AccountBook 3.5
 
 ## Follow your first quest
 
@@ -78,6 +78,6 @@ A level 29 Horde character following Hearts of Zeal should see a minimum level o
 
 **Accounting is read only.** An “At mailbox” entry means your wallet changed while the mailbox was open. The category cannot identify who or what made that change. Mail snapshots omit sender, subject, body and recipient. Transfers are planning checklists. AccountBook never pays COD, loots attachments, posts auctions, sends mail, moves gold or buys repairs.
 
-## Beta testing
+## If a step looks wrong
 
-Verify giver IDs and log capacity, real level-up timing, quest acceptance and hand-in, the 32-direction artwork at your UI scale, travel between zones and a linked dungeon trip. Use **/fabook check** for dashboard diagnostics. Record any missing point with the quest ID, stage and map. The offline harness simulates game APIs. Live data and performance still need confirmation.
+Check the quest in your log and click **Analyze quests** again. If a marker is missing, check **Map trail** and your current zone. Outside combat, run `/fabook check` and then `/faberrors`. If you report a problem, include the quest ID, step and map. Keep your SavedVariables private.

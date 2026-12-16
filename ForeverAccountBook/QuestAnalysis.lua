@@ -54,7 +54,12 @@ function Y.instruction(c,v)
         end
     end
     if live and live.objectives and #live.objectives==1 then
-        local text,done=objective(live,1)
+        -- A live quest POI may mark the edge of a camp. For one confirmed
+        -- line the name and count can identify the task without a pin match.
+        local o=q.objectives and #q.objectives==1 and q.objectives[1]
+        if o and ((o.line or 1)~=1 or not o.name or o.name=="" or
+            not live.objectives[1]:find(o.name,1,true)) then o=nil end
+        local text,done=objective(live,1,o)
         if not done then return text end
     end
     return "Follow the quest marker"
@@ -424,7 +429,7 @@ local function roadRows(a,out)
         return out,"The longer forecast runs when you request it."
     end
     local function zone(v,label)
-        local title=v.lo.." → "..v.hi.."  •  "..v.zone
+        local title=v.lo.." to "..v.hi.."  •  "..v.zone
         local pace=v.minutes and v.minutes>0 and not v.partial and
             "~"..math.floor((v.xp+v.killXP)*60/v.minutes).." XP/h" or "Check travel"
         local r=add(out,title,v.why..(label and v.partial and " • Check travel" or ""),label or (v.count==0 and "No estimate" or pace),
@@ -446,7 +451,7 @@ end
 local function zoneRows(a,out)
     local v=a.zone
     if not v then return roadRows(a,out) end
-    add(out,v.zone.."  •  "..v.lo.." → "..v.hi,v.why,"Road to 60","All zones",show(a,5),134269,mint)
+    add(out,v.zone.."  •  "..v.lo.." to "..v.hi,v.why,"Road to 60","All zones",show(a,5),134269,mint)
     for _,id in ipairs(v.ids) do
         local q=ns.QuestIndex[id]
         local e=E.resolve(a.plan.ctx,id)

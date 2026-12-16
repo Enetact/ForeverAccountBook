@@ -161,14 +161,18 @@ local function draw(c)
     if not f or not read(f.IsVisible,f) then T.hide("Minimap hidden");return end
     if read(UnitOnTaxi,"player") or read(UnitInVehicle,"player") then T.hide("In transit");return end
     local p=N.here()
-    if not valid(p) or api.GetUiMapID and read(api.GetUiMapID)~=p.map then T.hide("Check map");return end
+    if not valid(p) then T.hide("Check map");return end
     if pin.map~=p.map then T.hide("Travel to "..N.zone(pin.map));return end
+    -- A building or submap may have its own minimap ID, or no ID. In
+    -- either case the player and the pin still share a zone coordinate
+    -- system. Point along that bearing without projecting zone pins onto it.
+    local aligned=not api.GetUiMapID or read(api.GetUiMapID)==p.map
     local w,h,rotation=read(f.GetWidth,f),read(f.GetHeight,f),M.miniFacing()
     if not number(w) or not number(h) or min(w,h)<84 or not number(rotation) then T.hide("Check minimap");return end
     local sx,sy,measured=N.vector({map=p.map,x=0,y=0},{map=p.map,x=100,y=100})
     if not number(sx) or not number(sy) or sx<=0 or sy<=0 then T.hide("Check map scale");return end
     local half=min(w,h)/2
-    local yards=measured and math.abs(w-h)<3 and radius(f,api)
+    local yards=aligned and measured and math.abs(w-h)<3 and radius(f,api)
     local scale=yards and half/yards or 1
     local sn,cs=math.sin(rotation),math.cos(rotation)
     local function position(q)

@@ -1064,8 +1064,8 @@ render=function()
     f.sub:SetText(c.name..(c.realm and "   /   "..c.realm or "").."   /   "..fmt(c.faction).."      •      "..(chosen==ns.key and "Current" or "Saved").."   "..stamp(c.updated))
     if tab==120 and P.analysis then
         f.head:SetText(P.mode==7 and "How to do this step" or P.mode>=5 and "Road to 60" or "Quest analysis")
-        f.sub:SetText(c.name.."   •   Level "..fmt(c.level)..(P.analysis.plan.progression and " → 60" or "")..
-            "   •   "..(c.zone or "Check map").."   •   "..P.analysis.plan.budget.." min budget")
+        f.sub:SetText("Level "..fmt(c.level)..(P.analysis.plan.progression and " to 60" or "")..
+            "  •  "..P.analysis.plan.budget.." min  •  "..(c.zone or "Check map"))
     end
     if tab==25 or tab==26 or tab==28 or tab==35 then f.sub:SetText(G.talentLabel(c,chosen==ns.key)) end
     if tab==14 or tab==15 then

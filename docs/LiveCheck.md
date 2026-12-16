@@ -1,5 +1,13 @@
 # In-game test record
 
+## 3.5.0 UI verification
+
+WoW Forever 1.60.1.71427, interface 16001, loaded the 3.5.0 package by UI reload. Settings showed 473 of 473 page views and zero caught errors. A beta check exposed a missing level separator and a hidden trail when the indoor minimap and zone disagreed. On the corrected build, Analyze quests and To 60 showed readable level ranges. The minimap showed a gold trail and edge arrow indoors while the compass showed the saved quest title and distance.
+
+Resuming the paused trip changed the trail to the first objective. The tracker and compass agreed on the item and remaining count. Pausing restored the previous quest, and disabling the floating compass left the map trail visible. The walkthrough and world map preview were also checked on the preceding beta.
+
+The character stayed at an inn. Walking the route, accepting or handing in quests, entering combat and live group play were outside this interactive check. Automated tests cover movement, arrival, zoom, restrictions, changing objectives and simulated groups.
+
 ## 3.4.1 UI verification
 
 The 3.4.1-beta.5 upgrade ran on WoW Forever 1.60.1.71427, interface 16001. After a UI reload, the addon rendered 473 of 473 page views and recorded zero caught errors. Manual checks covered the two bag layouts, Tools, Quick jump, shopping comparisons, the gallery above shopping cards, switching icon styles, the login card preview and the equipment score breakdown for an active Discipline priest. The client retained the saved palette and landscape.

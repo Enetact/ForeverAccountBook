@@ -22,7 +22,7 @@ WoW stores the last observed records locally in `ForeverAccountBookDB`. An unvis
 
 [Find an item on an alt](docs/Gallery.md#find-an-item) · [Check upgrades](docs/Gallery.md#spot-upgrades) · [Follow a quest chain](docs/Gallery.md#trace-a-quest-chain) · [Level a gathering skill](docs/Gallery.md#level-a-gathering-skill) · [Host Bingo](docs/Gallery.md#play-bingo-together)
 
-## Leveling in the 3.5 beta
+## Smart leveling in 3.5
 
 Click **Analyze quests** or type `/fabook analyze`. **My plan** shows what to do first. **To 60** compares quest hubs across level ranges. **Find quests** separates confirmed offers from possible pickups, and **XP & loot** explains the estimates. See the [leveling walkthrough](docs/LevelingBeta.md).
 

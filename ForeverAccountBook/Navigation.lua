@@ -572,7 +572,9 @@ function N.install(ui)
         if f.accent~=accent then
             f.accent=accent;ui.color(f.rail,accent);ui.paint(f.text,accent);ui.paint(f.letter,accent)
         end
-        updateText(f.nameText,step and ("Stop 1 • "..step.title) or p and p.label or (here and N.zone(here.map) or "Position unavailable"))
+        local title=p and p.label
+        if title and c.guideWatch then title=title:gsub("^Live waypoint%s*•%s*","") end
+        updateText(f.nameText,step and ("Stop 1 • "..step.title) or title or (here and N.zone(here.map) or "Position unavailable"))
         if p then
             updateText(f.text,step and task(step) or "Destination • "..N.zone(p.map))
             local line=instruction(a,d,dir,cue)
