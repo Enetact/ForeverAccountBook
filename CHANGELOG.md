@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 3.6.0-beta.1
+
+### Quest Coach and continuous leveling
+
+- Choose **Trip mode → Keep leveling** to look 30, 45 or 60 minutes ahead as you play. Timed trips keep an explicit deadline, with an option to add 15 minutes or plan another trip.
+- After a hand-in, check **Before you leave** and the next action on the tracker. Possible givers are previews. Accept a quest yourself to start following the confirmed objective.
+- Review the reason for an empty route, recover from an incomplete quest log, skip a giver or undo an edit. Manual destinations and paused trips stay under your control.
+- Follow pixel icons and arrival actions on the compass. Check **Why?** for recent changes and use the map preview for another zone.
+- Check **Now**, **Errands**, **Pace** and **Options** for contextual dungeon, party, profession, quest reward and level 60 suggestions. Report a marker locally without changing the shared map.
+- Track a confirmed attunement step, reputation quest or upgrade source from a level 60 project. Tracking adds a quest goal and leaves the current destination alone.
+- This is a local beta. Arrival, time estimates, availability and party behavior still need live checks.
+
 ## 3.5.0
 
 ### Smart leveling and quest guidance

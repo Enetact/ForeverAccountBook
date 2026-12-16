@@ -1,4 +1,6 @@
-# Smart leveling in Forever AccountBook 3.5
+# Smart leveling in Forever AccountBook
+
+**Using 3.6 beta?** [Turn on continuous leveling](QuestCoachBeta.md) to keep getting suggestions after the last hand-in. Older timed trips remain timed until you choose to change them.
 
 ## Follow your first quest
 
@@ -10,20 +12,28 @@
 
 **Need help?** Right-click a numbered step in **My plan**, or click a stop on your active trip and choose **How to do this step**. Check your list of tasks, the turn-in, the reward and possible follow-ups. Use **Show map** to see the destination. **Quest chain** explains earlier quests. If the game supplies text for your selected quest, hover over **From your quest log** for the full clue.
 
-**No route yet?** If you see **Check** by a giver, talk to them first. Accept a quest in game, then analyze again. Check **Find quests** for turn-ins if your log is full. If the map trail or arrow is off, click its button beside Analyze. The two switches are independent. **Floating tracker** under **Now** keeps a little instruction panel open while you play.
+**No route yet?** If you see **Check** by a giver, talk to them first. Accept a quest in game. An active trip updates after the log confirms the quest. If you have no trip yet, analyze again or use **Keep leveling → Start guidance** in the beta. Check **Find quests** for turn-ins if your log is full. If the map trail or arrow is off, click its button beside Analyze. The two switches are independent. **Floating tracker** under **Now** keeps a little instruction panel open while you play.
 
 **Watch the terrain.** The trail shows direction in a straight line. You choose how to get around cliffs, water, walls and caves. On a north-up minimap, the edge arrow follows the map. Only the floating arrow turns relative to your character. When the scale is unknown you may see direction alone. Guidance hides during combat and in instances. For another zone, check the World Map for a crossing and follow the dots once you arrive in that zone.
+
+## When the trail stops in 3.5.0
+
+Open **/fabook level** and check the minutes left on **Now**. A trip can be open even when it has no stops.
+
+- **Time is up or nothing fits.** Type `/fabook level end` to save the trip report and clear temporary skips. Then type `/fabook analyze`. Choose **Start route** if a route appears. **Resume** keeps the old timer. To keep a trip instead, select **Time budget** and choose a total longer than the time already spent.
+- **Time remains but the last quest is done.** Turn in the quest in game. Check the same giver for another offer. Use `/fabook analyze` → **Find quests** → **Map giver** to preview another possibility. **View trip** takes you back to the existing trip. A preview cannot guarantee a quest is available.
+- **Still no steps.** Look for ready turn-ins if the log is full. Check any missing prerequisites in **Quest chain**. Open the quest log if progress is missing. After accepting a quest yourself, check **Now** again. If the route is paused and has time left, choose **Resume**.
 
 ## Get a recommendation
 
 Click **Analyze quests** at the top of AccountBook, click **Analyze** on the floating tracker or type **`/fabook analyze`**. It analyzes the character you are playing, even if you were browsing an alt. It leaves your current destination, trip and dungeon board in place.
 
-1. Read **My plan** from the top. The first numbered row shows what to do and where. Later numbers are the proposed order. Right-click a quest for its steps and prerequisites. Times are cumulative estimates. Scroll to **Trip length** to change the budget.
+1. Read **My plan** from the top. The first numbered row shows what to do and where. Later numbers are the proposed order. Right-click a quest for its steps and prerequisites. Times are cumulative estimates. Use **Trip mode** to choose the time limit or planning window in the beta.
 2. Select **To 60** to compare zones from your current level through 60. Click a zone to see the quests supporting it. Scroll past the recommended ranges for alternatives, including the current zone when it has qualifying quests. **Check travel** means one or more legs could not be measured.
 3. Open **Find quests** at a giver. Green offers are available in the current dialog. Blue previews show possible givers. Click to preview a giver on the map or hover for other quests there. Pick quests up yourself. Completed quests count toward unlocking the next stage only after hand-in.
 4. Open **Dungeon** to see the strongest relevant wing and the reason to go or wait. A full party, access checks, a usable approach and time for the run are required for an automatic recommendation. Confirm roles and readiness with your group.
 5. Open **XP & loot** to see hand-ins, remaining monsters, quest items and possible upgrades. Select **What if?** to model one item objective at 25%, 50%, 75% or 100% yield when there is no known source. Ten items at 25% implies about 40 kills under that assumption. A scenario changes estimated workload and grants no speculative kill XP. **Observed drops only** clears it. A fresh Analyze starts with personal observations.
-6. Click **Start route** to use the compass. The route is checked again before it starts. If a trip is already active or paused, **View trip** opens it. To replace it, choose **Smart leveling → End and review**, then analyze again. Guidance changes as the log changes. Run Analyze again after leveling, traveling or handing in a chain to compare the bigger picture.
+6. Click **Start route** to use the compass. The route is checked again before it starts. If a trip is already active or paused, **View trip** opens it. To replace it, choose **Smart leveling → End and review**, then analyze again. Guidance changes as the log changes. Run Analyze again if you want to see the full comparison of zones. In the beta an active trip checks the next step after a hand-in automatically.
 
 **Arrow** beside Analyze toggles guidance visibility without clearing the destination. **Opacity** opens a slider. You can also right-click the compass. At 0% the background disappears and the needle and outlined text remain visible. Reset restores 20%. Drag the compass to reposition it. Combat hides it. For cross-zone steps, check the route to the destination zone before following local directions.
 

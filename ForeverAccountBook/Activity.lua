@@ -55,7 +55,10 @@ function A.turnin(c,id,now,rewardXP)
     local s=A.runs[c]
     if s then
         s.quests=s.quests+1
-        if s.route and not s.route.paused then s.route.quests=s.route.quests+1 end
+        local r=s.route
+        if r and not r.paused and (not r.limitSeconds or r.seconds+math.max(0,now-r.at)<=r.limitSeconds) then
+            r.quests=r.quests+1
+        end
         if not s.claim or now-s.claim.at>2 then s.claim={xp=0,at=now} end
         if valid(rewardXP) then s.claim.xp=s.claim.xp+rewardXP else s.claim.unknown=true end
         reconcile(s,now)
@@ -71,6 +74,8 @@ local function tick(r,now)
     if now<r.at then return end
     if not r.paused then
         local seconds=now-r.at
+        -- An overrun from an older save is evidence, never trim it on upgrade.
+        if r.limitSeconds then seconds=math.min(seconds,math.max(0,r.limitSeconds-r.seconds)) end
         local phase=r.inside and "dungeon" or r.phase
         r.times[phase]=r.times[phase]+seconds
         r.seconds=r.seconds+seconds
@@ -122,6 +127,12 @@ end
 local function routeGain(s,j,gain,now,gap)
     local r=s.route
     if not r or r.paused then return end
+    -- Session XP keeps rolling independently of a finished timed trip.
+    if r.limitSeconds and (r.seconds>=r.limitSeconds or
+        r.seconds+math.max(0,now-r.at)>r.limitSeconds) then
+        tick(r,now)
+        return
+    end
     if gap then r.incomplete=true end
     r.xp=r.xp+gain
     r.otherXP=r.xp-r.questXP

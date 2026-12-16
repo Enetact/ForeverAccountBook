@@ -382,15 +382,17 @@ function H.install(ui)
         b:SetScript("OnLeave",clearTip)
     end
     local function openStep(b,mouse)
-        if not current() then return end
+        if not current() or not b:IsShown() then return end
         if b.idle then
-            clearTip();ns.LevelingViews.command(f.c,"")
+            clearTip()
+            if b.decision and mouse~="RightButton" then ns.LevelRoute.act(f.c,b.decision)
+            else ns.LevelingViews.command(f.c,"") end
             if covered() then hide() end
             return
         end
         if not b.plan then return end
         local plan=activeRoute(f.c)
-        if not plan or plan.revision~=b.plan.revision then H.refresh();return end
+        if not plan or plan.refreshing or not plan.steps[1] or plan.revision~=b.plan.revision then H.refresh();return end
         local first=plan.steps[1]
         clearTip()
         if mouse=="Preview" or ns.QuestMap.modified(mouse) then ns.QuestMap.showLevel(f.c)
@@ -426,8 +428,35 @@ function H.install(ui)
         end)
         ui.color(b.resume.bg,"216355")
         tip(b.resume,"Resume your trip","Check your quests again and follow the next stop. Your saved route settings stay the same.")
+        -- One pooled recovery card. A lead has its own art and preview button
+        -- instead of a numbered stop or a misleading active map pin.
+        b.badge=ui.icon(b,10,2,19)
+        b.decide=button(b,10,60,213,24,"",function()
+            if b.decision then openStep(b,"LeftButton") end
+        end)
+        b.explain=button(b,229,60,105,24,"Why?",function()
+            if b.decision then openStep(b,"RightButton") end
+        end)
+        b.before=button(b,10,0,324,23,"",function()
+            if not current() or not b:IsShown() or not b.followup then return end
+            clearTip();ns.LevelRoute.act(f.c,b.followup)
+            if covered() then hide() end
+        end)
+        ui.color(b.decide.bg,"216355");ui.color(b.explain.bg,"213e52");ui.color(b.before.bg,"213e52")
+        local function showReason(self)
+            local d=self==b.before and b.followup or b.decision
+            if not d then return end
+            tipOwner=self
+            local detail=d.detail or ""
+            if d.reason and d.reason~=detail then detail=detail.."\n"..d.reason end
+            ui.tip(self,d.title,detail.."\n"..(self==b.explain and "Open the coach for other choices." or d.label))
+        end
+        for _,element in ipairs({b.decide,b.explain,b.before}) do
+            element:SetScript("OnEnter",showReason);element:SetScript("OnLeave",clearTip)
+        end
         b:SetScript("OnEnter",function(self)
-            if self.idle then
+            if self.decision then showReason(self)
+            elseif self.idle then
                 tipOwner=self
                 ui.tip(self,"Leveling",self.paused and "Click Resume to continue, or click here to review your trip." or "Click here to review your trip.")
             elseif self.plan then
@@ -557,14 +586,37 @@ function H.install(ui)
         local clock=f.c.levelRouteClock
         local paused=not plan and clock and clock.paused and clock or nil
         local idle=not s and opt("questGuidance",true) and (plan or paused)
-        if b.idle~=idle then clearTip(b);clearTip(b.map);clearTip(b.resume) end
+        local d=idle and not folded and not (plan and plan.refreshing) and ns.LevelRoute.guidance(f.c) or nil
+        local before=s and not folded and ns.LevelRoute.hint(f.c) or nil
+        if b.idle~=idle or b.decision~=d or b.followup~=before then
+            clearTip(b);clearTip(b.map);clearTip(b.resume)
+            clearTip(b.decide);clearTip(b.explain);clearTip(b.before)
+        end
+        b.decision=d;b.followup=before
         b.idle=idle
         if not s and not idle or folded then
             clearTip(b);clearTip(b.map);clearTip(b.resume);b:Hide();b.plan=nil;b.paused=nil
             return 0
         end
-        b.paused=paused
-        ui.visible(b.resume,paused~=nil);ui.visible(b.hint,not idle)
+        b.paused=not d and paused or nil
+        ui.visible(b.resume,b.paused~=nil);ui.visible(b.hint,not idle)
+        ui.visible(b.decide,d);ui.visible(b.explain,d);ui.visible(b.badge,d)
+        ui.visible(b.now,not d);ui.visible(b.before,before)
+        b.title:SetWidth(d and 296 or b.paused and 180 or 223);place(b.title,b,d and 36 or 65,1)
+        b.action:SetHeight(d and 36 or 18);b.action:SetWordWrap(d~=nil)
+        if d then
+            b.plan=nil
+            local _,icon,tint=ns.LevelingViews.signal(d)
+            place(b,f,8,y);alpha(b.bg)
+            b:SetHeight(89);b.bg:SetHeight(89);b.rail:SetHeight(89)
+            ui.color(b.rail,tint);ui.paint(b.title,tint);ui.paint(b.action,ink)
+            ns.PaintIcon(b.badge,icon)
+            b.title:SetText(d.title);b.action:SetWidth(324);b.action:SetText(d.detail)
+            b.decide.cap:SetText(d.label)
+            b.map:Hide();b.next:Hide();b.second:Hide();b.third:Hide();b:Show()
+            return 93
+        end
+        ui.paint(b.title,ink)
         b.action:SetWidth(paused and 235 or 324)
         if idle then
             b.plan=nil
@@ -572,8 +624,8 @@ function H.install(ui)
             b:SetHeight(42);b.bg:SetHeight(42);b.rail:SetHeight(42)
             ui.color(b.rail,gold);ui.paint(b.now,gold);ui.paint(b.action,dim)
             b.now:SetText("ROUTE")
-            b.title:SetText(not plan and "Paused" or plan.refreshing and "Refreshing" or "No confirmed stops")
-            b.action:SetText(paused and "Click Resume to keep going." or plan.refreshing and "Checking your quests…" or "Click Analyze above to find a quest.")
+            b.title:SetText(not plan and "Paused" or plan.refreshing and "Refreshing" or "Review the trip")
+            b.action:SetText(paused and "Click Resume to keep going." or plan.refreshing and "Checking your quests…" or "Open Leveling to check your next move.")
             b.map:Hide();b.next:Hide();b.second:Hide();b.third:Hide();b:Show()
             return 46
         end
@@ -584,7 +636,14 @@ function H.install(ui)
         local shared=(s.shared or 0)>1 and ("  •  "..s.shared.." nearby") or ""
         local progress=s.progress and s.progress~="" and ("  •  "..s.progress) or ""
         local height=not compact and second and 83 or 63
-        b.plan=plan;b:SetHeight(height);b.bg:SetHeight(height);b.rail:SetHeight(height)
+        local total=height
+        if before then
+            place(b.before,b,10,height)
+            b.before.cap:SetText("Before you leave  •  "..before.title)
+            ui.paint(b.before.cap,before.kind=="offer" and mint or gold)
+            total=height+27
+        end
+        b.plan=plan;b:SetHeight(total);b.bg:SetHeight(total);b.rail:SetHeight(total)
         place(b,f,8,y);alpha(b.bg)
         ui.color(b.rail,tint);ui.paint(b.now,tint);ui.paint(b.action,tint)
         local action=ns.QuestAnalysis and ns.QuestAnalysis.instruction and ns.QuestAnalysis.instruction(f.c,s)
@@ -612,7 +671,7 @@ function H.install(ui)
         if s.id then detail[#detail+1]="Shift-click to pin   •   Right-click for the quest" end
         b.detail=table.concat(detail,"\n")
         b:Show();hint(b)
-        return height+4
+        return total+4
     end
     local function drawPace(c)
         local rate,eta,remaining,seconds

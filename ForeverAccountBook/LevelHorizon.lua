@@ -146,7 +146,7 @@ local function better(a,b)
     if a.handinsOnly~=b.handinsOnly then return b.handinsOnly end
     return a.score>b.score or (a.score==b.score and a.map<b.map)
 end
-function H.build(c,plan,leads)
+function H.build(c,plan,leads,yieldPoint)
     local out={bands={},alternatives={},xp=0,count=0}
     if not c or not c.level or c.level<1 or c.level>=60 then out.reason="No leveling range";return out end
     local ctx=plan.ctx
@@ -185,13 +185,17 @@ function H.build(c,plan,leads)
             items[#items+1]=v;b.zones[v.p.map]=items
         end
     end
-    for _,id in ipairs(ns.QuestIDs) do add(ns.QuestIndex[id]) end
+    for i,id in ipairs(ns.QuestIDs) do
+        if yieldPoint and i%16==0 then yieldPoint() end
+        add(ns.QuestIndex[id])
+    end
     -- Backwards dynamic programming. Each candidate remembers the best
     -- continuation after paying to move from its last hand-in to the next hub.
     local nextOptions
     for i=#ranges,1,-1 do
         local b=ranges[i]
         for _,items in pairs(b.zones) do
+            if yieldPoint then yieldPoint() end
             local r=cluster(b,items,plan.speed)
             r.window=plan.budget
             for _,nextZone in ipairs(nextOptions or {}) do
@@ -211,7 +215,10 @@ function H.build(c,plan,leads)
                 why="No matching outdoor cluster",detail="Reanalyze after new quests or hand-ins"}
         else
             if not selected then
-                for _,v in ipairs(b.options) do describe(v,from,plan.speed) end
+                for _,v in ipairs(b.options) do
+                    if yieldPoint then yieldPoint() end
+                    describe(v,from,plan.speed)
+                end
                 table.sort(b.options,better)
                 selected=b.options[1]
                 if b.first then

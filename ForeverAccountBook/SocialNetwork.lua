@@ -89,7 +89,7 @@ local function pruneQuests(stamp)
     end
 end
 function S.questSync(c,action)
-    local out={enabled=false,matches={},ready={},same={},peers=0,note="Join a group and enable discovery in Party."}
+    local out={enabled=false,matches={},ready={},same={},reported={},peers=0,note="Join a group and enable discovery in Party."}
     if not c or c~=J.player() or S.owner~=c or not S.channel or not S.prefs().enabled then return out end
     if action=="toggle" and sharing then
         stopSharing()
@@ -109,6 +109,9 @@ function S.questSync(c,action)
     for _,p in pairs(sharing) do
         out.peers=out.peers+1
         for id,stage in pairs(p.ids) do
+            -- Local, anonymous count of active objectives, including catch-up
+            -- leads outside our own log. Never infer a missing player's stage.
+            if stage=="A" then out.reported[id]=(out.reported[id] or 0)+1 end
             if own[id] then
                 out.matches[id]=(out.matches[id] or 0)+1
                 if stage=="R" then out.ready[id]=(out.ready[id] or 0)+1 end

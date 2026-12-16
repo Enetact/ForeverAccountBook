@@ -70,6 +70,7 @@ two.execute(r"""
     local q=qs()
     assert(q.peers==1 and q.matches[777]==1 and not q.matches[801])
     assert(q.ready[777]==1 and not q.same[777])
+    assert(q.reported[801]==1 and not q.reported[777])
     assert(not S.questSync({},"send").enabled and #S.out==0)
     assert(qs("send").note:find("Queued"))
 """)
@@ -102,7 +103,7 @@ two.execute(r"""
 pump()
 one.execute(r"""
     qs("send");assert(#S.out==1)
-    assert(not qs("toggle").enabled and #S.out==0 and qs().peers==0)
+    assert(not qs("toggle").enabled and #S.out==0 and qs().peers==0 and not next(qs().reported))
     qs("toggle");qs("send");assert(#S.out==0)
 """)
 two.execute('qs("send");emit("PLAYER_REGEN_DISABLED");assert(#S.out==0);emit("PLAYER_REGEN_ENABLED")')
@@ -112,7 +113,7 @@ assert len(quest_packets) == 3
 for _ in range(11):
     clock += 12
     pump()
-all_clients("assert(qs().enabled and qs().peers==0 and not next(qs().matches))")
+all_clients("assert(qs().enabled and qs().peers==0 and not next(qs().matches) and not next(qs().reported))")
 one.execute('qs("send")')
 all_clients('convert=true;emit("GROUP_ROSTER_UPDATE")')
 pump()

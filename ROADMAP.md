@@ -2,9 +2,21 @@
 
 These priorities may change as players report what they see in WoW Forever. They describe work to verify or explore, without scheduled release dates.
 
-## 3.5 proposal — Smart leveling
+## Next releases — Quest Coach
 
-The [smart leveling plan](docs/SmartLeveling.md) starts with quest eligibility. Resolve level requirements, prerequisites and alternative branches before recommending travel. Then connect the existing XP meter, quest tracker, compass and dungeon board to one route for the time available. The plan includes a Razorfen Kraul to Scarlet Monastery example, proposed controls and acceptance tests. These features are planned.
+The [Quest Coach roadmap](docs/QuestCoachRoadmap.md) starts with a reproducible problem in 3.5.0. After a final hand-in, **View trip** can return to an empty route even when there are other possible givers. An expired timer can also keep every remaining quest out of the plan. [Current workarounds](docs/LevelingBeta.md#when-the-trail-stops-in-350) are available now.
+
+| Proposed release | First player outcome |
+| --- | --- |
+| 3.5.1 | Show the next useful action after a hand-in, a deadline or incomplete quest data. Keep the coach, tracker and map in sync. |
+| 3.5.2 | Choose **Keep leveling** for a rolling plan or retain a fixed trip length. |
+| 3.6 | Compare complete quest loops, follow-ups and the next hub on the road to 60. |
+| 3.7 | Prepare dungeon detours, party objectives and gathering stops using measured pace. |
+| 3.8 | Carry guidance into alt recovery, gear choices, attunements and level 60 goals. |
+
+## 3.5.0 — Smart leveling
+
+Read the [3.5 player guide](docs/LevelingBeta.md) for Analyze quests, Road to 60, the minimap trail, tracker and trip controls. The [original design proposal](docs/SmartLeveling.md) records the intent and alternatives considered. The [live verification record](docs/LiveCheck.md) describes what was checked in the game.
 
 ## 3.3 — Raid Night
 

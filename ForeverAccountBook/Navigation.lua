@@ -332,6 +332,20 @@ end
 local function same(a,b)
     return a and b and a.map==b.map and a.x==b.x and a.y==b.y
 end
+-- Compass and minimap must agree on the *published* stop. Never borrow a
+-- point from a coach suggestion, a preview, or an orphaned trip on login.
+-- The second result distinguishes personal navigation from a stale trip.
+function N.activeStop(c)
+    local r,p=ns.LevelRoute,c and c.fabPoint
+    local plan=c and r and r.current and r.current(c)
+    if not plan then return nil,p and p.levelRoute or false end
+    local v=plan.steps and plan.steps[1]
+    if plan.refreshing or not v or v.forecast or v.preview or not same(p,v.p)
+        or p.floor or v.p.floor or not r.painting and not r.owns(c) then
+        return nil,true
+    end
+    return v,false,plan
+end
 local function texture(t)
     if not t.GetTexture or not t.SetTexCoord then return end
     local path="Interface\\AddOns\\ForeverAccountBook\\Direction"
@@ -360,14 +374,17 @@ local function instruction(a,d,dir,cue)
     else turn="Turn left" end
     return turn..(d and string.format(" • %.0f yd",d) or " • approx.")
 end
-local function task(step)
+local function task(c,step)
     local q=step.q
     local verb=step.stage
     if verb=="Objective" then
         if q and ns.QuestAnalysis and ns.QuestAnalysis.instruction then
-            local action=ns.QuestAnalysis.instruction(J.player(),step)
+            local action=ns.QuestAnalysis.instruction(c,step)
             if action:find("^Defeat ") or action:find("^Collect ") then
-                return (step.goal and step.goal~=step.id and "Chain • " or "")..action
+                -- Only use an explicit count from this exact objective.
+                -- The route progress string may combine several camps.
+                local left=action:match("•%s+(%d+) left$")
+                return (step.goal and step.goal~=step.id and "Chain • " or "")..action,left
             end
         end
         verb="Find objective"
@@ -383,12 +400,67 @@ local function task(step)
         if name then verb="Find "..name end
     elseif verb=="Turn in" then
         verb=q and q.finisher and same(step.p,q.finish) and "Turn in at "..q.finisher or "Turn in quest"
-    elseif verb=="Pick up" then verb="Pick up quest"
+    elseif verb=="Pick up" then
+        verb=step.source=="Open dialog" and "Accept in the open dialog" or "Pick up quest"
     elseif verb=="Entrance" then verb="Go to dungeon entrance"
     elseif verb=="Patrol" then verb="Look for nodes" end
     if step.goal and step.goal~=step.id then verb="Chain • "..verb end
-    if step.progress and step.progress~="" and step.progress~="Ready" then verb=verb.." • "..step.progress end
+    if step.progress and step.progress~="" and step.progress~="Ready" and step.progress~="Offered here" then
+        verb=verb.." • "..step.progress
+    end
     return verb
+end
+local arrivalVerbs={Objective="SEARCH",["Turn in"]="TURN IN",["Pick up"]="ACCEPT",Entrance="ENTRY",Patrol="GATHER"}
+function N.arrivalVerb(c,step)
+    if step.stage=="Objective" then
+        local action,left=task(c,step)
+        if left and #left<=3 then return left.." LEFT" end
+        if action:find("Defeat ",1,true) then return "DEFEAT" end
+        if action:find("Collect ",1,true) then return "COLLECT" end
+    end
+    return arrivalVerbs[step.stage]
+end
+-- Nine-pixel motifs. The same stage artwork reads as a small task badge
+-- while moving and fills the dial at arrival. No special font required.
+local motifs={
+    ["Turn in"]={{0,4,2,2},{1,5,2,2},{2,6,2,2},{3,5,2,2},{4,4,2,2},{5,3,2,2},{6,2,2,2},{7,1,2,2}},
+    ["Pick up"]={{3,0,3,4},{4,4,1,2},{3,7,3,2}},
+    Objective={{2,0,3,1},{1,1,1,1},{5,1,1,1},{0,2,1,3},{6,2,1,3},
+        {1,5,1,1},{2,6,3,1},{5,5,2,2},{6,6,2,2},{7,7,2,2}},
+    Entrance={{2,0,5,2},{1,1,2,2},{6,1,2,2},{0,3,2,5},{7,3,2,5},{0,8,9,1},{4,0,1,3}},
+    Patrol={{3,0,3,2},{2,1,5,3},{1,3,7,2},{3,5,3,2},{4,7,1,2}},
+    Paused={{1,1,2,7},{6,1,2,7}}
+}
+local function motif(ui,parent)
+    local art=CreateFrame("Frame",nil,parent)
+    art:EnableMouse(false);art:Hide()
+    local edges,tiles={},{}
+    for i=1,10 do
+        edges[i]=ui.box(art,0,0,1,1,"000000","BACKGROUND")
+        tiles[i]=ui.box(art,0,0,1,1,"ffffff","ARTWORK")
+    end
+    function art:display(key,tint,large)
+        local pattern=motifs[key]
+        if not pattern then self:Hide();self.key=nil;return end
+        if self.key==key and self.tint==tint and self.large==large then return end
+        self.key,self.tint,self.large=key,tint,large
+        local n=large and 4 or 2
+        self:ClearAllPoints()
+        self:SetPoint("CENTER",large and parent.dial or parent.badge,"CENTER",0,0)
+        self:SetSize(9*n,9*n)
+        for i,tile in ipairs(tiles) do
+            local part,edge=pattern[i],edges[i]
+            ui.visible(edge,part);ui.visible(tile,part)
+            if part then
+                local x,y,w,h=part[1]*n,part[2]*n,part[3]*n,part[4]*n
+                edge:ClearAllPoints();edge:SetPoint("TOPLEFT",self,"TOPLEFT",x-1,1-y);edge:SetSize(w+2,h+2)
+                tile:ClearAllPoints();tile:SetPoint("TOPLEFT",self,"TOPLEFT",x,-y);tile:SetSize(w,h)
+                ui.color(tile,tint)
+            end
+        end
+        self:Show()
+    end
+    return art
 end
 -- One movable compass, with a line-drawn chevron on older clients.
 function N.install(ui)
@@ -552,33 +624,49 @@ function N.install(ui)
         local c=J.player()
         if not c then f:Hide();return end
         local p=c.fabPoint
-        local r=ns.LevelRoute
-        local plan=r and r.current and r.current(c)
-        local step=plan and plan.steps[1]
-        if plan and (not step or not same(p,step.p) or not r.painting and not r.owns(c)) then
-            f.arrival=nil;f:Hide();return
-        end
+        local step,stale=N.activeStop(c)
+        if stale then f.arrival=nil;f:Hide();return end
         local blocked=N.blocked()
         local here=not blocked and N.here()
         local id=step and step.id or c.guideWatch
         local near=same(f.arrival,p) and f.arrivalQuest==id and f.arrivalStage==(step and step.stage)
         local a,d,dir=N.indicator(here,p,not blocked and read(GetPlayerFacing),near,blocked)
         local arrived=dir=="Arrived"
+        local travel=here and p and here.map~=p.map
+        local suspended=step and (blocked or travel or not here or dir=="Check map")
         f.arrival=arrived and p or nil
         f.arrivalQuest=id;f.arrivalStage=step and step.stage
         local mark,tint,cue
         if step then mark,tint,cue=N.stage(step) end
-        local accent=arrived and "6ee0c6" or tint or "f0c989"
+        local accent=J.opts().contrastCompass and "ffffff" or suspended and "ffcd5a" or arrived and "6ee0c6" or tint or "f0c989"
         if f.accent~=accent then
             f.accent=accent;ui.color(f.rail,accent);ui.paint(f.text,accent);ui.paint(f.letter,accent)
         end
         local title=p and p.label
         if title and c.guideWatch then title=title:gsub("^Live waypoint%s*•%s*","") end
-        updateText(f.nameText,step and ("Stop 1 • "..step.title) or title or (here and N.zone(here.map) or "Position unavailable"))
+        local heading=step and ("Stop 1 • "..step.title) or title or (here and N.zone(here.map) or "Position unavailable")
         if p then
-            updateText(f.text,step and task(step) or "Destination • "..N.zone(p.map))
+            local action,left
+            if step then action,left=task(c,step) end
+            if suspended and not blocked then
+                heading="Check the route to this zone"
+                action=N.zone(p.map)
+            elseif arrived and step then
+                -- Put the count first so a long target name cannot clip it.
+                heading=left and (left.." left • "..action:gsub("%s*•%s+%d+ left$","")) or action
+                action=step.title
+            end
+            updateText(f.text,action or "Destination • "..N.zone(p.map))
             local line=instruction(a,d,dir,cue)
-            if here and here.map~=p.map then
+            if suspended then
+                if blocked=="Check instance" then line="Check instance • Read your log"
+                elseif blocked then line="In transit • Wait until you stop"
+                elseif travel then line="Review travel • Click for map"
+                else line="Check map • Click to preview" end
+                updateText(f.info,line)
+            elseif arrived and step then
+                updateText(f.info,line)
+            elseif travel then
                 updateText(f.info,"Review travel • Go to "..N.zone(p.map))
             elseif here and not blocked then
                 -- A long distance or larger font must not truncate a pair
@@ -596,16 +684,23 @@ function N.install(ui)
             updateText(f.text,here and string.format("You • %.1f, %.1f",here.x,here.y) or "Waiting for position")
             updateText(f.info,here and "Map "..here.map.."   •   Click for guide" or "Open world only")
         end
-        if f.mark~=mark then
-            f.mark=mark;ui.visible(f.badge,mark~=nil)
-            f.text:ClearAllPoints();f.text:SetPoint("TOPLEFT",f,"TOPLEFT",mark and 101 or 79,-27)
-            f.text:SetWidth(mark and 230 or 252)
+        updateText(f.nameText,heading)
+        local large=step and (arrived or suspended) and true or false
+        local badge=mark and (not large or mark=="+")
+        if f.mark~=mark or f.largeArt~=large then
+            f.fallback=nil
+            f.mark=mark;f.largeArt=large;ui.visible(f.badge,badge)
+            f.text:ClearAllPoints();f.text:SetPoint("TOPLEFT",f,"TOPLEFT",badge and 101 or 79,-27)
+            f.text:SetWidth(badge and 230 or 252)
             if mark then
                 updateText(f.badge.symbol,mark);ui.paint(f.badge.symbol,tint)
-                ui.visible(f.badge.symbol,mark~="+");ui.visible(f.badge.link,mark=="+")
+                ui.visible(f.badge.symbol,mark~="+" and not motifs[step.stage]);ui.visible(f.badge.link,mark=="+")
             end
         end
+        local key=suspended and "Paused" or step and (large or mark~="+") and step.stage
+        f.motif:display(key,accent,large)
         dial(a,dir,arrived,mark)
+        if large and motifs[key] then f.letter:Hide() end
     end
     local function make()
         f=CreateFrame("Button","ForeverAccountBookCompass",UIParent)
@@ -648,6 +743,7 @@ function N.install(ui)
         end
         for i=0,4 do ui.box(link,6+i,10-i,2,2,"fff6ff","ARTWORK") end
         f.badge:Hide()
+        f.motif=motif(ui,f)
         f.letter=ui.label(f,6,5,64,64,18,"6ee0c6","","CENTER")
         f.lines={}
         if f.CreateLine then
@@ -672,8 +768,8 @@ function N.install(ui)
         end)
         f:SetScript("OnEnter",function()
             local c=J.player()
-            local plan=c and ns.LevelRoute and ns.LevelRoute.current(c)
-            local s=plan and plan.steps[1]
+            local s,stale=N.activeStop(c)
+            if stale or read(InCombatLockdown) then return end
             if GameTooltip and not (popup and popup.anchor==f) then
                 GameTooltip:SetOwner(f,"ANCHOR_RIGHT")
                 local dest=c and c.fabPoint
@@ -682,12 +778,14 @@ function N.install(ui)
                 if dest then GameTooltip:AddLine("Destination • "..N.format(dest),.45,.9,.8,true) end
                 if here then GameTooltip:AddLine("You • "..N.format(here),.82,.86,.93,true) end
                 if s then
-                    GameTooltip:AddLine(task(s),1,.85,.51,true)
+                    GameTooltip:AddLine(task(c,s),1,.85,.51,true)
                     GameTooltip:AddLine(s.why or s.stage,.72,.88,.96,true)
                     if s.nearby and s.nearby~="" then GameTooltip:AddLine(s.nearby,.45,.9,.8,true) end
                 end
                 if here and dest and here.map~=dest.map then
                     GameTooltip:AddLine("Travel to the destination zone first. The arrow resumes on that map.",.82,.82,.82,true)
+                elseif dest and not here then
+                    GameTooltip:AddLine("Directions resume outdoors with a usable position. Check your map and quest log.",.82,.82,.82,true)
                 elseif f.arrival then
                     GameTooltip:AddLine("You are near the pin. Check the objective before moving on.",.82,.82,.82,true)
                 elseif f.cell then
@@ -710,10 +808,13 @@ function N.install(ui)
         end)
         f:SetScript("OnClick",function(_,button)
             hideTooltip()
+            if read(InCombatLockdown) then return end
             if button=="RightButton" then N.arrowSettings(f);return end
             if popup then popup:Hide() end
             local c=J.player()
-            if c and ns.LevelRoute and ns.LevelRoute.current and ns.LevelRoute.current(c) then ns.QuestMap.showLevel(c)
+            local step,stale=N.activeStop(c)
+            if stale then return end
+            if step then ns.QuestMap.showLevel(c)
             elseif c and c.guideWatch and ns.Guide then ns.Guide.open(c,c.guideWatch)
             else ns.VisitCharacter(ns.key,41,1) end
         end)

@@ -7,6 +7,9 @@ local shown=setmetatable({},{__mode="k"})
 local function go(t,m) return function() ns.Navigate(t,m or 1) end end
 local function here(m) ns.Navigate(120,m or 1) end
 local function mins(n) return string.format("%.1fm",n or 0) end
+function V.minutes(n)
+    return n==math.floor(n) and tostring(n) or string.format("%.1f",n)
+end
 local function rate(n) return n and n.." XP/h" or "Measuring" end
 local function eta(sec) return sec and J.duration(sec).." to level" or "No ETA yet" end
 local function put(out,name,note,kind,value,fn,icon,tint,ratio)
@@ -45,19 +48,162 @@ local function control(c,s)
     return s.run and (s.run.paused and "Resume" or "Pause") or "Start guidance",
         s.run and (s.run.paused and "resume" or "pause") or "start"
 end
+-- Both entrances to leveling edit the same character setting. Never start
+-- or resume a trip as a side effect of changing its planning window.
+function V.modeTile(c,s,i,tile,menu,entry,refresh,analysis)
+    local rolling=s.continuous
+    local function options()
+        local function change(k,v)
+            return function()
+                if ns.SelectedCharacter()~=c or analysis and c~=J.player() then return end
+                if k=="budget" and R.options(c).continuous~=rolling then return end
+                R.change(c,k,v)
+                refresh()
+            end
+        end
+        local rows={
+            entry("Timed trip",change("continuous",false),134376,not rolling),
+            entry("Keep leveling",change("continuous",true),134269,rolling)
+        }
+        for _,n in ipairs(rolling and {30,45,60} or {15,30,45,60,90,120}) do
+            rows[#rows+1]=entry(n.." minutes",change("budget",n),134376,s.budget==n)
+        end
+        local trip=s.run
+        if not rolling and trip then
+            rows[#rows+1]=entry("Add 15 min to this trip",function()
+                if c==J.player() and A.route(c)==trip and not R.options(c).continuous then
+                    R.command(c,"extend");refresh()
+                end
+            end,134376)
+        end
+        if analysis then
+            rows[#rows+1]=entry("Leveling options",function() V.command(c,"options") end,134269)
+        end
+        menu(rolling and "Keep leveling  •  How far ahead to plan" or "Set a time limit or keep leveling until you stop",rows)
+    end
+    local recommend=analysis and s.progression and not s.run and not rolling
+    tile(i,"TRIP MODE",rolling and "Keep leveling" or "Timed trip",
+        V.minutes(s.budget)..(rolling and " min ahead  •  Change" or
+            recommend and "m  •  Try Keep leveling" or " min total  •  Change"),
+        rolling and 134269 or 134376,options,rolling and mint or gold)
+    return options
+end
+local signals={
+    expired={"TIME",134376,gold},short={"TIME",134376,gold},giver={"LEAD",134332,blue},
+    offer={"OFFER",134332,mint},full={"LOG",133743,gold},blocked={"WHY",134400,red},
+    log={"LOG",134332,gold},zone={"ZONE",134269,blue},instance={"RUN",133739,violet},
+    search={"WAIT",134376,dim},check={"CHECK",134332,blue},cap={"LEVEL 60",132637,mint}
+}
+function V.signal(d)
+    local a=signals[d.kind] or signals.check
+    return a[1],a[2],a[3]
+end
+-- Keep the explanation lightweight. The expensive finder already ran on
+-- publication, and a tooltip should not invalidate a route or inspect loot.
+local function why(c,s,d)
+    local state=s.state or {}
+    local ready=0
+    for _,q in ipairs(c.active or {}) do if q.done==true then ready=ready+1 end end
+    local lines={d.reason or d.detail or d.title}
+    if state.reason and state.reason~=lines[1] then lines[#lines+1]=state.reason end
+    local held=#(c.active or {})
+    lines[#lines+1]=held.." in log • "..ready.." ready • "..#ns.QuestEligibility.offers(c).." offered"..
+        (d.leads and " • "..#d.leads.." possible givers" or "")
+    local age=J.clock()
+    local function since(at) return at and J.duration(math.max(0,age-at)).." ago" or "pending" end
+    lines[#lines+1]="Quest scan • "..since(c.questAt)..(c.questRead and " ("..c.questRead..")" or "")
+    if state.discoveryRuns then lines[#lines+1]="Giver searches this trip • "..state.discoveryRuns end
+    if state.changedAt then lines[#lines+1]="Route changed • "..since(state.changedAt) end
+    lines[#lines+1]=s.continuous and ("Rolling window • "..s.budget.." min ahead") or
+        ("Time remaining • "..mins(math.max(0,s.budget-(s.run and s.run.seconds or 0)/60)))
+    if d.kind=="giver" then
+        lines[#lines+1]="Preview only. Check the giver in game. Reporting a missing quest hides it until new evidence or Undo."
+    end
+    if state.changes and state.changes[1] then
+        lines[#lines+1]="Recent changes"
+        for i=1,math.min(3,#state.changes) do
+            local change=state.changes[i]
+            lines[#lines+1]=since(change.at).."  •  "..change.title
+            if change.reason and change.reason~=change.title and change.reason~=lines[1] then
+                lines[#lines+1]=change.reason
+            end
+        end
+    end
+    return table.concat(lines,"\n")
+end
+function V.decisionRows(c,s,out,d,menu,entry,before)
+    local tag,icon,tint=V.signal(d)
+    local function alternatives()
+        if c~=J.player() or not menu then return end
+        local rows={}
+        local function add(title,fn,art) rows[#rows+1]=entry(title,fn,art) end
+        if d.id then
+            add("Show clue",function() Q.open(c,d.id) end,134332)
+            add("Check prerequisites",function() ns.QuestLens.open(c,d.id) end,134344)
+            if d.kind=="giver" then
+                local function report(k)
+                    return function()
+                        if c==J.player() and (R.guidance(c)==d or R.hint(c)==d) then R.command(c,k,d) end
+                    end
+                end
+                add("Not offered here",report("missing"),134400)
+                add("Skip for now",report("skip"),134269)
+            end
+        end
+        if #s.state.undo>0 then add("Undo last edit",function()
+            if R.tripState(c)==s.state then V.command(c,"undo") end
+        end,134400) end
+        add("Find other quests",function()
+            local a=ns.QuestAnalysis.evaluate(c)
+            if a then ns.ShowQuestAnalysis(a,2) end
+        end,134332)
+        add("Check trip options",function() V.command(c,"options") end,134376)
+        add("Dungeon board",go(108),133739)
+        menu("Quest Coach  •  More choices",rows)
+    end
+    local r=put(out,d.title,d.detail,before and "Before you leave" or tag,d.label,function(mouse)
+        if mouse=="RightButton" then alternatives() else R.act(c,d) end
+    end,icon,tint)
+    r.extra=why(c,s,d).."\nRight-click for other choices."
+    if not before then
+        local more=put(out,"Why this suggestion?",d.reason or d.detail,"More choices",
+            d.kind=="giver" and "I can't find it" or "Alternatives",alternatives,134344,dim)
+        more.extra=r.extra
+    end
+end
+function V.checking(out)
+    put(out,"Checking your quests","Waiting for the latest log and route. Your directions will update here.",
+        "Quest Coach","Refreshing",nil,134376,dim)
+    return out,"Current quest availability is being checked."
+end
 function V.toolbar(c,m,tile,action,menu,entry)
     local a=ns.Planner.analysis
     if a and a.c==c then return ns.QuestAnalysis.toolbar(a,m,tile,action,menu,entry) end
+    local live=R.current(c)
+    if m==1 and live and live.refreshing then
+        local pending=R.options(c)
+        pending.run=A.route(c);pending.refreshing=true
+        if pending.run and not pending.continuous and pending.run.limitSeconds then
+            pending.budget=pending.run.limitSeconds/60
+        end
+        tile(1,"SMART LEVELING","Checking quests","Waiting for updates",134376,go(120,1),dim)
+        V.modeTile(c,pending,2,tile,menu,entry,go(120,1))
+        tile(3,"DUNGEON PLAN",pending.style,"View board",133739,go(108),violet)
+        tile(4,"PACE","Measuring","View progress",133743,go(120,3),mint)
+        action("Pause",function() if R.current(c) then V.command(c,"pause") end end)
+        return pending
+    end
     local s=R.preview(c)
-    if s.refreshing then s=R.snapshot(c) end
     local clock=A.route(c)
     s.run=clock
     local name,cmd=control(c,s)
+    local decision=R.guidance(c)
     local function actions()
         local items={}
         local function add(title,fn,icon,on) items[#items+1]=entry(title,fn,icon,on) end
         local function act(label,k,icon,a) add(label,function() R.command(c,k,a);here(k=="end" and 3 or 1) end,icon) end
-        act(name,cmd,134269)
+        if decision then add(decision.label,function() R.act(c,decision) end,134269) end
+        if not decision or decision.kind~="expired" then act(name,cmd,134269) end
         add("World Map",function() ns.QuestMap.showLevel(c) end,134269)
         if s.steps[1] then act("Skip current stop","skip",134400,s.steps[1]) end
         if #s.state.undo>0 then act("Undo last edit","undo") end
@@ -75,13 +221,6 @@ function V.toolbar(c,m,tile,action,menu,entry)
         add("Classic planner",function() V.command(c,"classic") end,134400)
         menu("Smart leveling",items)
     end
-    local function budget()
-        local rows={}
-        for _,n in ipairs({15,30,45,60,90,120}) do
-            rows[#rows+1]=entry(n.." minutes",function() R.change(c,"budget",n);here(1) end,134376,s.budget==n)
-        end
-        menu("Total time for this route",rows)
-    end
     local function mode()
         local items={}
         for k,x in ipairs({"Quests","Prepare","Run now"}) do
@@ -91,9 +230,14 @@ function V.toolbar(c,m,tile,action,menu,entry)
         menu("Dungeon quests and visits",items)
     end
     local pace,seconds=A.recent(c,s.window)
-    tile(1,"SMART LEVELING",clock and (clock.paused and "Paused" or "Following") or "Preview",
-        J.setting("showCompass",true) and "Arrow on • Controls" or "Arrow off • Controls",134269,actions,clock and mint or blue)
-    tile(2,"TIME BUDGET",s.budget.." min",mins(s.cost).." planned",134376,budget,gold)
+    if decision then
+        local _,icon,tint=V.signal(decision)
+        tile(1,"NEXT ACTION",decision.label,"Route button for options",icon,function() R.act(c,decision) end,tint)
+    else
+        tile(1,"SMART LEVELING",clock and (clock.paused and "Paused" or "Following") or "Preview",
+            J.setting("showCompass",true) and "Arrow on • Controls" or "Arrow off • Controls",134269,actions,clock and mint or blue)
+    end
+    V.modeTile(c,s,2,tile,menu,entry,go(120,m))
     tile(3,"DUNGEON PLAN",s.style,s.wing and s.wing.name or "Choose a mode",133739,mode,violet)
     tile(4,"PACE  •  "..s.window.." MIN",s.cap and "Endgame" or rate(pace),s.cap and "Review rewards" or eta(seconds),133743,go(120,3),mint)
     action(clock and "Route" or "Start",clock and actions or function() R.command(c,"start");here(1) end)
@@ -127,6 +271,12 @@ local function actionMenu(c,s,v)
     end
     if v.visit then item("Run companion",function() ns.RunCompanion.open(c,s.wing) end,133739) end
     if v.key then
+        if s.state.stalled==v.key then
+            item("Keep trying • Dismiss reminder",function()
+                if s~=R.current(c) or s.steps[1]~=v then return end
+                s.state.stallDismissed=true;here(1)
+            end,134376)
+        end
         op("Skip for now","skip")
         item("Map this zone",function() ns.QuestMap.showLevel(c,v.p.map) end,134269)
     end
@@ -135,23 +285,35 @@ local function actionMenu(c,s,v)
 end
 local function now(c,s,out)
     local name,cmd=control(c,s)
-    local left=math.max(0,s.budget-(s.run and s.run.seconds or 0)/60)
+    local left=s.continuous and s.left or math.max(0,s.budget-(s.run and s.run.seconds or 0)/60)
+    local decision=R.guidance(c)
+    local before=not decision and R.hint(c)
     local note=s.cap and "At cap • Gear and dungeon planning" or
         s.xp..(s.analyze and " est. quest XP • " or " base XP • ")..(s.killXP>0 and "~"..s.killXP.." kill XP" or s.known.."/"..s.rewards.." rewards known").." • "..mins(s.travel).." travel"
     local hint=s.run and s.run.paused and "Click Resume to continue your trip." or
         s.steps[1] and ns.QuestAnalysis.routeHint(c) or note
-    local first=put(out,name,hint,"~"..mins(s.cost).." planned",mins(left).." left",
-        function() V.command(c,cmd) end,134269,mint,math.min(1,s.cost/s.budget))
-    first.extra=note.."\nKnown hand-ins by deadline, assuming planned objectives succeed. "..s.later.." possible quest XP later.\n"..
-        (s.levelAt and "Estimated next level in "..mins(s.levelAt) or "Base values may differ from awarded XP.")..
-        "\n"..(s.state.reason or "Select Smart leveling above for route controls.")
+    if decision then
+        V.decisionRows(c,s,out,decision,s.menu,s.entry)
+    else
+        local first=put(out,name,hint,"~"..mins(s.cost).." planned",mins(left)..(s.continuous and " ahead" or " left"),
+            function() V.command(c,cmd) end,134269,mint,math.min(1,s.cost/s.budget))
+        first.extra=note.."\nKnown hand-ins in this plan, assuming objectives succeed. "..s.later.." possible quest XP later.\n"..
+            (s.levelAt and "Estimated next level in "..mins(s.levelAt) or "Base values may differ from awarded XP.")..
+            "\n"..(s.run and s.state.reason and why(c,s,{reason=s.state.reason}) or
+                "Select Smart leveling above for route controls.")
+        if before then V.decisionRows(c,s,out,before,s.menu,s.entry,true) end
+    end
     if s.state.proposal then
         local p=s.state.proposal
         put(out,"Switch route",p.totalXP.." estimated XP in "..mins(p.cost).." • Keeps your current goal","Alternative","Use plan",
             function() R.command(c,"switch");here(1) end,134269,gold)
     end
-    if s.state.since and s.run and not s.run.paused and J.clock()-s.state.since>600 and s.steps[1] and not s.state.waiting then
-        put(out,"Stuck here?","No change in the current step for ten minutes. Review or skip.","Recovery","Options",
+    s.state.stalled=nil
+    -- Count time working at this stop. Waiting, combat, travel, loading and pauses do not qualify.
+    if s.state.stallStart and s.run and not s.run.paused and s.run.times.quest-s.state.stallStart>=600
+        and s.steps[1] and not s.state.waiting and not s.state.stallDismissed then
+        s.state.stalled=s.steps[1].key
+        put(out,"Stuck here?","Ten minutes here without progress. Review, skip or dismiss.","Recovery","Options",
             function() actionMenu(c,s,s.steps[1]) end,134400,gold)
     end
     for i,v in ipairs(s.steps) do
@@ -170,7 +332,7 @@ local function now(c,s,out)
             ((v.gain or 0)>0 and string.format("\nGear gain +%.1f",v.gain) or "")..
             (v.nearby and "\n"..v.nearby or "").."\nClick for actions. Ctrl-click a quest to preview."
     end
-    if #s.steps==0 then
+    if #s.steps==0 and not decision and not (s.run and s.run.paused) then
         put(out,s.inside and "Continue in Run companion" or "No confirmed steps nearby",
             s.block or (s.left<=0 and "Time budget used • End or extend" or "Check the quest log or review unconfirmed leads."),
             "Guidance",s.inside and "Open" or "Review",s.inside and go(115) or go(120,2),134332,gold)
@@ -179,6 +341,7 @@ local function now(c,s,out)
     put(out,"Floating tracker","Show the current step, next stops and measured pace.","HUD",J.setting("questOverlay",false) and "On" or "Off",hud,134332,mint)
     if #s.state.undo>0 then put(out,"Undo last edit","Restore the previous pin, skip or giver report.","Session","Undo",function() V.command(c,"undo") end,134400) end
     if s.run then put(out,"End and review","Save your report and clear temporary skips.","Session","Finish",function() V.command(c,"end") end,134376,gold) end
+    if decision then return out,"Choose the first card to continue. Hover for details. Trip mode changes the timer." end
     return out,"Click a stop for actions. Select Smart leveling for route controls. Hover for the forecast."
 end
 local function errands(c,s,out)
@@ -210,6 +373,7 @@ local function errands(c,s,out)
         put(out,"Prepare dungeon quests","Include selected wings and their prerequisites along your route.",
             "Dungeon plan","Enable",function() R.change(c,"style","Prepare");here(2) end,133739,violet)
     end
+    if ns.CoachCompanion then ns.CoachCompanion.rows(c,s,out,put,2) end
     for _,r in ipairs(s.errands) do
         local label=#s.steps==0 and "Nearby" or "Before "..r.before
         local a=put(out,r.title,r.why.." • "..N.format(r.p),label,"~+"..mins(r.extra),
@@ -287,6 +451,7 @@ local function pace(c,s,out)
     if s.run then report(c,s,out,s.run) end
     put(out,"Comparable trips",s.range or "Finish three comparable trips for a personal range.",s.samples.." samples",
         s.clear and "~"..s.clear.."m inside" or "History",nil,133739,violet).extra="Same zone, build, mode, wing and group size, within three levels. Click a history row to exclude it or confirm a clear."
+    if ns.CoachCompanion then ns.CoachCompanion.rows(c,s,out,put,3) end
     for i,v in ipairs(A.history(c)) do report(c,s,out,v,i) end
     return out,"Select a pace for the tracker. Timers exclude route pauses. Hover over a trip for its time split."
 end
@@ -299,6 +464,17 @@ local function options(c,s,out)
         for i,x in ipairs(values) do if x==s[k] then idx=i%#values+1 end end
         put(out,name,note,"Click to cycle",s[k]..(suffix or ""),function() R.change(c,k,values[idx]);here(4) end,134376,gold)
     end
+    if s.cap then
+        put(out,"Keep questing","Check your log and nearby opportunities.","Level 60","Quest guide",go(38),134332,mint)
+        put(out,"Prepare dungeons","Compare wings, pickups and likely drops.","Level 60","Dungeon board",go(108),133739,violet)
+        put(out,"Attunements","Check the next step for each entrance.","Level 60","Access",go(6),134344,gold)
+        put(out,"Gear upgrades","Compare rewards and equipment by slot.","Level 60","By slot",go(119,2),132637,blue)
+    end
+    put(out,s.continuous and "Keep leveling" or "Timed trip",s.continuous and
+        "Keep looking ahead as you play. Pause or end when you want." or
+        "Use one deadline. Choose Keep leveling to continue until you stop.",
+        "Trip mode",s.continuous and "Use timer" or "Keep leveling",toggle(c,"continuous",s.continuous),
+        s.continuous and 134269 or 134376,s.continuous and mint or gold)
     if s.progression then
         put(out,"Road to 60","Compares XP across zones. Manual distance and goal settings resume when this trip ends.",
             "Analyzed trip","Review",ns.QuestAnalysis.open,134269,mint)
@@ -346,6 +522,9 @@ end
 function V.rows(c,m,s)
     local a=ns.Planner.analysis
     if a and a.c==c then return ns.QuestAnalysis.rows(a,m) end
+    if s and s.refreshing then return V.checking({}) end
     if not s or not s.state then s=R.snapshot(c) end
-    return ({now,errands,pace,options})[m](c,s,{})
+    local out,note=({now,errands,pace,options})[m](c,s,{})
+    if ns.CoachCompanion and (m==1 or m==4) then ns.CoachCompanion.rows(c,s,out,put,m) end
+    return out,note
 end

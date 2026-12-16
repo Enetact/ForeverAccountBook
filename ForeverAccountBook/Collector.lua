@@ -213,19 +213,33 @@ local function wallet(c, now)
 end
 
 local function quests(c, now)
-    local size = number(get(Q.GetNumQuestLogEntries))
-    if not size or not Q.GetInfo then return end
-    local rows = {}
+    c.questRead="unavailable"
+    local size,occupied=get(Q.GetNumQuestLogEntries)
+    size=number(size)
+    if not size or size<0 or size>2000 or not Q.GetInfo then return end
+    -- Do not replace a usable log with a blank shutdown sample. A genuine
+    -- removal to zero while playing still clears the route immediately.
+    if size==0 and ((number(occupied) or 0)>0 or not loggedIn and c.active and #c.active>0) then return end
+    local rows,old,partial={},{},false
+    for _,a in ipairs(c.active or {}) do old[a.id]=a end
     for i=1,size do
-        local info = Q.GetInfo(i)
-        if not public(info) then return end
+        local info = get(Q.GetInfo,i)
+        if type(info)~="table" then return end
         local id = number(info.questID)
+        if issecretvalue and (issecretvalue(info.questID) or issecretvalue(info.isHeader) or issecretvalue(info.isHidden)) then return end
+        if not public(info.isHeader) and not public(info.isHidden) and (not id or id<=0) then return end
         if id and id > 0 and not public(info.isHeader) and not public(info.isHidden) then
             local done = get(Q.IsComplete,id)
             local objectives, counts = {}, {}
             local steps = get(Q.GetQuestObjectives,id)
+            local unreadable=false
             if type(steps)=="table" then
                 for _,step in ipairs(steps) do
+                    -- Do not shift the line indices of subsequent objectives.
+                    if type(public(step))~="table" or not text(step.text) or
+                        (issecretvalue and issecretvalue(step.finished)) then
+                        unreadable=true;objectives={};counts={};break
+                    end
                     local label=text(step.text)
                     if label and #objectives<12 then
                         objectives[#objectives+1]=(public(step.finished) and "[+] " or "[-] ")..label
@@ -236,11 +250,29 @@ local function quests(c, now)
                     end
                 end
             end
-            rows[#rows+1] = {id=id, title=text(info.title) or ("Quest #" .. id), level=number(info.level),
-                            frequency=number(info.frequency), done=done, objectives=objectives, counts=next(counts) and counts or nil}
+            local before=old[id]
+            local level=number(info.level)
+            local title=text(info.title)
+            local blank=#objectives==0 and done~=true
+            local uncertain=unreadable or (blank and (not level or level==0 or
+                (Q.GetQuestObjectives and type(steps)~="table") or
+                before and (before.previousHint or #(before.objectives or {})>0)))
+            local row={id=id,title=title or (before and before.title) or ("Quest #"..id),level=level,
+                frequency=number(info.frequency), done=done, objectives=objectives, counts=next(counts) and counts or nil}
+            if uncertain then
+                row.partial=true;partial=true
+                -- Historical text belongs only to an explicitly dated clue.
+                -- No live progress or completion check reads this field.
+                if before and before.title==row.title then
+                    row.previousHint=before.previousHint or (before.objectives and before.objectives[1]
+                        and {at=c.questAt,text=before.objectives[1]})
+                end
+            end
+            rows[#rows+1]=row
         end
     end
     c.active, c.questAt = rows, now
+    c.questRead=partial and "partial" or "complete"
     -- Keep discovered quest chains on the alt that discovered them.
     local api=C_QuestLine
     if api and api.GetQuestLineInfo and api.GetQuestLineQuests then
@@ -431,6 +463,7 @@ end
 
 -- Event bursts coalesce once per quarter-second. A bag change need not
 -- rescan every completed quest. Never touch the bank cache after closing.
+local retryQuest
 local function capture(flags)
     if get(InCombatLockdown) then return end
     local started=ns.StartTimer and ns.StartTimer()
@@ -444,7 +477,10 @@ local function capture(flags)
     if all or flags.bags then trap("Bag scan",bags,c,now,false) end
     if inBank and (all or flags.bags or flags.bank) then trap("Bank scan",bags,c,now,true) end
     if all or flags.bags or flags.wallet then trap("wallet",wallet,c,now) end
-    if all or flags.quests then trap("quests",quests,c,now) end
+    if all or flags.quests then
+        trap("quests",quests,c,now)
+        retryQuest(c)
+    end
     if all or flags.completed or (flags.quests and not c.completedAt) then trap("completion",completion,c,now) end
     if all or flags.rep then trap("reputations",reputations,c,now) end
     if all or flags.skills then trap("professions",professions,c,now) end
@@ -464,7 +500,8 @@ local function capture(flags)
     if ns.LevelRoute and ns.LevelRoute.invalidate then
         local scan=all or flags.quests or flags.completed or flags.player or flags.bags or
             flags.gear or flags.bank or flags.rep or flags.skills or flags.lockouts
-        if scan or flags.stats then trap("Route refresh",ns.LevelRoute.invalidate,scan and "scan" or "tick") end
+        local facts=not all and (flags.bags or flags.gear or flags.bank or flags.rep or flags.skills or flags.lockouts)
+        if scan or flags.stats then trap("Route refresh",ns.LevelRoute.invalidate,facts and "facts" or scan and "scan" or "tick") end
     end
     if ns.Guide and c.guideWatch and (all or flags.quests or flags.completed or flags.player) then trap("Quest directions",ns.Guide.update,c) end
     if ns.QuestMap and (all or flags.quests or flags.completed or flags.player) then trap("Quest map",ns.QuestMap.refresh,c) end
@@ -495,6 +532,33 @@ local function queue(section)
     if not loggedIn or scheduled then return end
     scheduled = true
     if C_Timer and C_Timer.After then C_Timer.After(0.25, flush) else flush() end
+end
+
+-- Two bounded retries at most for a sparse or interrupted log. Avoid
+-- recursive scans and cancel work for another character or a newer read.
+local attempts,waiting,owner=0,nil,nil
+retryQuest=function(c)
+    if owner~=c or c.questRead=="complete" or not loggedIn then
+        owner,waiting,attempts=c,nil,0
+    end
+    if c.questRead=="complete" or not loggedIn or waiting or attempts>=2 or
+        not (C_Timer and C_Timer.After and Q.GetInfo and Q.GetNumQuestLogEntries) then return end
+    attempts=attempts+1
+    local token={}
+    waiting=token
+    C_Timer.After(attempts==1 and .5 or 2,function()
+        if waiting~=token then return end
+        waiting=nil
+        if loggedIn and owner==c and ns.key==get(UnitGUID,"player") and not get(InCombatLockdown) then
+            queue("quests")
+        end
+    end)
+end
+function ns.RetryQuestScan()
+    if not loggedIn or get(InCombatLockdown) then return end
+    attempts=0;waiting=nil
+    dirty.completed=true
+    queue("quests")
 end
 
 local sections = {

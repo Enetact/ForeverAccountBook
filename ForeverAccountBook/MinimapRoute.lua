@@ -90,6 +90,8 @@ local function make(f)
     root.here=font(root,12)
     root.here:SetTextColor(.45,1,.8);root.here:SetText("HERE")
     move(root.here,0,-20)
+    root.action=font(root,11)
+    root.action:SetTextColor(1,1,1);move(root.action,0,-34)
 end
 local function dot(x,y,primary)
     local n=root.used+1
@@ -126,6 +128,7 @@ local function trail(x,y,a,b,first)
     for k=first and 14 or 11,len-8,first and 7 or 8 do
         local u,v=x+dx*k/len,y+dy*k/len
         if u*u+v*v>=13*13 and farFromPins(u,v,11) and
+            (not root.atPin or math.abs(u)>root.captionWidth or v>-11 or v<root.captionEdge) and
             (not root.ax or (u-root.ax)^2+(v-root.ay)^2>10*10) then dot(u,v,first) end
         if root.used>=48 then break end
     end
@@ -133,7 +136,7 @@ end
 local fallback={"N","NE","E","SE","S","SW","W","NW"}
 local function pointer(x,y,screen,north)
     root.ax=x;root.ay=y
-    if root.art then
+    if root.art and not J.opts().stillCompass then
         local cell=N.heading(screen)+(J.opts().contrastCompass and 32 or 0)
         if root.cell~=cell then
             root.cell=cell
@@ -152,11 +155,8 @@ local function marker(i,x,y)
 end
 local function draw(c)
     local pin=c.fabPoint
-    local r=ns.LevelRoute
-    local plan=r and r.current(c)
-    local first=plan and plan.steps[1]
-    if plan and (plan.refreshing or not first or not r.owns(c) or not same(first.p,pin)) or
-        not plan and pin.levelRoute then T.hide("Updating route");return end
+    local first,stale,plan=N.activeStop(c)
+    if stale or first and not same(first.p,pin) then T.hide("Updating route");return end
     local f,api=Minimap,C_Minimap or {}
     if not f or not read(f.IsVisible,f) then T.hide("Minimap hidden");return end
     if read(UnitOnTaxi,"player") or read(UnitInVehicle,"player") then T.hide("In transit");return end
@@ -187,12 +187,21 @@ local function draw(c)
     local arrived=measured and d<=(near and 18 or 12)
     if not arrived and len<.001 then T.hide("Check map scale");return end
     root.pin=pin;root.quest=id;root.stage=stage;root.atPin=arrived;root.used=0
-    root.arrow:Hide();root.fallback:Hide();root.here:Hide();root.ax=nil;root.ay=nil
+    root.arrow:Hide();root.fallback:Hide();root.here:Hide();root.action:Hide();root.ax=nil;root.ay=nil
     for _,b in ipairs(root.markers) do b.active=false;b:Hide() end
     local edge=half-16
     local inside=yards and len<=edge
     if arrived then
         T.status="At destination";root.here:Show()
+        -- Leave the player arrow clear. Add the current task only where
+        -- both text lines fit, and keep later legs out of the caption.
+        local verb=first and half>=60 and N.arrivalVerb(c,first)
+        root.captionWidth=verb and 34 or 22
+        root.captionEdge=verb and -43 or -29
+        if verb then
+            if verb~=root.verb then root.verb=verb;root.action:SetText(verb) end
+            root.action:Show()
+        end
         for i=0,2 do dot(15*math.cos(i*math.pi/2),15*math.sin(i*math.pi/2),false) end
     elseif not inside or len<21 then
         -- A rim arrow indicates direction only. Never clamp a numbered
@@ -216,13 +225,14 @@ local function draw(c)
         -- Only show contiguous, visible legs. Never join across an unseen
         -- zone boundary, an out-of-range stop or a missing waypoint.
         for i=2,min(4,#plan.steps) do
-            local q=plan.steps[i].p
-            if not valid(q) or q.map~=p.map then break end
+            local step=plan.steps[i]
+            local q=step.p
+            if step.forecast or step.preview or not valid(q) or q.map~=p.map then break end
             local a,b,dist=position(q)
             if dist*scale>edge then break end
             if dist*scale>=20 and farFromPins(a,b,22) and
                 (not root.ax or (a-root.ax)^2+(b-root.ay)^2>23*23) and
-                (not arrived or math.abs(a)>23 or math.abs(b+20)>15) then
+                (not arrived or math.abs(a)>root.captionWidth+10 or b>0 or b<root.captionEdge-10) then
                 marker(i,a,b);trail(x,y,a,b,false)
                 x,y=a,b
             elseif not farFromPins(a,b,11) then

@@ -156,5 +156,33 @@ local prior=ForeverAccountBookDB
 ForeverAccountBookDB={schema=2}
 assert(not ns.Capture() and not ForeverAccountBookDB.characters)
 ForeverAccountBookDB=prior
+-- Empty objective arrays with zero levels can be a transient log. Preserve a
+-- dated clue, never carry counts or completion into the new observation.
+local q=C_QuestLog
+q.GetNumQuestLogEntries=function() return 1,1 end
+q.GetInfo=function() return {questID=6393,title="Elemental War",level=31} end
+q.GetQuestObjectives=function() return {{text="Items 3/10",numFulfilled=3,numRequired=10,finished=false}} end
+ns.Capture()
+assert(b.questRead=="complete" and b.active[1].counts[1].have==3)
+local previousAt=b.questAt
+now=now+10
+q.GetInfo=function() return {questID=6393,title="Elemental War",level=0} end
+q.GetQuestObjectives=function() return {} end
+ns.Capture()
+local a=b.active[1]
+assert(b.questRead=="partial" and a.partial and not a.done and not a.counts and #a.objectives==0)
+assert(a.previousHint.at==previousAt and a.previousHint.text:find("3/10"))
+local n=0
+while runLater do n=n+1;assert(n<=4);flush() end
+assert(n==4 and b.questRead=="partial")
+q.IsComplete=function() return true end
+ns.RetryQuestScan();flush()
+assert(b.questRead=="complete" and b.active[1].done and not b.active[1].previousHint)
+local saved=b.active
+q.GetInfo=function() error("log pending") end
+ns.Capture()
+assert(b.active==saved and b.questRead=="unavailable")
+send("PLAYER_LOGOUT");flush()
+assert(not runLater and b.active==saved)
 """)
 print("PASS - Lua 5.1 collector, bank cache, alt isolation, wallet fallback, sections, throttling, unavailable values")

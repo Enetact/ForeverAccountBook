@@ -22,7 +22,11 @@ end
 function R.options(c)
     local cap=(c.level or 0)>=60
     local p=type(c.levelPrefs)=="table" and c.levelPrefs or {}
-    local s={budget=one(c.coachMinutes,{15,30,45,60,90,120},60),cap=cap,
+    local run=c.levelRouteClock
+    local continuous=p.continuous==true
+    if run and run.continuous~=nil then continuous=run.continuous==true end
+    local budget=continuous and one(p.lookAhead,{30,45,60},45) or one(c.coachMinutes,{15,30,45,60,90,120},60)
+    local s={budget=budget,continuous=continuous,cap=cap,
         goal=cap and "Endgame" or one(p.goal,{"XP by deadline","Next level"},"XP by deadline"),
         style=one(p.style,{"Quests","Prepare","Run now"},"Quests"),near=p.near~=false,elite=p.elite==true,
         hub=p.hub==true,gather=p.gather==true,gear=p.gear==true,gold=p.gold==true,
@@ -206,6 +210,7 @@ local function addQuest(s,e,batch,by,work)
     local c,ctx,t=s.ctx.c,s.ctx,s.state
     local id,q,goal=e.id,e.q,e.goal
     if e.status=="done" then return end
+    if c.questRead=="unavailable" then review(s,e,"Waiting for the quest log");return end
     if not e.eligible then
         if e.reason~="Other character" then review(s,e) end
         return
@@ -218,6 +223,9 @@ local function addQuest(s,e,batch,by,work)
     local pickup=e.status=="offer"
     local turn=e.status=="turnin"
     if objective then work[id]=true end
+    if objective and active and active.partial then
+        review(s,e,"Check the quest log • Objective data incomplete");return
+    end
     local old=by[id]
     if old then
         old.goals[#old.goals+1]=goal
@@ -233,7 +241,8 @@ local function addQuest(s,e,batch,by,work)
     if objective and (q.kind=="raid" or q.kind=="dungeon" and (not p or source~="Live waypoint")) then
         review(s,e,"Check run objectives • "..(s.block or "Run companion"));return
     end
-    if objective and (q.kind=="elite" or q.kind=="group" or q.kind=="pvp") and not s.elite then
+    if pickup and q.kind=="raid" then review(s,e,"Check raid requirements");return end
+    if (objective or pickup) and (q.kind=="elite" or q.kind=="group" or q.kind=="pvp") and not s.elite then
         review(s,e,"Group objectives off");return
     end
     if actual and actual.id~=id or not p then review(s,e,"Open log • No verified point");return end
@@ -361,6 +370,10 @@ function R.snapshot(c,yieldPoint,unlock,choice)
         choice={style=s.run.mode,wing=s.run.wing and B.lookup(s.run.wing),analyze=true,rate=t.rate,
             hubPoint=t.hubLevel==c.level and t.hubPoint}
     end
+    if not choice and s.continuous and not s.cap and s.style=="Quests" and
+        not (c.levelPrefs and c.levelPrefs.near==true) then
+        choice={style=s.style,analyze=true}
+    end
     if choice then
         s.style=choice.style;s.onlyWing=choice.wing;s.analyze=choice.analyze;s.rate=choice.rate
         if s.analyze then s.gear=true;s.gold=true end
@@ -368,7 +381,9 @@ function R.snapshot(c,yieldPoint,unlock,choice)
             s.progression=true;s.near=false;s.goal="Road to 60"
         end
     end
-    s.left=max(0,s.budget-(s.run and s.run.seconds or 0)/60)
+    if s.run and not s.continuous and s.run.limitSeconds then s.budget=s.run.limitSeconds/60 end
+    local deadline=s.run and s.run.limitSeconds or s.budget*60
+    s.left=s.continuous and s.budget or max(0,deadline-(s.run and s.run.seconds or 0))/60
     s.player=c==J.player()
     s.inside=s.player and G.read(IsInInstance)
     s.origin=s.player and outdoor() and N.here() or nil
@@ -380,11 +395,13 @@ function R.snapshot(c,yieldPoint,unlock,choice)
     local excluded,order=ns.SessionPlan.preferences(c)
     s.exclusions=excluded
     if s.progression then
-        -- The longer comparison runs on explicit analysis only. During play
-        -- retain a position hint to break ties until the next level.
+        -- Revisit the region on a new level or map. No atlas scan per pulse.
+        local update=s.continuous and yieldPoint and s.run and s.run.analyzed and
+            (t.hubLevel~=c.level or t.hubMap~=s.map)
         s.hubPoint=choice.hubPoint
-        if choice.horizon and not s.inside and s.origin then
-            s.horizon=ns.LevelHorizon.build(c,s)
+        if (choice.horizon or update) and not s.inside and s.origin then
+            s.horizon=ns.LevelHorizon.build(c,s,nil,yieldPoint)
+            s.hubPoint=nil
             local best=s.horizon.best
             if best and not best.partial then s.hubPoint=best.p end
         end
@@ -442,6 +459,9 @@ function R.snapshot(c,yieldPoint,unlock,choice)
     s.revision=t.revision;s.stamp=J.clock()
     return s
 end
+function R.tripState(c)
+    return memory(c)
+end
 function R.current(c)
     local t=c and state[c]
     return t and t.active and t.plan or nil
@@ -482,6 +502,7 @@ local function release(c,t,reason)
 end
 local function repaint()
     if ns.UpdateLevelHUD then ns.UpdateLevelHUD() elseif N.refresh then N.refresh() end
+    if ns.RefreshLevelPage then ns.RefreshLevelPage() end
 end
 local function track(c,t,p)
     if t.waiting then t.sample=nil;return "wait" end
@@ -520,24 +541,34 @@ local function currentStep(c,s,v)
         ({offer="Pick up",objective="Objective",turnin="Turn in"})[e.status]~=v.stage then return false end
     -- Only an open dialog uses the player's position. The same quest can
     -- move between objectives without a change of status or quest ID.
-    if e.status=="offer" then return true end
+    if e.status=="offer" then return (E.capacity(c) or 0)>0 end
     local p=Q.destination(ctx,e.q)
     return samePoint(v.p,reliable(p))
+end
+local function compute(c,t,yieldPoint)
+    local s=R.snapshot(c,yieldPoint)
+    R.decorate(c,t,s,yieldPoint)
+    return s
 end
 local function publish(c,t,s)
     if not t.active then return end
     local v=s.steps[1]
     local run=A.route(c)
-    if v and (s.ctx.liveList~=c.active or s.ctx.finished~=c.completed or s.ctx.level~=c.level or
-        run and run.seconds/60+s.cost>s.budget or not currentStep(c,s,v)) then
+    if s.ctx.liveList~=c.active or s.ctx.finished~=c.completed or s.ctx.level~=c.level or
+        run and not s.continuous and s.left>0 and (run.seconds/60+s.cost>s.budget or run.seconds>=s.budget*60) or
+        v and not currentStep(c,s,v) then
         -- An event may race the last coroutine yield. Rebuild once without
         -- yielding so the compass and tracker publish the same fresh stop.
-        s=R.snapshot(c);v=s.steps[1]
+        s=compute(c,t);v=s.steps[1]
         if v and not currentStep(c,s,v) then R.pause(c,"Quest evidence changed");return end
     end
+    if not s.decorated then R.decorate(c,t,s) end
     local old=t.lock
     clear(c,t)
     t.plan=s;t.preview=nil
+    if s.horizon and s.run and s.run.analyzed then
+        t.hubPoint=s.hubPoint;t.hubLevel=c.level;t.hubMap=s.map
+    end
     if s.run and s.run.wing~=(s.wing and s.wing.name) then s.run.interrupted=true end
     if s.inside and s.wing and B.applicable(s.wing,c.zone) then t.visited=s.wing.name end
     t.suggestions=t.suggestions or {}
@@ -548,9 +579,10 @@ local function publish(c,t,s)
     t.lock=v and v.id;t.stage=v and v.stage;t.lockPoint=v and v.p
     if t.pin and not sameStep(t.pinStep,v) then t.pin=nil;t.pinStep=nil end
     if moved or t.last~=(v and v.key) or t.progress~=(v and v.progress) or t.lastStage~=t.stage then
-        t.since=J.clock();t.progress=v and v.progress;t.last=v and v.key;t.lastStage=t.stage
+        t.since=J.clock();t.stallStart=run and run.times.quest;t.stallDismissed=nil
+        t.progress=v and v.progress;t.last=v and v.key;t.lastStage=t.stage
     end
-    if old and old~=t.lock then t.reason="Updated after a quest or travel change" end
+    R.acceptDecision(c,t,s,old)
     if v and outdoor() then
         local point=N.copy(v.p)
         point.label=v.stage.." • "..v.title
@@ -570,24 +602,26 @@ local function publish(c,t,s)
     repaint()
 end
 -- Event batches use one cancellable job. Yield between beam expansions on
--- clients with timers and profiling. The HUD reads only published revisions.
+-- clients with timers. Older clients can slice by work count without profiling.
 local function replan(c,t,async)
     t.serial=(t.serial or 0)+1
     t.preview=nil;t.proposal=nil
     if not t.active then return end
     local token=t.serial
-    if not async or not C_Timer or not C_Timer.After or not debugprofilestop or not coroutine or not coroutine.create then
-        publish(c,t,R.snapshot(c));return
+    if not async or not C_Timer or not C_Timer.After or not coroutine or not coroutine.create then
+        publish(c,t,compute(c,t));return
     end
-    local start
+    local start,work
+    local profile=type(debugprofilestop)=="function" and debugprofilestop
     local job=coroutine.create(function()
-        return R.snapshot(c,function()
-            if debugprofilestop()-start>=2 then coroutine.yield() end
+        return compute(c,t,function()
+            work=work+1
+            if work>=64 or profile and profile()-start>=2 then coroutine.yield() end
         end)
     end)
     local function resume()
         if t.serial~=token or not t.active or c~=J.player() then return end
-        start=debugprofilestop()
+        work=0;start=profile and profile()
         local ok,s=coroutine.resume(job)
         if not ok then
             clear(c,t);t.plan=nil;R.pause(c,"Refresh route")
@@ -605,6 +639,7 @@ function R.invalidate(why)
     if not t then return end
     t.preview=nil
     if not t.active then return end
+    if why=="facts" then t.facts=(t.facts or 0)+1 end
     if why=="tick" and t.plan and t.plan.stamp and J.clock()==t.plan.stamp then return end
     if why~="tick" then
         clear(c,t)
@@ -631,8 +666,9 @@ local function onPulse(_,elapsed)
     local moved=S.distance(here,s.origin)
     if (here and here.map)~=s.map or (v and v.visit and visitBlock(c,s.wing)) then
         R.invalidate("travel")
-    elseif r.seconds>=s.budget*60 and s.left>0 then
+    elseif not s.continuous and r.seconds>=(r.limitSeconds or s.budget*60) and s.left>0 then
         R.invalidate("deadline")
+    elseif not s.continuous and s.left<=0 then return
     elseif age>=30 or moved and moved>=180 then
         R.invalidate("tick")
     end
@@ -650,6 +686,16 @@ function R.command(c,cmd,v)
     local t=memory(c)
     if c~=J.player() then ns.Planner.message="Choose Current to follow a route.";return end
     if cmd=="pause" then R.pause(c,"Paused");return end
+    if cmd=="extend" then
+        local trip=A.route(c)
+        local o=R.options(c)
+        if not trip or o.continuous then return end
+        trip.limitSeconds=max(trip.seconds,trip.limitSeconds or o.budget*60)+900
+        t.expired=nil
+        replan(c,t)
+        if not t.active then repaint() end
+        return true
+    end
     local run=A.route(c)
     if cmd=="end" then
         stopPulse()
@@ -670,6 +716,9 @@ function R.command(c,cmd,v)
             end
             run.origin=s.map;run.size=groupSize();run.patch=build();run.forecast=s.totalXP;run.planned=s.cost
         elseif run.paused then A.route(c,"resume") end
+        run.continuous=s.continuous
+        if s.continuous then run.limitSeconds=nil
+        else run.limitSeconds=run.limitSeconds or s.budget*60 end
         if not t.active then
             t.active=true;t.reason=nil
             pulse:SetScript("OnUpdate",onPulse)
@@ -702,7 +751,10 @@ function R.command(c,cmd,v)
         for _,x in ipairs(fresh.steps) do
             if sameStep(x,v) and x.progress==v.progress and x.ratio==v.ratio then found=true end
         end
-        if cmd=="missing" then
+        if v.kind=="giver" then
+            found=(cmd=="missing" or cmd=="skip") and (v==R.guidance(c) or v==R.hint(c))
+                and E.currentSuggestion(c,fresh,v)
+        elseif cmd=="missing" then
             local e=E.resolve(fresh.ctx,id)
             found=e.id==id and e.status=="lead"
         end
@@ -718,11 +770,26 @@ function R.command(c,cmd,v)
     return true
 end
 function R.change(c,k,value)
-    if k=="budget" then c.coachMinutes=value else
-        c.levelPrefs=type(c.levelPrefs)=="table" and c.levelPrefs or {}
-        c.levelPrefs[k]=value
-    end
+    local trip=A.route(c)
+    local opts=R.options(c)
     local t=memory(c)
+    c.levelPrefs=type(c.levelPrefs)=="table" and c.levelPrefs or {}
+    if k=="budget" then
+        if opts.continuous then
+            c.levelPrefs.lookAhead=one(value,{30,45,60},45)
+        else
+            c.coachMinutes=one(value,{15,30,45,60,90,120},60)
+            if trip then trip.limitSeconds=c.coachMinutes*60 end
+        end
+    elseif k=="continuous" then
+        c.levelPrefs.continuous=value==true
+        if trip and opts.continuous~=c.levelPrefs.continuous then
+            trip.continuous=c.levelPrefs.continuous
+            if trip.continuous then trip.limitSeconds=nil
+            else trip.limitSeconds=trip.seconds+one(c.coachMinutes,{15,30,45,60,90,120},60)*60 end
+        end
+    else c.levelPrefs[k]=value end
+    t.expired=nil;t.discovery=nil
     if t.active and k=="style" and c.levelRouteClock then c.levelRouteClock.interrupted=true end
     if k=="style" and c.levelRouteClock then c.levelRouteClock.analyzed=nil;t.rate=nil end
     t.lock=nil;replan(c,t)

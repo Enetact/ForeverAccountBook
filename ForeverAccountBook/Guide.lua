@@ -217,6 +217,7 @@ function Q.destination(ctx,q,batch)
     if not e and not a and branch then return nil,"Check branches",actual end
     if a then
         local ready=e and e.status=="turnin" or not e and a.done
+        if not ready and a.partial then return nil,"Refresh quest objectives",actual end
         local p=liveStep(ctx,actual,batch)
         local rows
         if not ready and e and e.checked and C_QuestLog.GetQuestObjectives then

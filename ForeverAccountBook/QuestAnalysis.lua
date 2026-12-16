@@ -44,6 +44,7 @@ function Y.instruction(c,v)
     if v.stage=="Pick up" then return q.starter and "Accept from "..q.starter or "Accept the quest" end
     local live
     for _,a in ipairs(c and c.active or {}) do if a.id==v.id then live=a;break end end
+    if live and live.partial then return "Check the quest log for progress" end
     local p=v.p or {}
     for i,o in ipairs(q.objectives or {}) do
         local k=o.line or i
@@ -108,8 +109,15 @@ function Y.open()
     local a=Y.evaluate(J.player())
     if a then ns.ShowQuestAnalysis(a) else P.message="Waiting for your character scan." end
 end
+-- A player can start watching for new work without accepting a speculative
+-- pickup. Recheck the empty preview on click just like a populated route.
+local function waiting(s)
+    return s and s.continuous and not s.run and not s.inside and #s.steps==0
+end
 local function samePlan(s,t)
-    if not t or #s.steps==0 or s.style~=t.style or s.wing~=t.wing or #s.steps~=#t.steps then return false end
+    if not t or (#s.steps==0 and not (waiting(s) and waiting(t))) or
+        s.style~=t.style or s.wing~=t.wing or s.continuous~=t.continuous or
+        s.budget~=t.budget or #s.steps~=#t.steps then return false end
     for i,v in ipairs(s.steps) do
         local w=t.steps[i]
         if v.key~=w.key or v.stage~=w.stage or v.p.map~=w.p.map or v.p.x~=w.p.x or v.p.y~=w.p.y or
@@ -125,6 +133,7 @@ end
 local function start(a)
     local c=a.c
     if c~=J.player() then return end
+    if R.guidance(c) then changed(Y.evaluate(c,a.rate));return end
     if A.route(c) or c.levelRouteClock then route(c)();return end
     local fresh=Y.evaluate(c,a.rate)
     if not samePlan(a.plan,fresh.plan) then changed(fresh);return end
@@ -133,7 +142,9 @@ local function start(a)
 end
 local function overview(a)
     local s,d=a.plan,a.dungeon
-    if s.run then return "View trip" end
+    if a.feedback then return a.feedback.label end
+    if s.run then return s.run.paused and "Review pause" or "View trip" end
+    if waiting(s) then return "Start guidance" end
     if #s.steps>0 then return "Start route" end
     if s.inside then return "Run companion" end
     if #a.ready>0 then return "Check turn-ins" end
@@ -142,7 +153,9 @@ local function overview(a)
     return "Check log"
 end
 local function primary(a)
-    if a.plan.run or #a.plan.steps>0 then return function() start(a) end end
+    local signal=a.feedback
+    if signal then return function() R.act(a.c,signal) end end
+    if a.plan.run or #a.plan.steps>0 or waiting(a.plan) then return function() start(a) end end
     if a.plan.inside then return go(115) end
     if #a.ready>0 then return details(a.c,a.ready[1].id) end
     if #a.leads>0 then return show(a,2) end
@@ -161,8 +174,20 @@ function Y.toolbar(a,m,tile,action,menu,entry)
     -- Invalidate confirmed pickups as soon as the dialog closes. Other
     -- scans reuse the result until log, level, zone or group evidence changes.
     local c=a.c
+    local live=R.current(c)
+    local V=ns.LevelingViews
+    a.checking=live and live.refreshing
+    if a.checking then
+        tile(1,"NEXT ACTION","Checking quests","Waiting for updates",134376,route(c),dim)
+        tile(2,"QUEST LOG",#(c.active or {}).." held","Check log",134332,go(52),blue)
+        tile(3,"DUNGEON","Dungeon board","Check your wings",133739,go(108),violet)
+        tile(4,"TRIP MODE",a.plan.continuous and "Keep leveling" or "Timed trip","Trip settings",134376,route(c),gold)
+        action("Pause",function() if R.current(c) then V.command(c,"pause") end end)
+        return a
+    end
     if a.revision~=Q.revision or a.plan.ctx.liveList~=c.active or a.plan.ctx.finished~=c.completed or
         a.party~=ns.Gear.read(GetNumGroupMembers) or
+        a.plan.continuous~=R.options(c).continuous or
         a.plan.ctx.level~=c.level or a.plan.ctx.zone~=c.zone or a.plan.run~=c.levelRouteClock then
         local fresh=Y.evaluate(c,a.rate,true)
         if fresh then
@@ -174,6 +199,8 @@ function Y.toolbar(a,m,tile,action,menu,entry)
     end
     local s=a.plan
     local d=a.dungeon
+    a.feedback=R.guidance(c)
+    a.menu=menu;a.entry=entry
     a.estimate=function()
         local items={}
         local function pick(rate)
@@ -185,24 +212,22 @@ function Y.toolbar(a,m,tile,action,menu,entry)
         end
         menu("Unknown quest drops • What if?",items)
     end
-    a.settings=function()
-        local items={}
-        for i,n in ipairs({15,30,45,60,90,120}) do
-            items[i]=entry(n.." minutes",function()
-                R.change(a.c,"budget",n)
-                ns.ShowQuestAnalysis(Y.evaluate(a.c,a.rate))
-            end,134376,s.budget==n)
-        end
-        items[7]=entry("Leveling options",function() ns.LevelingViews.command(a.c,"options") end,134269)
-        menu("Route budget and leveling goal",items)
+    if a.feedback then
+        local tag,icon,tint=V.signal(a.feedback)
+        tile(1,"NEXT ACTION",overview(a),tag.."  •  See My plan",icon,primary(a),tint)
+    else
+        tile(1,s.run and "CURRENT TRIP" or "NEXT ACTION",overview(a),
+            s.run and (s.run.paused and "Open resume controls" or "Following • Review") or
+            waiting(s) and "Check offers as you play" or #s.steps.." stops • "..value(a),
+            134269,primary(a),mint)
     end
-    tile(1,s.run and "CURRENT TRIP" or "NEXT ACTION",overview(a),
-        s.run and (s.run.paused and "Paused • Review" or "Following • Review") or #s.steps.." stops • ~"..mins(s.cost),
-        134269,primary(a),mint)
     tile(2,"FIND QUESTS",#a.offered.." offered now",#a.leads.." givers to check",134332,show(a,2),blue)
     tile(3,"DUNGEON",d and (d.recommend and "Run now" or "Prepare later") or "No clear match",
         d and d.held.." in log • Compare" or "Browse wings",133739,show(a,3),violet)
-    tile(4,"XP & REWARDS",value(a),#a.ready.." ready to turn in",133743,show(a,4),gold)
+    a.settings=V.modeTile(c,s,4,tile,menu,entry,function()
+        local fresh=Y.evaluate(c,a.rate)
+        if fresh then ns.ShowQuestAnalysis(fresh,m<=5 and m or 1) end
+    end,true)
     if s.progression and m~=5 then
         action("To 60",function()
             local x=a.horizon and a or Y.evaluate(a.c,a.rate)
@@ -270,6 +295,17 @@ end
 local function planRows(a,out)
     local c,s=a.c,a.plan
     a.trip=nil
+    if a.feedback then
+        ns.LevelingViews.decisionRows(c,s,out,a.feedback,a.menu,a.entry)
+        add(out,"Trip mode",s.continuous and "Plan ahead until you choose to stop." or
+            "Choose Keep leveling to plan ahead without a deadline.","Settings","Change",a.settings,134376,gold)
+        if s.run then
+            add(out,"End and review","Save this report and clear temporary skips.","Session","Finish",function()
+                if A.route(c)==s.run then ns.LevelingViews.command(c,"end") end
+            end,133743,dim)
+        end
+        return out,"Choose the first card to continue. Use Find quests for other possibilities."
+    end
     if a.notice then add(out,"Review updated plan",a.notice,"Preview","Review",show(a,1),134400,gold) end
     if s.run then
         local trip=s.run
@@ -280,6 +316,12 @@ local function planRows(a,out)
             "Current trip",trip.paused and "Resume" or "View trip",function()
                 if paused and trip.paused and A.route(c)==trip then ns.LevelingViews.command(c,"resume") else route(c)() end
             end,134269,mint)
+        local before=R.hint(c)
+        if before then ns.LevelingViews.decisionRows(c,s,out,before,a.menu,a.entry,true) end
+    end
+    if waiting(s) then
+        add(out,"Keep leveling","Watch for new quests. Check possible givers in game before traveling.",
+            "No stops yet","Start guidance",function() start(a) end,134269,mint)
     end
     if #s.steps==0 then
         if s.inside then
@@ -329,14 +371,18 @@ local function planRows(a,out)
     for _,r in ipairs(a.review) do
         add(out,r.title,r.why,"Outside route","Quest info",details(c,r.id),134332,dim)
     end
-    add(out,"Trip length  •  "..s.budget.." minutes","Compare what you can finish in a different time window.",
-        "Time budget","Change",a.settings,134376,gold)
+    add(out,(s.continuous and "Plan ahead" or "Trip length").."  •  "..ns.LevelingViews.minutes(s.budget).." minutes",
+        s.continuous and "Keep leveling until you stop. Your session timer stays separate." or
+        "Choose Keep leveling to continue beyond your time budget.",
+        "Trip mode","Change",a.settings,134376,gold)
     add(out,"Route options","Review group objectives, the tracker and manual leveling preferences.",
         "Level coach","Open",function() ns.LevelingViews.command(c,"options") end,134269,dim)
     return out,s.overland and "Check the crossing on your map. The arrow shows a straight line." or
+        s.run and s.run.paused and "Choose Resume to recheck your saved trip. These steps are a preview." or
         s.run and "View trip shows your saved route. Right-click a preview step for instructions." or
         s.steps[1] and "Click Start route. "..Y.routeHint(c) or
-        "Check a giver for a quest. Accept it in game, then click Analyze quests again."
+        waiting(s) and "Click Start guidance to keep checking your log and offers as you play." or
+        "Check a giver and accept the quest in game. Start your route once the log updates."
 end
 local function findRows(a,out)
     local s=a.plan
@@ -487,6 +533,7 @@ local function logHint(id)
     return summary:gsub("%s+"," "),type(story)=="string" and story or ""
 end
 local function walkRows(a,out)
+    if a.feedback and (a.trip or not a.focus) then return planRows(a,out) end
     local c,s,i=a.c,a.trip or a.plan,a.focus
     local v=i and s.steps[i]
     if not v or a.trip and (R.current(c)~=s or s.refreshing) then
@@ -521,7 +568,7 @@ local function walkRows(a,out)
         elseif v.stage=="Objective" then
             local lines={}
             for k,o in ipairs(q.objectives or {}) do lines[o.line or k]=o end
-            for k,line in ipairs(live and live.objectives or {}) do
+            for k,line in ipairs(live and not live.partial and live.objectives or {}) do
                 local o=lines[k]
                 local text,done=objective(live,k,o)
                 local x=add(out,text,line:gsub("^%[.%]%s*",""),done and "Done" or "To do",
@@ -574,11 +621,12 @@ local function walkRows(a,out)
     if nextStep then
         add(out,"Next  •  "..nextStep.title,Y.instruction(c,nextStep),"Step "..(i+1),"How to",explain(a,i+1),134269,blue)
     else
-        add(out,"After this stop","Click Analyze quests to check what you can do next.",
-            "New plan","Analyze",Y.open,134269,mint)
+        add(out,"After this stop","Check the same giver for follow-ups. Guidance updates as your log changes.",
+            "Next steps","My plan",show(a,1),134269,mint)
     end
     return out,"When you see HERE, do the task. The guide updates as your quest log changes."
 end
 function Y.rows(a,m)
+    if a.checking then return ns.LevelingViews.checking({}) end
     return ({planRows,findRows,dungeonRows,breakdown,roadRows,zoneRows,walkRows})[m](a,{})
 end

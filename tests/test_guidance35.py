@@ -265,7 +265,9 @@ assert(realRoute.owns(c) and compass.badge.symbol.txt=="?" and c.fabPoint.y==55,
 c.active={}
 function C_QuestLog.IsComplete() return false end
 realRoute.invalidate("scan")
-assert(not c.fabPoint and not compass:visible() and f.strip.title.txt=="No confirmed stops")
+local recovery=realRoute.guidance(c)
+assert(not c.fabPoint and not compass:visible() and recovery and f.strip.title.txt==recovery.title)
+assert(f.strip.decide:visible() and f.strip.decide.cap.txt==recovery.label and f.strip.explain:visible())
 realRoute.command(c,"end")
 assert(not f.strip:visible() and c.fabPoint.label=="Personal" and c.fabPoint.x==42)
 -- Full logout also runs the collector. The next login supplies fresh log data.

@@ -1401,6 +1401,16 @@ function ns.CheckUI()
     ns.Navigate(24,4)
 end
 function ns.FillInput(s) win.edit:SetText(s);win.edit:SetFocus() end
+-- A route can finish computing after the event that originally repainted
+-- the window. Refresh just the visible coach without navigating away.
+local paintingLevel
+function ns.RefreshLevelPage()
+    if tab~=120 or paintingLevel or ns.checking or not win or not win:IsShown() or
+        current()~=ns.Journey.player() then return end
+    paintingLevel=true
+    ns.Trap("Quest coach display",render)
+    paintingLevel=nil
+end
 function ns.Changed()
     if ns.RaidNight then ns.RaidNight.refresh() end
     if win and win:IsShown() then render() end
