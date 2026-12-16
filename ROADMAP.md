@@ -2,6 +2,10 @@
 
 These priorities may change as players report what they see in WoW Forever. They describe work to verify or explore, without scheduled release dates.
 
+## 3.5 proposal — Smart leveling
+
+The [smart leveling plan](docs/SmartLeveling.md) starts with quest eligibility. Resolve level requirements, prerequisites and alternative branches before recommending travel. Then connect the existing XP meter, quest tracker, compass and dungeon board to one route for the time available. The plan includes a Razorfen Kraul to Scarlet Monastery example, proposed controls and acceptance tests. These features are planned.
+
 ## 3.3 — Raid Night
 
 The [Raid Night guide](docs/RaidNight.md) covers the private raid window, loot decisions, supply history, errands, postcards, museum, bingo, and weekly recap. The first release combines these features. Further work depends on live observations of roster restrictions, reconnects, location availability, layout at different scales and performance during full raid nights.
